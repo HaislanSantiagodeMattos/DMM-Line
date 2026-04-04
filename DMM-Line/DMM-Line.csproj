@@ -37,6 +37,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Assets\Images\Icon_DaVinci_140.png" />
+    <Resource Include="Assets\Images\Logo_DaVinci_Completo.png" />
+    <Resource Include="Assets\Images\Logo_DaVinci_Completo_Dark.png" />
+    <Resource Include="Assets\Images\Logo_300.png" />
+    <Resource Include="Assets\Images\Logo_450.png" />
+    <Resource Include="Assets\Images\Logo_450_dark.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="WPF-UI" Version="4.2.0" />
   </ItemGroup>
 

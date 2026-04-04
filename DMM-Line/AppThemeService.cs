@@ -1,6 +1,7 @@
 using DMM_Line.Common.Theming;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
@@ -40,6 +41,7 @@ namespace DMM_Line
                 SetBrush(resources, "ShellPrimaryForegroundBrush", "#FFE8ECF4");
                 SetBrush(resources, "ShellSecondaryForegroundBrush", "#B8E8ECF4");
                 SetBrush(resources, "ShellContentBackgroundBrush", "#FF151B26");
+                SetLogo(resources, "pack://application:,,,/DMM-Line;component/Assets/Images/Logo_450_dark.png");
                 return;
             }
 
@@ -49,6 +51,7 @@ namespace DMM_Line
             SetBrush(resources, "ShellPrimaryForegroundBrush", "#FF1A237E");
             SetBrush(resources, "ShellSecondaryForegroundBrush", "#AA000000");
             SetBrush(resources, "ShellContentBackgroundBrush", "#FFF7FAFC");
+            SetLogo(resources, "pack://application:,,,/DMM-Line;component/Assets/Images/Logo_450.png");
         }
 
         private static void SetBrush(ResourceDictionary resources, string key, string hex)
@@ -56,6 +59,14 @@ namespace DMM_Line
             if (resources.Contains(key))
             {
                 resources[key] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            }
+        }
+
+        private static void SetLogo(ResourceDictionary resources, string uri)
+        {
+            if (resources.Contains("ShellLogoImageSource"))
+            {
+                resources["ShellLogoImageSource"] = new BitmapImage(new Uri(uri, UriKind.Absolute));
             }
         }
     }

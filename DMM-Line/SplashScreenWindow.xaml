@@ -1,0 +1,64 @@
+<Window x:Class="DMM_Line.SplashScreenWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="SplashScreenWindow"
+        Width="620"
+        Height="340"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None">
+    <Border x:Name="border_SplashShell"
+            Margin="12"
+            Padding="28"
+            Background="{Binding SplashBackgroundBrush}"
+            BorderBrush="{Binding SplashBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="20">
+        <Grid x:Name="grid_SplashLayout">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel x:Name="sp_SplashContent"
+                        VerticalAlignment="Center">
+                <Image x:Name="img_SplashLogo"
+                       Width="420"
+                       Height="112"
+                       HorizontalAlignment="Center"
+                       Source="{Binding SplashLogoSource}"
+                       Stretch="Uniform" />
+
+                <TextBlock x:Name="txt_SplashTitle"
+                           Margin="0,26,0,0"
+                           HorizontalAlignment="Center"
+                           FontSize="28"
+                           FontWeight="SemiBold"
+                           Foreground="{Binding SplashPrimaryForegroundBrush}"
+                           Text="DMM-Line" />
+
+                <TextBlock x:Name="txt_SplashSubtitle"
+                           Margin="0,8,0,0"
+                           HorizontalAlignment="Center"
+                           Foreground="{Binding SplashSecondaryForegroundBrush}"
+                           Text="Inicializando ambiente de aquisição e interface..."
+                           TextAlignment="Center" />
+            </StackPanel>
+
+            <ProgressBar x:Name="pb_SplashProgress"
+                         Grid.Row="1"
+                         Height="6"
+                         Margin="40,0,40,0"
+                         Background="{Binding SplashProgressTrackBrush}"
+                         BorderThickness="0"
+                         Foreground="{Binding SplashAccentBrush}"
+                         IsIndeterminate="True" />
+        </Grid>
+    </Border>
+</Window>
