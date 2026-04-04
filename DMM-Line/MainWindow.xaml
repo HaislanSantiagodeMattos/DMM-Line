@@ -1,0 +1,156 @@
+<Window x:Class="DMM_Line.MainWindow"
+        x:Name="RootWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:viewModels="clr-namespace:DMM_Line.ViewModels;assembly=DMM-Line.ViewModels"
+        xmlns:pageViewModels="clr-namespace:DMM_Line.ViewModels.Pages;assembly=DMM-Line.ViewModels"
+        xmlns:views="clr-namespace:DMM_Line.Views"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel, IsDesignTimeCreatable=True}"
+        Title="{Binding WindowTitle}"
+        Width="1360"
+        Height="840"
+        MinWidth="1180"
+        MinHeight="720"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type pageViewModels:HomeViewModel}">
+            <views:HomeView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type pageViewModels:InstrumentsViewModel}">
+            <views:InstrumentsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type pageViewModels:AcquisitionViewModel}">
+            <views:AcquisitionView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type pageViewModels:TestsViewModel}">
+            <views:TestsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type pageViewModels:ReportViewModel}">
+            <views:ReportView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type pageViewModels:SettingsViewModel}">
+            <views:Settings />
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid x:Name="grid_MainLayout"
+          Background="{DynamicResource ShellWindowBackgroundBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="24" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border x:Name="border_NavigationPane"
+                Grid.Column="0"
+                Margin="10,10,0,10"
+                Background="{DynamicResource ShellPaneBackgroundBrush}"
+                BorderBrush="{DynamicResource ShellPaneBorderBrush}"
+                BorderThickness="0,0,1,0"
+                CornerRadius="12">
+            <ui:NavigationView x:Name="nav_MainMenu"
+                               Background="{DynamicResource ShellPaneBackgroundBrush}"
+                               IsBackButtonVisible="Collapsed"
+                               IsPaneOpen="True"
+                               IsPaneToggleVisible="False"
+                               OpenPaneLength="220"
+                               PaneDisplayMode="Left">
+                <ui:NavigationView.Header>
+                    <StackPanel x:Name="sp_NavigationHeader"
+                                Margin="0,0,0,12">
+                        <TextBlock x:Name="txt_ApplicationTitle"
+                                   FontSize="28"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource ShellPrimaryForegroundBrush}"
+                                   Text="DMM-Line" />
+                        <TextBlock x:Name="txt_ApplicationSubtitle"
+                                   Margin="0,4,0,0"
+                                   Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                                   Text="{Binding ShellSubtitle}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:NavigationView.Header>
+
+                <ui:NavigationView.MenuItems>
+                    <ui:NavigationViewItem x:Name="navItem_Home"
+                                           Content="{Binding DataContext.NavHome, ElementName=RootWindow}"
+                                           Command="{Binding DataContext.ShowHomeCommand, ElementName=RootWindow}"
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}">
+                        <ui:NavigationViewItem.Icon>
+                            <ui:SymbolIcon x:Name="ico_Home"
+                                           Symbol="Home24"
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" />
+                        </ui:NavigationViewItem.Icon>
+                    </ui:NavigationViewItem>
+                    <ui:NavigationViewItem x:Name="navItem_Instruments"
+                                           Content="{Binding DataContext.NavInstruments, ElementName=RootWindow}"
+                                           Command="{Binding DataContext.ShowInstrumentsCommand, ElementName=RootWindow}"
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}">
+                        <ui:NavigationViewItem.Icon>
+                            <ui:SymbolIcon x:Name="ico_Instruments"
+                                           Symbol="PlugConnected24"
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" />
+                        </ui:NavigationViewItem.Icon>
+                    </ui:NavigationViewItem>
+                    <ui:NavigationViewItem x:Name="navItem_Acquisition"
+                                           Content="{Binding DataContext.NavAcquisition, ElementName=RootWindow}"
+                                           Command="{Binding DataContext.ShowAcquisitionCommand, ElementName=RootWindow}"
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}">
+                        <ui:NavigationViewItem.Icon>
+                            <ui:SymbolIcon x:Name="ico_Acquisition"
+                                           Symbol="Pulse24"
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" />
+                        </ui:NavigationViewItem.Icon>
+                    </ui:NavigationViewItem>
+                    <ui:NavigationViewItem x:Name="navItem_Tests"
+                                           Content="{Binding DataContext.NavTests, ElementName=RootWindow}"
+                                           Command="{Binding DataContext.ShowTestsCommand, ElementName=RootWindow}"
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}">
+                        <ui:NavigationViewItem.Icon>
+                            <ui:SymbolIcon x:Name="ico_Tests"
+                                           Symbol="DocumentData24"
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" />
+                        </ui:NavigationViewItem.Icon>
+                    </ui:NavigationViewItem>
+                    <ui:NavigationViewItem x:Name="navItem_Reports"
+                                           Content="{Binding DataContext.NavReports, ElementName=RootWindow}"
+                                           Command="{Binding DataContext.ShowReportsCommand, ElementName=RootWindow}"
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}">
+                        <ui:NavigationViewItem.Icon>
+                            <ui:SymbolIcon x:Name="ico_Reports"
+                                           Symbol="DocumentTable24"
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" />
+                        </ui:NavigationViewItem.Icon>
+                    </ui:NavigationViewItem>
+                </ui:NavigationView.MenuItems>
+
+                <ui:NavigationView.FooterMenuItems>
+                    <ui:NavigationViewItem x:Name="navItem_Settings"
+                                           Content="{Binding DataContext.NavSettings, ElementName=RootWindow}"
+                                           Command="{Binding DataContext.ShowSettingsCommand, ElementName=RootWindow}"
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}">
+                        <ui:NavigationViewItem.Icon>
+                            <ui:SymbolIcon x:Name="ico_Settings"
+                                           Symbol="Settings24"
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" />
+                        </ui:NavigationViewItem.Icon>
+                    </ui:NavigationViewItem>
+                </ui:NavigationView.FooterMenuItems>
+            </ui:NavigationView>
+        </Border>
+
+        <Border x:Name="border_ContentHost"
+                Grid.Column="2"
+                Margin="0,10,10,10"
+                Padding="20"
+                Background="{DynamicResource ShellContentBackgroundBrush}"
+                CornerRadius="16">
+            <ContentControl x:Name="cc_CurrentPage"
+                            Content="{Binding CurrentPage}" />
+        </Border>
+    </Grid>
+</Window>

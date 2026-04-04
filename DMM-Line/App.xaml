@@ -1,0 +1,22 @@
+﻿<Application x:Class="DMM_Line.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:DMM_Line"
+             StartupUri="MainWindow.xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ui:ThemesDictionary Theme="Dark" />
+                <ui:ControlsDictionary />
+            </ResourceDictionary.MergedDictionaries>
+
+            <SolidColorBrush x:Key="ShellWindowBackgroundBrush" Color="#FF10141D" />
+            <SolidColorBrush x:Key="ShellPaneBackgroundBrush" Color="#FF1B2230" />
+            <SolidColorBrush x:Key="ShellPaneBorderBrush" Color="#FF2E3749" />
+            <SolidColorBrush x:Key="ShellPrimaryForegroundBrush" Color="#FFE8ECF4" />
+            <SolidColorBrush x:Key="ShellSecondaryForegroundBrush" Color="#B8E8ECF4" />
+            <SolidColorBrush x:Key="ShellContentBackgroundBrush" Color="#FF151B26" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

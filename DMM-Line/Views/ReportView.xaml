@@ -1,0 +1,49 @@
+<UserControl x:Class="DMM_Line.Views.ReportView"
+             x:Name="uc_ReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:viewModels="clr-namespace:DMM_Line.ViewModels.Pages;assembly=DMM-Line.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=viewModels:ReportViewModel, IsDesignTimeCreatable=True}"
+             d:DesignHeight="450"
+             d:DesignWidth="800">
+    <Grid x:Name="grid_ReportLayout">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel x:Name="sp_ReportHeader">
+            <TextBlock x:Name="txt_ReportTitle"
+                       FontSize="30"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                       Text="{Binding Title}" />
+            <TextBlock x:Name="txt_ReportSubtitle"
+                       Margin="0,8,0,0"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Opacity="0.72"
+                       Text="{Binding Subtitle}" />
+        </StackPanel>
+
+        <ui:Card x:Name="card_ReportPlaceholder"
+                 Grid.Row="1"
+                 Margin="0,24,0,0"
+                 Padding="24">
+            <StackPanel x:Name="sp_ReportPlaceholder">
+                <TextBlock x:Name="txt_ReportPlaceholderTitle"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Text="{Binding PlaceholderHeadline}" />
+                <TextBlock x:Name="txt_ReportPlaceholderBody"
+                           Margin="0,12,0,0"
+                           Opacity="0.72"
+                           Text="{Binding PlaceholderBody}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </ui:Card>
+    </Grid>
+</UserControl>
