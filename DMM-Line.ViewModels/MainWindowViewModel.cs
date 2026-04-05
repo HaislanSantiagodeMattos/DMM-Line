@@ -13,6 +13,7 @@ namespace DMM_Line.ViewModels
         private readonly TestsViewModel _testsViewModel;
         private readonly ReportViewModel _reportViewModel;
         private readonly SettingsViewModel _settingsViewModel;
+        private readonly IAppThemeService _appThemeService;
         private ViewModelBase _currentPage;
 
         public MainWindowViewModel()
@@ -23,6 +24,7 @@ namespace DMM_Line.ViewModels
         public MainWindowViewModel(LocalizationService localizationService, IAppThemeService appThemeService)
             : base(localizationService)
         {
+            _appThemeService = appThemeService;
             _homeViewModel = new HomeViewModel(localizationService);
             _instrumentsViewModel = new InstrumentsViewModel(localizationService);
             _acquisitionViewModel = new AcquisitionViewModel(localizationService);
@@ -57,6 +59,8 @@ namespace DMM_Line.ViewModels
             private set => SetProperty(ref _currentPage, value);
         }
 
+        public IAppThemeService AppThemeService => _appThemeService;
+
         public string WindowTitle => "DMM-Line";
 
         public string ShellSubtitle => T("ShellSubtitle");
@@ -88,11 +92,14 @@ namespace DMM_Line.ViewModels
         {
             private AppThemeOption _currentTheme = AppThemeOption.Dark;
 
+            public event EventHandler<AppThemeOption>? ThemeChanged;
+
             public AppThemeOption CurrentTheme => _currentTheme;
 
             public void SetTheme(AppThemeOption theme)
             {
                 _currentTheme = theme;
+                ThemeChanged?.Invoke(this, theme);
             }
         }
     }

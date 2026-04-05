@@ -85,7 +85,7 @@
                     <ui:NavigationViewItem x:Name="navItem_Home"
                                            Content="{Binding DataContext.NavHome, ElementName=RootWindow}"
                                            Command="{Binding DataContext.ShowHomeCommand, ElementName=RootWindow}"
-                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}">
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" Width="181">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon x:Name="ico_Home"
                                            Symbol="Home24"
@@ -95,7 +95,7 @@
                     <ui:NavigationViewItem x:Name="navItem_Instruments"
                                            Content="{Binding DataContext.NavInstruments, ElementName=RootWindow}"
                                            Command="{Binding DataContext.ShowInstrumentsCommand, ElementName=RootWindow}"
-                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}">
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" Width="181">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon x:Name="ico_Instruments"
                                            Symbol="PlugConnected24"
@@ -105,7 +105,7 @@
                     <ui:NavigationViewItem x:Name="navItem_Acquisition"
                                            Content="{Binding DataContext.NavAcquisition, ElementName=RootWindow}"
                                            Command="{Binding DataContext.ShowAcquisitionCommand, ElementName=RootWindow}"
-                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}">
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" Width="181">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon x:Name="ico_Acquisition"
                                            Symbol="Pulse24"
@@ -115,7 +115,7 @@
                     <ui:NavigationViewItem x:Name="navItem_Tests"
                                            Content="{Binding DataContext.NavTests, ElementName=RootWindow}"
                                            Command="{Binding DataContext.ShowTestsCommand, ElementName=RootWindow}"
-                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}">
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" Width="181">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon x:Name="ico_Tests"
                                            Symbol="DocumentData24"
@@ -125,7 +125,7 @@
                     <ui:NavigationViewItem x:Name="navItem_Reports"
                                            Content="{Binding DataContext.NavReports, ElementName=RootWindow}"
                                            Command="{Binding DataContext.ShowReportsCommand, ElementName=RootWindow}"
-                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}">
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" Width="181">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon x:Name="ico_Reports"
                                            Symbol="DocumentTable24"
@@ -138,7 +138,7 @@
                     <ui:NavigationViewItem x:Name="navItem_Settings"
                                            Content="{Binding DataContext.NavSettings, ElementName=RootWindow}"
                                            Command="{Binding DataContext.ShowSettingsCommand, ElementName=RootWindow}"
-                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}">
+                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" Width="181">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon x:Name="ico_Settings"
                                            Symbol="Settings24"

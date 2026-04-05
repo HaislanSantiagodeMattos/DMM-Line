@@ -4,6 +4,8 @@ namespace DMM_Line.Common.Theming
     {
         AppThemeOption CurrentTheme { get; }
 
+        event EventHandler<AppThemeOption>? ThemeChanged;
+
         void SetTheme(AppThemeOption theme);
     }
 }

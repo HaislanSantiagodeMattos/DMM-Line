@@ -72,6 +72,8 @@ namespace DMM_Line.ViewModels.Pages
 
         public string LanguageDescription => T("LanguageDescription");
 
+        public string LanguageRestartWarning => T("LanguageRestartWarning");
+
         public string ThemeTitle => T("ThemeTitle");
 
         public string ThemeDescription => T("ThemeDescription");
@@ -90,6 +92,7 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(Subtitle));
             OnPropertyChanged(nameof(LanguageTitle));
             OnPropertyChanged(nameof(LanguageDescription));
+            OnPropertyChanged(nameof(LanguageRestartWarning));
             OnPropertyChanged(nameof(ThemeTitle));
             OnPropertyChanged(nameof(ThemeDescription));
         }

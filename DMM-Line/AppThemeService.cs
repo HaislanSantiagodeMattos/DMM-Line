@@ -9,6 +9,8 @@ namespace DMM_Line
 {
     public sealed class AppThemeService : IAppThemeService
     {
+        public event EventHandler<AppThemeOption>? ThemeChanged;
+
         public AppThemeService()
         {
             ApplyCustomShellBrushes(CurrentTheme);
@@ -27,6 +29,7 @@ namespace DMM_Line
                 true);
 
             ApplyCustomShellBrushes(theme);
+            ThemeChanged?.Invoke(this, theme);
         }
 
         private static void ApplyCustomShellBrushes(AppThemeOption theme)
@@ -41,16 +44,18 @@ namespace DMM_Line
                 SetBrush(resources, "ShellPrimaryForegroundBrush", "#FFE8ECF4");
                 SetBrush(resources, "ShellSecondaryForegroundBrush", "#B8E8ECF4");
                 SetBrush(resources, "ShellContentBackgroundBrush", "#FF151B26");
+                SetBrush(resources, "ShellStatusPanelBackgroundBrush", "#FF243041");
                 SetLogo(resources, "pack://application:,,,/DMM-Line;component/Assets/Images/Logo_450_dark.png");
                 return;
             }
 
-            SetBrush(resources, "ShellWindowBackgroundBrush", "#FFF3F6FB");
-            SetBrush(resources, "ShellPaneBackgroundBrush", "#FFF5F5F5");
-            SetBrush(resources, "ShellPaneBorderBrush", "#FFD9D9D9");
+            SetBrush(resources, "ShellWindowBackgroundBrush", "#FFEAF1F8");
+            SetBrush(resources, "ShellPaneBackgroundBrush", "#FFF2F6FA");
+            SetBrush(resources, "ShellPaneBorderBrush", "#FFD6E0EA");
             SetBrush(resources, "ShellPrimaryForegroundBrush", "#FF1A237E");
-            SetBrush(resources, "ShellSecondaryForegroundBrush", "#AA000000");
-            SetBrush(resources, "ShellContentBackgroundBrush", "#FFF7FAFC");
+            SetBrush(resources, "ShellSecondaryForegroundBrush", "#FF4B5563");
+            SetBrush(resources, "ShellContentBackgroundBrush", "#FFF8FAFD");
+            SetBrush(resources, "ShellStatusPanelBackgroundBrush", "#FFF0F5FC");
             SetLogo(resources, "pack://application:,,,/DMM-Line;component/Assets/Images/Logo_450.png");
         }
 

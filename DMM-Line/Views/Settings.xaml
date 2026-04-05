@@ -8,9 +8,12 @@
              xmlns:viewModels="clr-namespace:DMM_Line.ViewModels.Pages;assembly=DMM-Line.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:SettingsViewModel, IsDesignTimeCreatable=True}"
+             d:Background="#FFF8FAFD"
              d:DesignHeight="450"
              d:DesignWidth="800">
-    <Grid x:Name="grid_SettingsLayout">
+    <Grid x:Name="grid_SettingsLayout"
+          Background="{DynamicResource ShellContentBackgroundBrush}"
+          d:Background="#FFF8FAFD">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -21,30 +24,39 @@
                        FontSize="30"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                       d:Text="Configuração"
                        Text="{Binding Title}" />
             <TextBlock x:Name="txt_SettingsSubtitle"
                        Margin="0,8,0,0"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                        Opacity="0.72"
+                       d:Text="Preferências gerais da aplicação, incluindo idioma e comportamento visual."
                        Text="{Binding Subtitle}" />
         </StackPanel>
 
         <ui:Card x:Name="card_SettingsPreferences"
                  Grid.Row="1"
                  Margin="0,24,0,0"
-                 Padding="24">
+                 Padding="24"
+                 d:Background="#FFFFFFFF"
+                 d:BorderBrush="#FFD6E0EA">
             <StackPanel x:Name="sp_SettingsPreferences">
                 <TextBlock x:Name="txt_LanguageTitle"
                            FontSize="18"
                            FontWeight="SemiBold"
+                           d:Text="Idioma da aplicação"
                            Text="{Binding LanguageTitle}" />
                 <TextBlock x:Name="txt_LanguageDescription"
                            Margin="0,10,0,0"
                            Opacity="0.72"
+                           d:Text="Selecione o idioma que será usado na interface."
                            Text="{Binding LanguageDescription}" />
                 <ComboBox x:Name="cb_Language"
                           Margin="0,20,0,0"
                           HorizontalAlignment="Left"
+                          d:Background="#FFFFFFFF"
+                          d:BorderBrush="#FFB9C6D3"
+                          d:Foreground="#FF1F2937"
                           DisplayMemberPath="DisplayName"
                           ItemsSource="{Binding AvailableLanguages}"
                           MinWidth="280"
@@ -55,14 +67,19 @@
                            Margin="0,28,0,0"
                            FontSize="18"
                            FontWeight="SemiBold"
+                           d:Text="Tema da aplicação"
                            Text="{Binding ThemeTitle}" />
                 <TextBlock x:Name="txt_ThemeDescription"
                            Margin="0,10,0,0"
                            Opacity="0.72"
+                           d:Text="Selecione entre tema claro e tema escuro."
                            Text="{Binding ThemeDescription}" />
                 <ComboBox x:Name="cb_Theme"
                           Margin="0,20,0,0"
                           HorizontalAlignment="Left"
+                          d:Background="#FFFFFFFF"
+                          d:BorderBrush="#FFB9C6D3"
+                          d:Foreground="#FF1F2937"
                           DisplayMemberPath="DisplayName"
                           ItemsSource="{Binding AvailableThemes}"
                           MinWidth="280"

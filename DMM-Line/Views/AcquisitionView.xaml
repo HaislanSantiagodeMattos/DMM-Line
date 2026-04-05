@@ -6,12 +6,17 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:viewModels="clr-namespace:DMM_Line.ViewModels.Pages;assembly=DMM-Line.ViewModels"
+             xmlns:scottplot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:AcquisitionViewModel, IsDesignTimeCreatable=True}"
-             d:DesignHeight="450"
-             d:DesignWidth="800">
-    <Grid x:Name="grid_AcquisitionLayout">
+             d:Background="#FFF8FAFD"
+             d:DesignHeight="820"
+             d:DesignWidth="1280">
+    <Grid x:Name="grid_AcquisitionLayout"
+          Background="{DynamicResource ShellContentBackgroundBrush}"
+          d:Background="#FFF8FAFD">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -21,29 +26,514 @@
                        FontSize="30"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                       d:Text="Aquisição"
                        Text="{Binding Title}" />
             <TextBlock x:Name="txt_AcquisitionSubtitle"
                        Margin="0,8,0,0"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                        Opacity="0.72"
+                       d:Text="Configuração da coleta em tempo real e monitoramento do ensaio atual."
                        Text="{Binding Subtitle}" />
         </StackPanel>
 
-        <ui:Card x:Name="card_AcquisitionPlaceholder"
-                 Grid.Row="1"
+        <Grid x:Name="grid_AcquisitionTopArea"
+              Grid.Row="1"
+              Margin="0,24,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="409" />
+                <ColumnDefinition Width="19" />
+                <ColumnDefinition />
+                <ColumnDefinition Width="24" />
+                <ColumnDefinition Width="295" />
+            </Grid.ColumnDefinitions>
+
+            <ui:Card x:Name="card_AcquisitionControls"
+                     Grid.Column="0"
+                     Padding="14"
+                     d:Background="#FFFFFFFF"
+                     d:BorderBrush="#FFD6E0EA" Height="278">
+                <Grid x:Name="grid_AcquisitionControls">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock x:Name="txt_AcquisitionControlsTitle"
+                               Grid.ColumnSpan="3"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               d:Text="Controle da aquisição"
+                               Text="{Binding ControlTitle}" />
+
+                    <StackPanel x:Name="sp_AcquisitionControlsLeft"
+                                Grid.Row="1"
+                                Margin="0,12,0,0">
+                        <TextBlock x:Name="txt_PeriodLabel"
+                                   Opacity="0.72"
+                                   d:Text="Período da coleta"
+                                   Text="{Binding PeriodLabel}" />
+                        <TextBox x:Name="tb_Period"
+                                 Margin="0,6,0,0"
+                                 Padding="8,4"
+                                 FontSize="12"
+                                 d:Background="#FFFFFFFF"
+                                 d:BorderBrush="#FFB9C6D3"
+                                 d:Foreground="#FF1F2937"
+                                 d:Text="00:30:00"
+                                 Text="{Binding PeriodValue, Mode=OneWay}" />
+
+                        <TextBlock x:Name="txt_SamplingLabel"
+                                   Margin="0,10,0,0"
+                                   Opacity="0.72"
+                                   d:Text="Taxa de amostragem"
+                                   Text="{Binding SamplingLabel}" />
+                        <TextBox x:Name="tb_Sampling"
+                                 Margin="0,6,0,0"
+                                 Padding="8,4"
+                                 FontSize="12"
+                                 d:Background="#FFFFFFFF"
+                                 d:BorderBrush="#FFB9C6D3"
+                                 d:Foreground="#FF1F2937"
+                                 d:Text="5 Sa/s"
+                                 Text="{Binding SamplingValue, Mode=OneWay}" />
+
+                        <CheckBox x:Name="chk_SaveRaw"
+                                  Margin="0,12,0,0"
+                                  FontSize="12"
+                                  d:Content="Salvar amostras brutas"
+                                  Content="{Binding SaveRawLabel}"
+                                  IsChecked="True" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="sp_AcquisitionControlsCenter"
+                                Grid.Row="1"
+                                Grid.Column="2"
+                                Margin="0,12,0,0">
+                        <TextBlock x:Name="txt_ElapsedLabel"
+                                   Opacity="0.72"
+                                   d:Text="Cronômetro"
+                                   Text="{Binding ElapsedLabel}" />
+                        <Border x:Name="border_ElapsedTimer"
+                                Margin="0,6,0,0"
+                                Padding="10"
+                                Background="{DynamicResource ShellStatusPanelBackgroundBrush}"
+                                CornerRadius="12"
+                                d:Background="#FFF0F5FC">
+                            <TextBlock x:Name="txt_ElapsedValue"
+                                       FontFamily="Digital-7 Mono"
+                                       FontSize="20"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                       d:Text="00:12:43"
+                                       Text="{Binding ElapsedValue}" />
+                        </Border>
+
+                        <TextBlock x:Name="txt_SamplesLabel"
+                                   Margin="0,10,0,0"
+                                   Opacity="0.72"
+                                   d:Text="Amostras"
+                                   Text="{Binding SamplesLabel}" />
+                        <TextBlock x:Name="txt_SamplesValue"
+                                   Margin="0,6,0,0"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Text="003842"
+                                   Text="{Binding SamplesValue}" />
+
+                        <CheckBox x:Name="chk_UpdateHistogram"
+                                  Margin="0,12,0,0"
+                                  FontSize="12"
+                                  d:Content="Atualizar histograma"
+                                  Content="{Binding HistogramLabel}"
+                                  IsChecked="True" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="sp_AcquisitionButtons"
+                                Grid.Row="2"
+                                Grid.ColumnSpan="3"
+                                Margin="0,12,0,0"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Left">
+                        <Button x:Name="btn_PauseAcquisition"
+                                MinWidth="96"
+                                Padding="10,4"
+                                FontSize="12"
+                                d:Background="#FFFFFFFF"
+                                d:BorderBrush="#FFBECBDC"
+                                d:Foreground="#FF1F2937"
+                                d:Content="Pausar"
+                                Content="{Binding PauseButton}" />
+                        <Button x:Name="btn_StopAcquisition"
+                                MinWidth="96"
+                                Margin="12,0,0,0"
+                                Padding="10,4"
+                                FontSize="12"
+                                d:Background="#FF1A237E"
+                                d:BorderBrush="#FF1A237E"
+                                d:Foreground="#FFFFFFFF"
+                                d:Content="Parar"
+                                Content="{Binding StopButton}" />
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+
+            <ui:Card x:Name="card_MeterConfiguration"
+                     Grid.Column="2"
+                     Padding="14"
+                     d:Background="#FFFFFFFF"
+                     d:BorderBrush="#FFD6E0EA" Height="230" VerticalAlignment="Top">
+                <Grid x:Name="grid_MeterConfiguration">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock x:Name="txt_MeterConfigurationTitle"
+                               Grid.ColumnSpan="3"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               d:Text="Configuração do multímetro"
+                               Text="{Binding MeterConfigTitle}" />
+
+                    <StackPanel x:Name="sp_MeterConfigurationLeft"
+                                Grid.Row="1"
+                                Margin="0,12,0,0">
+                        <TextBlock x:Name="txt_FunctionLabel"
+                                   Opacity="0.72"
+                                   d:Text="Função"
+                                   Text="{Binding FunctionLabel}" />
+                        <ComboBox x:Name="cb_Function"
+                                  Margin="0,6,0,0"
+                                  SelectedIndex="0"
+                                  MaxWidth="180"
+                                  FontSize="12"
+                                 d:Background="#FFFFFFFF"
+                                  d:BorderBrush="#FFB9C6D3"
+                                  d:Foreground="#FF1F2937">
+                            <ComboBoxItem x:Name="cbi_FunctionVoltageDc"
+                                          d:Content="Tensão DC"
+                                          Content="{Binding FunctionVoltageDc}" />
+                            <ComboBoxItem x:Name="cbi_FunctionVoltageAc"
+                                          d:Content="Tensão AC"
+                                          Content="{Binding FunctionVoltageAc}" />
+                            <ComboBoxItem x:Name="cbi_FunctionResistance"
+                                          d:Content="Resistência"
+                                          Content="{Binding FunctionResistance}" />
+                            <ComboBoxItem x:Name="cbi_FunctionCurrentDc"
+                                          d:Content="Corrente DC"
+                                          Content="{Binding FunctionCurrentDc}" />
+                        </ComboBox>
+
+                        <TextBlock x:Name="txt_RangeLabel"
+                                   Margin="0,10,0,0"
+                                   Opacity="0.72"
+                                   d:Text="Faixa"
+                                   Text="{Binding RangeLabel}" />
+                        <ComboBox x:Name="cb_Range"
+                                  Margin="0,6,0,0"
+                                  SelectedIndex="0"
+                                  MaxWidth="180"
+                                  FontSize="12"
+                                  d:Background="#FFFFFFFF"
+                                  d:BorderBrush="#FFB9C6D3"
+                                  d:Foreground="#FF1F2937">
+                            <ComboBoxItem x:Name="cbi_RangeAuto"
+                                          d:Content="Automática"
+                                          Content="{Binding RangeAuto}" />
+                        </ComboBox>
+                    </StackPanel>
+
+                    <StackPanel x:Name="sp_MeterConfigurationRight"
+                                Grid.Row="1"
+                                Grid.Column="2"
+                                Margin="0,12,0,0">
+                        <TextBlock x:Name="txt_NplcLabel"
+                                   Opacity="0.72"
+                                   d:Text="NPLC / velocidade"
+                                   Text="{Binding NplcLabel}" />
+                        <ComboBox x:Name="cb_Nplc"
+                                  Margin="0,6,0,0"
+                                  SelectedIndex="0"
+                                  MaxWidth="180"
+                                  FontSize="12"
+                                  d:Background="#FFFFFFFF"
+                                  d:BorderBrush="#FFB9C6D3"
+                                  d:Foreground="#FF1F2937">
+                            <ComboBoxItem x:Name="cbi_NplcDefault"
+                                          d:Content="10 PLC"
+                                          Content="{Binding NplcDefault}" />
+                        </ComboBox>
+
+                        <TextBlock x:Name="txt_TriggerLabel"
+                                   Margin="0,10,0,0"
+                                   Opacity="0.72"
+                                   d:Text="Trigger"
+                                   Text="{Binding TriggerLabel}" />
+                        <ComboBox x:Name="cb_Trigger"
+                                  Margin="0,6,0,0"
+                                  SelectedIndex="0"
+                                  MaxWidth="180"
+                                  FontSize="12"
+                                  d:Background="#FFFFFFFF"
+                                  d:BorderBrush="#FFB9C6D3"
+                                  d:Foreground="#FF1F2937">
+                            <ComboBoxItem x:Name="cbi_TriggerImmediate"
+                                          d:Content="Imediato"
+                                          Content="{Binding TriggerImmediate}" />
+                            <ComboBoxItem x:Name="cbi_TriggerExternal"
+                                          d:Content="Externo"
+                                          Content="{Binding TriggerExternal}" />
+                        </ComboBox>
+                    </StackPanel>
+
+                    <Grid x:Name="grid_MeterConfigurationActions"
+                          Grid.Row="2"
+                          Grid.ColumnSpan="3"
+                          Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <CheckBox x:Name="chk_AutoZero"
+                                  VerticalAlignment="Center"
+                                  IsChecked="True"
+                                  FontSize="12"
+                                  d:Content="Habilitar Auto Zero"
+                                  Content="{Binding AutoZeroLabel}" />
+
+                        <StackPanel x:Name="sp_MeterConfigurationButtons"
+                                    Grid.Column="1"
+                                    Orientation="Horizontal">
+                            <Button x:Name="btn_ApplyConfiguration"
+                                    MinWidth="108"
+                                    Padding="10,4"
+                                    FontSize="12"
+                                    d:Background="#FFE8EEF6"
+                                    d:BorderBrush="#FFBECBDC"
+                                    d:Foreground="#FF1F2937"
+                                    d:Content="Aplicar configuração"
+                                    Content="{Binding ApplyConfigButton}" />
+                            <Button x:Name="btn_SingleRead"
+                                    MinWidth="92"
+                                    Margin="12,0,0,0"
+                                    Padding="10,4"
+                                    FontSize="12"
+                                    d:Background="#FFFFFFFF"
+                                    d:BorderBrush="#FFBECBDC"
+                                    d:Foreground="#FF1F2937"
+                                    d:Content="Ler uma vez"
+                                    Content="{Binding SingleReadButton}" />
+                            <Button x:Name="btn_StartAcquisition"
+                                    MinWidth="118"
+                                    Margin="12,0,0,0"
+                                    Padding="10,4"
+                                    FontSize="12"
+                                    d:Background="#FF1A237E"
+                                    d:BorderBrush="#FF1A237E"
+                                    d:Foreground="#FFFFFFFF"
+                                    d:Content="Iniciar aquisição"
+                                    Content="{Binding StartButton}" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </ui:Card>
+
+            <ui:Card x:Name="card_MeterDisplay"
+                     Grid.Column="4"
+                     Padding="20"
+                     d:Background="#FFFFFFFF"
+                     d:BorderBrush="#FFD6E0EA" Height="242" VerticalAlignment="Top">
+                <Grid x:Name="grid_MeterDisplay">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock x:Name="txt_MeterDisplayTitle"
+                               FontSize="18"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               d:Text="Leitura instantânea"
+                               Text="{Binding DisplayTitle}" />
+
+                    <Border x:Name="border_MeterDisplayPanel"
+                            Grid.Row="1"
+                            Margin="0,16,0,16"
+                            Padding="18"
+                            Background="#FF05080F"
+                            BorderBrush="#FF182230"
+                            BorderThickness="1"
+                            CornerRadius="14">
+                        <Grid x:Name="grid_MeterDisplayPanel">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <DockPanel x:Name="dock_MeterDisplayTop">
+                                <TextBlock x:Name="txt_DisplayMode"
+                                           FontFamily="Digital-7 Mono"
+                                           FontSize="22"
+                                           Foreground="#FF5CB6FF"
+                                           d:Text="VDC"
+                                           Text="{Binding DisplayMode}" />
+                                <TextBlock x:Name="txt_DisplayRange"
+                                           Margin="12,2,0,0"
+                                           HorizontalAlignment="Right"
+                                           Foreground="#FF88C9FF"
+                                           Opacity="0.82"
+                                           d:Text="Auto Range"
+                                           Text="{Binding DisplayRange}" />
+                            </DockPanel>
+
+                            <DockPanel x:Name="dock_MeterDisplayValue"
+                                       Grid.Row="1"
+                                       LastChildFill="False"
+                                       VerticalAlignment="Center">
+                                <TextBlock x:Name="txt_DisplayValue"
+                                           FontFamily="Digital-7 Mono"
+                                           FontSize="48"
+                                           FontWeight="SemiBold"
+                                           Foreground="#FF68C0FF"
+                                           d:Text="100.086"
+                                           Text="{Binding DisplayValue}" />
+                                <TextBlock x:Name="txt_DisplayUnit"
+                                           Margin="12,18,0,0"
+                                           FontFamily="Digital-7 Mono"
+                                           FontSize="24"
+                                           Foreground="#FF8ED1FF"
+                                           d:Text="V"
+                                           Text="{Binding DisplayUnit}" />
+                            </DockPanel>
+
+                            <TextBlock x:Name="txt_DisplayStatus"
+                                       Grid.Row="2"
+                                       Foreground="#FF78B8EA"
+                                       Opacity="0.9"
+                                       d:Text="Instrumento pronto"
+                                       Text="{Binding DisplayStatus}" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock x:Name="txt_DisplayFooter"
+                               Grid.Row="2"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Opacity="0.72"
+                               Text="HDM3065 / leitura instantânea" />
+                </Grid>
+            </ui:Card>
+        </Grid>
+
+        <ui:Card x:Name="card_ChartWorkspace"
+                 Grid.Row="2"
                  Margin="0,24,0,0"
-                 Padding="24">
-            <StackPanel x:Name="sp_AcquisitionPlaceholder">
-                <TextBlock x:Name="txt_AcquisitionPlaceholderTitle"
-                           FontSize="18"
-                           FontWeight="SemiBold"
-                           Text="{Binding PlaceholderHeadline}" />
-                <TextBlock x:Name="txt_AcquisitionPlaceholderBody"
-                           Margin="0,12,0,0"
-                           Opacity="0.72"
-                           Text="{Binding PlaceholderBody}"
-                           TextWrapping="Wrap" />
-            </StackPanel>
+                 Padding="20"
+                 d:Background="#FFFFFFFF"
+                 d:BorderBrush="#FFD6E0EA">
+            <Grid x:Name="grid_ChartWorkspace">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <StackPanel x:Name="sp_ChartHeader">
+                    <TextBlock x:Name="txt_ChartTitle"
+                               FontSize="18"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               d:Text="Análise gráfica"
+                               Text="{Binding ChartTitle}" />
+                    <TextBlock x:Name="txt_ChartSubtitle"
+                               Margin="0,8,0,0"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Opacity="0.72"
+                               d:Text="Acompanhe a curva principal e o histograma da aquisição em andamento."
+                               Text="{Binding ChartSubtitle}" />
+                </StackPanel>
+
+                <Grid x:Name="grid_Plots"
+                      Grid.Row="1"
+                      Margin="0,20,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="2*" />
+                        <RowDefinition Height="20" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border x:Name="border_SignalPlotHost"
+                            MinHeight="320"
+                            Background="{DynamicResource ShellContentBackgroundBrush}"
+                            BorderBrush="{DynamicResource ShellPaneBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Padding="12">
+                        <Grid x:Name="grid_SignalPlot">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock x:Name="txt_SignalPlotTitle"
+                                       Margin="0,0,0,10"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                       d:Text="Gráfico cartesiano"
+                                       Text="{Binding SignalTab}" />
+
+                            <scottplot:WpfPlot x:Name="plot_Signal"
+                                               Grid.Row="1"
+                                               MinHeight="260" />
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="border_HistogramPlotHost"
+                            Grid.Row="2"
+                            MinHeight="220"
+                            Background="{DynamicResource ShellContentBackgroundBrush}"
+                            BorderBrush="{DynamicResource ShellPaneBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Padding="12">
+                        <Grid x:Name="grid_HistogramPlot">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock x:Name="txt_HistogramPlotTitle"
+                                       Margin="0,0,0,10"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                       d:Text="Histograma"
+                                       Text="{Binding HistogramTab}" />
+
+                            <scottplot:WpfPlot x:Name="plot_Histogram"
+                                               Grid.Row="1"
+                                               MinHeight="160" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
         </ui:Card>
     </Grid>
 </UserControl>

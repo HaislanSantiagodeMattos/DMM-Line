@@ -8,10 +8,15 @@
              xmlns:viewModels="clr-namespace:DMM_Line.ViewModels.Pages;assembly=DMM-Line.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:TestsViewModel, IsDesignTimeCreatable=True}"
-             d:DesignHeight="450"
-             d:DesignWidth="800">
-    <Grid x:Name="grid_TestsLayout">
+             d:Background="#FFF8FAFD"
+             d:DesignHeight="820"
+             d:DesignWidth="1280">
+    <Grid x:Name="grid_TestsLayout"
+          Background="{DynamicResource ShellContentBackgroundBrush}"
+          d:Background="#FFF8FAFD">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -21,29 +26,400 @@
                        FontSize="30"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                       d:Text="Ensaios"
                        Text="{Binding Title}" />
             <TextBlock x:Name="txt_TestsSubtitle"
                        Margin="0,8,0,0"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                        Opacity="0.72"
+                       d:Text="Histórico de execuções, revisão dos dados e reaproveitamento de configurações."
                        Text="{Binding Subtitle}" />
         </StackPanel>
 
-        <ui:Card x:Name="card_TestsPlaceholder"
+        <ui:Card x:Name="card_TestsFilters"
                  Grid.Row="1"
                  Margin="0,24,0,0"
-                 Padding="24">
-            <StackPanel x:Name="sp_TestsPlaceholder">
-                <TextBlock x:Name="txt_TestsPlaceholderTitle"
+                 Padding="20"
+                 d:Background="#FFFFFFFF"
+                 d:BorderBrush="#FFD6E0EA">
+            <Grid x:Name="grid_TestsFilters">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="240" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="txt_FilterCardTitle"
+                           Grid.ColumnSpan="7"
                            FontSize="18"
                            FontWeight="SemiBold"
-                           Text="{Binding PlaceholderHeadline}" />
-                <TextBlock x:Name="txt_TestsPlaceholderBody"
-                           Margin="0,12,0,0"
-                           Opacity="0.72"
-                           Text="{Binding PlaceholderBody}"
-                           TextWrapping="Wrap" />
-            </StackPanel>
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           d:Text="Filtros de busca"
+                           Text="{Binding FilterCardTitle}" />
+
+                <StackPanel x:Name="sp_FilterPeriod"
+                            Grid.Row="1"
+                            Margin="0,14,0,0">
+                    <TextBlock x:Name="txt_PeriodFilterLabel"
+                               Opacity="0.72"
+                               d:Text="Período"
+                               Text="{Binding PeriodFilterLabel}" />
+                    <ComboBox x:Name="cb_PeriodFilter"
+                              Margin="0,6,0,0"
+                              SelectedIndex="0"
+                              d:Background="#FFFFFFFF"
+                              d:BorderBrush="#FFB9C6D3"
+                              d:Foreground="#FF1F2937">
+                        <ComboBoxItem x:Name="cbi_PeriodWeek"
+                                      Content="Últimos 7 dias" />
+                        <ComboBoxItem x:Name="cbi_PeriodMonth"
+                                      Content="Últimos 30 dias" />
+                        <ComboBoxItem x:Name="cbi_PeriodQuarter"
+                                      Content="Últimos 90 dias" />
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel x:Name="sp_FilterInstrument"
+                            Grid.Row="1"
+                            Grid.Column="2"
+                            Margin="0,14,0,0">
+                    <TextBlock x:Name="txt_InstrumentFilterLabel"
+                               Opacity="0.72"
+                               d:Text="Instrumento"
+                               Text="{Binding InstrumentFilterLabel}" />
+                    <ComboBox x:Name="cb_InstrumentFilter"
+                              Margin="0,6,0,0"
+                              SelectedIndex="0"
+                              d:Background="#FFFFFFFF"
+                              d:BorderBrush="#FFB9C6D3"
+                              d:Foreground="#FF1F2937">
+                        <ComboBoxItem x:Name="cbi_InstrumentAll"
+                                      Content="Todos" />
+                        <ComboBoxItem x:Name="cbi_InstrumentHantek"
+                                      Content="Hantek HDM3065" />
+                        <ComboBoxItem x:Name="cbi_InstrumentHP"
+                                      Content="HP 3478A" />
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel x:Name="sp_FilterStatus"
+                            Grid.Row="1"
+                            Grid.Column="4"
+                            Margin="0,14,0,0">
+                    <TextBlock x:Name="txt_StatusFilterLabel"
+                               Opacity="0.72"
+                               d:Text="Status"
+                               Text="{Binding StatusFilterLabel}" />
+                    <ComboBox x:Name="cb_StatusFilter"
+                              Margin="0,6,0,0"
+                              SelectedIndex="0"
+                              d:Background="#FFFFFFFF"
+                              d:BorderBrush="#FFB9C6D3"
+                              d:Foreground="#FF1F2937">
+                        <ComboBoxItem x:Name="cbi_StatusAll"
+                                      Content="Todos" />
+                        <ComboBoxItem x:Name="cbi_StatusApproved"
+                                      Content="Aprovado" />
+                        <ComboBoxItem x:Name="cbi_StatusReview"
+                                      Content="Em revisão" />
+                        <ComboBoxItem x:Name="cbi_StatusRejected"
+                                      Content="Reprovado" />
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel x:Name="sp_FilterSearch"
+                            Grid.Row="1"
+                            Grid.Column="6"
+                            Margin="0,14,0,0">
+                    <TextBlock x:Name="txt_SearchFilterLabel"
+                               Opacity="0.72"
+                               d:Text="Busca rápida"
+                               Text="{Binding SearchFilterLabel}" />
+                    <TextBox x:Name="tb_SearchFilter"
+                             Margin="0,6,0,0"
+                             d:Background="#FFFFFFFF"
+                             d:BorderBrush="#FFB9C6D3"
+                             d:Foreground="#FF1F2937"
+                             d:Text="Código do ensaio, operador ou lote"
+                             Text="{Binding SearchFilterPlaceholder, Mode=OneWay}" />
+                </StackPanel>
+            </Grid>
         </ui:Card>
+
+        <UniformGrid x:Name="ug_TestsSummary"
+                     Grid.Row="2"
+                     Margin="0,20,0,0"
+                     Columns="3">
+            <ui:Card x:Name="card_SummaryRuns"
+                     Margin="0,0,16,0"
+                     Padding="18"
+                     d:Background="#FFFFFFFF"
+                     d:BorderBrush="#FFD6E0EA">
+                <StackPanel x:Name="sp_SummaryRuns">
+                    <TextBlock x:Name="txt_SummaryRunsTitle"
+                               Opacity="0.72"
+                               d:Text="Ensaios no período"
+                               Text="{Binding SummaryRunsTitle}" />
+                    <TextBlock x:Name="txt_SummaryRunsValue"
+                               Margin="0,8,0,0"
+                               FontSize="28"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               d:Text="04"
+                               Text="{Binding SummaryRunsValue}" />
+                </StackPanel>
+            </ui:Card>
+
+            <ui:Card x:Name="card_SummaryApproved"
+                     Margin="0,0,16,0"
+                     Padding="18"
+                     d:Background="#FFFFFFFF"
+                     d:BorderBrush="#FFD6E0EA">
+                <StackPanel x:Name="sp_SummaryApproved">
+                    <TextBlock x:Name="txt_SummaryApprovedTitle"
+                               Opacity="0.72"
+                               d:Text="Ensaios aprovados"
+                               Text="{Binding SummaryApprovedTitle}" />
+                    <TextBlock x:Name="txt_SummaryApprovedValue"
+                               Margin="0,8,0,0"
+                               FontSize="28"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               d:Text="02"
+                               Text="{Binding SummaryApprovedValue}" />
+                </StackPanel>
+            </ui:Card>
+
+            <ui:Card x:Name="card_SummarySamples"
+                     Padding="18"
+                     d:Background="#FFFFFFFF"
+                     d:BorderBrush="#FFD6E0EA">
+                <StackPanel x:Name="sp_SummarySamples">
+                    <TextBlock x:Name="txt_SummarySamplesTitle"
+                               Opacity="0.72"
+                               d:Text="Amostras registradas"
+                               Text="{Binding SummarySamplesTitle}" />
+                    <TextBlock x:Name="txt_SummarySamplesValue"
+                               Margin="0,8,0,0"
+                               FontSize="28"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               d:Text="13.782"
+                               Text="{Binding SummarySamplesValue}" />
+                </StackPanel>
+            </ui:Card>
+        </UniformGrid>
+
+        <Grid x:Name="grid_TestsMainArea"
+              Grid.Row="3"
+              Margin="0,20,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2.25*" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="1*" />
+            </Grid.ColumnDefinitions>
+
+            <ui:Card x:Name="card_TestsGrid"
+                     Grid.Column="0"
+                     Padding="20"
+                     d:Background="#FFFFFFFF"
+                     d:BorderBrush="#FFD6E0EA">
+                <Grid x:Name="grid_TestsGridCard">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel x:Name="sp_TestsGridHeader">
+                        <TextBlock x:Name="txt_GridCardTitle"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Text="Histórico de ensaios"
+                                   Text="{Binding GridCardTitle}" />
+                        <TextBlock x:Name="txt_GridCardSubtitle"
+                                   Margin="0,8,0,0"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Opacity="0.72"
+                                   d:Text="Selecione um ensaio para revisar os parâmetros e a rastreabilidade."
+                                   Text="{Binding GridCardSubtitle}" />
+                    </StackPanel>
+
+                    <DataGrid x:Name="dg_TestRuns"
+                              Grid.Row="1"
+                              Margin="0,18,0,0"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              HeadersVisibility="Column"
+                              IsReadOnly="True"
+                              ItemsSource="{Binding TestRuns}"
+                              SelectedItem="{Binding SelectedTest, Mode=TwoWay}"
+                              SelectionMode="Single"
+                              d:Background="#FFFFFFFF"
+                              d:Foreground="#FF1F2937">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{Binding DataContext.ColumnCode, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                Binding="{Binding Code}"
+                                                Width="1.4*" />
+                            <DataGridTextColumn Header="{Binding DataContext.ColumnStart, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                Binding="{Binding StartAt}"
+                                                Width="1.2*" />
+                            <DataGridTextColumn Header="{Binding DataContext.ColumnInstrument, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                Binding="{Binding Instrument}"
+                                                Width="1.4*" />
+                            <DataGridTextColumn Header="{Binding DataContext.ColumnProfile, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                Binding="{Binding Profile}"
+                                                Width="1.3*" />
+                            <DataGridTextColumn Header="{Binding DataContext.ColumnDuration, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                Binding="{Binding Duration}"
+                                                Width="0.9*" />
+                            <DataGridTextColumn Header="{Binding DataContext.ColumnSamples, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                Binding="{Binding Samples}"
+                                                Width="0.8*" />
+                            <DataGridTextColumn Header="{Binding DataContext.ColumnStatus, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                Binding="{Binding Status}"
+                                                Width="1*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </ui:Card>
+
+            <ui:Card x:Name="card_TestDetails"
+                     Grid.Column="2"
+                     Padding="20"
+                     d:Background="#FFFFFFFF"
+                     d:BorderBrush="#FFD6E0EA">
+                <Grid x:Name="grid_TestDetailsCard">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel x:Name="sp_TestDetailsHeader">
+                        <TextBlock x:Name="txt_DetailsCardTitle"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Text="Detalhes do ensaio"
+                                   Text="{Binding DetailsCardTitle}" />
+                        <TextBlock x:Name="txt_SelectedTestTitle"
+                                   Margin="0,10,0,0"
+                                   FontSize="24"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Text="ENS-240401-001"
+                                   Text="{Binding SelectedTestTitle}" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="sp_TestDetailsBody"
+                                Grid.Row="1"
+                                Margin="0,18,0,0">
+                        <TextBlock x:Name="txt_DetailsInstrumentLabel"
+                                   Opacity="0.72"
+                                   d:Text="Instrumento"
+                                   Text="{Binding DetailsInstrumentLabel}" />
+                        <TextBlock x:Name="txt_DetailsInstrumentValue"
+                                   Margin="0,4,0,0"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Text="Hantek HDM3065"
+                                   Text="{Binding SelectedTestInstrument}" />
+
+                        <TextBlock x:Name="txt_DetailsOperatorLabel"
+                                   Margin="0,14,0,0"
+                                   Opacity="0.72"
+                                   d:Text="Operador"
+                                   Text="{Binding DetailsOperatorLabel}" />
+                        <TextBlock x:Name="txt_DetailsOperatorValue"
+                                   Margin="0,4,0,0"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Text="Carla Mendes"
+                                   Text="{Binding SelectedTestOperator}" />
+
+                        <TextBlock x:Name="txt_DetailsRangeLabel"
+                                   Margin="0,14,0,0"
+                                   Opacity="0.72"
+                                   d:Text="Faixa / função"
+                                   Text="{Binding DetailsRangeLabel}" />
+                        <TextBlock x:Name="txt_DetailsRangeValue"
+                                   Margin="0,4,0,0"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Text="10 VDC / Auto"
+                                   Text="{Binding SelectedTestRange}" />
+
+                        <TextBlock x:Name="txt_DetailsRateLabel"
+                                   Margin="0,14,0,0"
+                                   Opacity="0.72"
+                                   d:Text="Taxa de aquisição"
+                                   Text="{Binding DetailsRateLabel}" />
+                        <TextBlock x:Name="txt_DetailsRateValue"
+                                   Margin="0,4,0,0"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Text="5 Sa/s"
+                                   Text="{Binding SelectedTestRate}" />
+
+                        <TextBlock x:Name="txt_DetailsNotesLabel"
+                                   Margin="0,14,0,0"
+                                   Opacity="0.72"
+                                   d:Text="Observações"
+                                   Text="{Binding DetailsNotesLabel}" />
+                        <Border x:Name="border_DetailsNotes"
+                                Margin="0,8,0,0"
+                                Padding="12"
+                                Background="{DynamicResource ShellStatusPanelBackgroundBrush}"
+                                CornerRadius="10"
+                                d:Background="#FFF0F5FC">
+                            <TextBlock x:Name="txt_DetailsNotesValue"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                       TextWrapping="Wrap"
+                                       d:Text="Curva estável durante toda a descarga."
+                                       Text="{Binding SelectedTestNotes}" />
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel x:Name="sp_TestDetailsActions"
+                                Grid.Row="2"
+                                Margin="0,18,0,0"
+                                Orientation="Horizontal">
+                        <Button x:Name="btn_ReuseConfiguration"
+                                MinWidth="150"
+                                d:Background="#FFE8EEF6"
+                                d:BorderBrush="#FFBECBDC"
+                                d:Foreground="#FF1F2937"
+                                d:Content="Reutilizar configuração"
+                                Content="{Binding ReuseButton}" />
+                        <Button x:Name="btn_OpenTest"
+                                MinWidth="110"
+                                Margin="12,0,0,0"
+                                d:Background="#FFFFFFFF"
+                                d:BorderBrush="#FFBECBDC"
+                                d:Foreground="#FF1F2937"
+                                d:Content="Abrir ensaio"
+                                Content="{Binding OpenButton}" />
+                        <Button x:Name="btn_ExportSummary"
+                                MinWidth="120"
+                                Margin="12,0,0,0"
+                                d:Background="#FF1A237E"
+                                d:BorderBrush="#FF1A237E"
+                                d:Foreground="#FFFFFFFF"
+                                d:Content="Exportar resumo"
+                                Content="{Binding ExportButton}" />
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+        </Grid>
     </Grid>
 </UserControl>

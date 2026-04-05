@@ -11,12 +11,13 @@
                 <ui:ControlsDictionary />
             </ResourceDictionary.MergedDictionaries>
 
-            <SolidColorBrush x:Key="ShellWindowBackgroundBrush" Color="#FFF3F6FB" />
-            <SolidColorBrush x:Key="ShellPaneBackgroundBrush" Color="#FFF5F5F5" />
-            <SolidColorBrush x:Key="ShellPaneBorderBrush" Color="#FFD9D9D9" />
+            <SolidColorBrush x:Key="ShellWindowBackgroundBrush" Color="#FFEAF1F8" />
+            <SolidColorBrush x:Key="ShellPaneBackgroundBrush" Color="#FFF2F6FA" />
+            <SolidColorBrush x:Key="ShellPaneBorderBrush" Color="#FFD6E0EA" />
             <SolidColorBrush x:Key="ShellPrimaryForegroundBrush" Color="#FF1A237E" />
-            <SolidColorBrush x:Key="ShellSecondaryForegroundBrush" Color="#AA000000" />
-            <SolidColorBrush x:Key="ShellContentBackgroundBrush" Color="#FFF7FAFC" />
+            <SolidColorBrush x:Key="ShellSecondaryForegroundBrush" Color="#FF4B5563" />
+            <SolidColorBrush x:Key="ShellContentBackgroundBrush" Color="#FFF8FAFD" />
+            <SolidColorBrush x:Key="ShellStatusPanelBackgroundBrush" Color="#FFF0F5FC" />
             <BitmapImage x:Key="ShellLogoImageSource"
                          UriSource="pack://application:,,,/DMM-Line;component/Assets/Images/Logo_450.png" />
         </ResourceDictionary>

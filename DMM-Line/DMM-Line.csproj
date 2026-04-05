@@ -37,6 +37,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Assets\Images\Hantek3065.png" />
+    <Resource Include="Assets\Images\HP3478A.png" />
     <Resource Include="Assets\Images\Icon_DaVinci_140.png" />
     <Resource Include="Assets\Images\Logo_DaVinci_Completo.png" />
     <Resource Include="Assets\Images\Logo_DaVinci_Completo_Dark.png" />
@@ -46,6 +48,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="ScottPlot.WPF" Version="5.1.58" />
     <PackageReference Include="WPF-UI" Version="4.2.0" />
   </ItemGroup>
 
