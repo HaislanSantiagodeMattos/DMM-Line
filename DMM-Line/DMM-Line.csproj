@@ -7,6 +7,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\Images\dmm_logo1_64x128.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,9 +20,12 @@
   <ItemGroup>
     <Compile Remove="Docs\**\*" />
     <EmbeddedResource Remove="Docs\**\*" />
-    <None Remove="Docs\**\*" />
     <Page Remove="Docs\**\*" />
     <Resource Remove="Docs\**\*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Docs\**\*" Exclude="Docs\**\bin\**;Docs\**\obj\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,14 +33,27 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Remove="Assets\Images\dmm_logo1_48x96.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Page Remove="Views\DAQ_View.xaml" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Assets\Images\" />
+    <Content Include="Assets\Images\dmm_logo1_64x128.ico">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="Assets\Images\dmm_logo1_48x96.ico">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Images\dmm_logo1_64x128.ico" />
     <Resource Include="Assets\Images\Hantek3065.png" />
     <Resource Include="Assets\Images\HP3478A.png" />
     <Resource Include="Assets\Images\Icon_DaVinci_140.png" />

@@ -1,12 +1,20 @@
+using System.Collections.ObjectModel;
 using DMM_Line.ViewModels.Localization;
 
 namespace DMM_Line.ViewModels.Pages
 {
     public sealed class AcquisitionViewModel : LocalizedViewModelBase
     {
+        public AcquisitionViewModel()
+            : this(new LocalizationService())
+        {
+        }
+
         public AcquisitionViewModel(LocalizationService localizationService)
             : base(localizationService)
         {
+            SampleRows = new ObservableCollection<AcquisitionSampleRow>();
+            LoadSampleRows();
         }
 
         public string Title => T("AcquisitionTitle");
@@ -83,6 +91,18 @@ namespace DMM_Line.ViewModels.Pages
 
         public string HistogramTab => T("AcquisitionHistogramTab");
 
+        public string SamplesGridTitle => IsPtBr ? "Amostras coletadas" : "Collected samples";
+
+        public string SamplesGridSubtitle => IsPtBr
+            ? "Registro cronológico das leituras recebidas do multímetro."
+            : "Chronological register of readings received from the meter.";
+
+        public string SampleDateTimeColumn => IsPtBr ? "DateTime" : "DateTime";
+
+        public string SampleValueColumn => IsPtBr ? "Valor" : "Value";
+
+        public string SampleUnitColumn => IsPtBr ? "Unidade" : "Unit";
+
         public string PlotPlaceholder => T("AcquisitionPlotPlaceholder");
 
         public string HistogramPlaceholder => T("AcquisitionHistogramPlaceholder");
@@ -96,6 +116,10 @@ namespace DMM_Line.ViewModels.Pages
         public string ElapsedValue => "00:12:43";
 
         public string SamplesValue => "003842";
+
+        public ObservableCollection<AcquisitionSampleRow> SampleRows { get; }
+
+        private bool IsPtBr => LocalizationService.CurrentLanguage == AppLanguage.PortugueseBrazil;
 
         protected override void OnLanguageChanged()
         {
@@ -136,8 +160,47 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(ChartSubtitle));
             OnPropertyChanged(nameof(SignalTab));
             OnPropertyChanged(nameof(HistogramTab));
+            OnPropertyChanged(nameof(SamplesGridTitle));
+            OnPropertyChanged(nameof(SamplesGridSubtitle));
+            OnPropertyChanged(nameof(SampleDateTimeColumn));
+            OnPropertyChanged(nameof(SampleValueColumn));
+            OnPropertyChanged(nameof(SampleUnitColumn));
             OnPropertyChanged(nameof(PlotPlaceholder));
             OnPropertyChanged(nameof(HistogramPlaceholder));
+
+            LoadSampleRows();
+        }
+
+        private void LoadSampleRows()
+        {
+            SampleRows.Clear();
+
+            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:31.140", "4.1982", "V"));
+            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:31.340", "4.1978", "V"));
+            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:31.540", "4.1969", "V"));
+            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:31.740", "4.1951", "V"));
+            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:31.940", "4.1948", "V"));
+            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:32.140", "4.1936", "V"));
+            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:32.340", "4.1929", "V"));
+            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:32.540", "4.1914", "V"));
+            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:32.740", "4.1907", "V"));
+            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:32.940", "4.1898", "V"));
+        }
+
+        public sealed class AcquisitionSampleRow
+        {
+            public AcquisitionSampleRow(string sampleDateTime, string sampleValue, string sampleUnit)
+            {
+                SampleDateTime = sampleDateTime;
+                SampleValue = sampleValue;
+                SampleUnit = sampleUnit;
+            }
+
+            public string SampleDateTime { get; }
+
+            public string SampleValue { get; }
+
+            public string SampleUnit { get; }
         }
     }
 }
