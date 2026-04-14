@@ -1,4 +1,4 @@
-<UserControl x:Class="DMM_Line.Views.AcquisitionView"
+﻿<UserControl x:Class="DMM_Line.Views.AcquisitionView"
              x:Name="uc_AcquisitionView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -27,7 +27,7 @@
                    FontSize="30"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                   d:Content="Aquisição"
+                   d:Content="AquisiÃ§Ã£o"
                    Content="{Binding Title}" />
         </StackPanel>
 
@@ -59,7 +59,7 @@
                            FontSize="16"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                           d:Content="Controle da aquisição"
+                           d:Content="Controle da aquisiÃ§Ã£o"
                            Content="{Binding ControlTitle}" />
 
                     <Grid x:Name="grid_AcquisitionScope"
@@ -125,21 +125,21 @@
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Opacity="0.72"
                                                Text="{Binding HantekMeasurementTypeLabel}"
-                                               d:Text="Tipo de medição" />
+                                               d:Text="Tipo de mediÃ§Ã£o" />
                                     <ComboBox x:Name="cb_HantekMeasurementType"
                                               Margin="0,6,0,0"
                                               SelectedIndex="0">
-                                        <ComboBoxItem Content="Vdc" />
-                                        <ComboBoxItem Content="Vac" />
-                                        <ComboBoxItem Content="Idc" />
-                                        <ComboBoxItem Content="Iac" />
-                                        <ComboBoxItem Content="Ω2W" />
-                                        <ComboBoxItem Content="Ω4W" />
-                                        <ComboBoxItem Content="Freq" />
-                                        <ComboBoxItem Content="Capacitor" />
-                                        <ComboBoxItem Content="Cont" />
-                                        <ComboBoxItem Content="Diode" />
-                                        <ComboBoxItem Content="Temp" />
+                                        <ComboBoxItem Content="⎓ V DC" />
+                                        <ComboBoxItem Content="∿ V AC" />
+                                        <ComboBoxItem Content="⎓ A DC" />
+                                        <ComboBoxItem Content="∿ A AC" />
+                                        <ComboBoxItem Content="Ω 2W Resistance" />
+                                        <ComboBoxItem Content="Ω 4W Resistance" />
+                                        <ComboBoxItem Content="ƒ Frequency" />
+                                        <ComboBoxItem Content="∥ Capacitance" />
+                                        <ComboBoxItem Content="•))) Continuity" />
+                                        <ComboBoxItem Content="▶| Diode Test" />
+                                        <ComboBoxItem Content="°C Temperature" />
                                     </ComboBox>
                                 </StackPanel>
 
@@ -182,7 +182,7 @@
                                 <StackPanel>
                                     <TextBlock Opacity="0.72"
                                                Text="{Binding HpResolutionLabel}"
-                                               d:Text="Resolução" />
+                                               d:Text="ResoluÃ§Ã£o" />
                                     <ComboBox x:Name="cb_HpResolution"
                                               Margin="0,6,0,0"
                                               SelectedIndex="1">
@@ -210,16 +210,16 @@
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Opacity="0.72"
                                                Text="{Binding HpMeasurementTypeLabel}"
-                                               d:Text="Tipo de medição" />
+                                               d:Text="Tipo de mediÃ§Ã£o" />
                                     <ComboBox x:Name="cb_HpMeasurementType"
                                               Margin="0,6,0,0"
                                               SelectedIndex="0">
-                                        <ComboBoxItem Content="Vdc" />
-                                        <ComboBoxItem Content="Vac" />
-                                        <ComboBoxItem Content="Idc" />
-                                        <ComboBoxItem Content="Iac" />
-                                        <ComboBoxItem Content="Ω2W" />
-                                        <ComboBoxItem Content="Ω4W" />
+                                        <ComboBoxItem Content="⎓ V DC" />
+                                        <ComboBoxItem Content="∿ V AC" />
+                                        <ComboBoxItem Content="⎓ A DC" />
+                                        <ComboBoxItem Content="∿ A AC" />
+                                        <ComboBoxItem Content="Ω 2W Resistance" />
+                                        <ComboBoxItem Content="Ω 4W Resistance" />
                                     </ComboBox>
                                 </StackPanel>
 
@@ -252,7 +252,7 @@
                                     VerticalAlignment="Bottom">
                             <TextBlock x:Name="txt_PeriodInlineLabel"
                                        Opacity="0.72"
-                                       d:Text="Período da coleta"
+                                       d:Text="PerÃ­odo da coleta"
                                        Text="{Binding PeriodLabel}" />
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                 <ComboBox x:Name="cb_PeriodHours" Width="80" SelectedIndex="0">
@@ -527,8 +527,6 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="12" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <Label x:Name="txt_MeterDisplayTitle"
@@ -536,17 +534,24 @@
                            FontSize="18"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                           d:Content="Leitura instantânea"
+                           d:Content="Leitura instantÃ¢nea"
                            Content="{Binding DisplayTitle}" />
 
-                    <Border x:Name="border_MeterDisplayPanel"
-                            Grid.Row="1"
-                            Margin="0,16,0,0"
-                            Padding="18"
-                            Background="#FF05080F"
-                            BorderBrush="#FF182230"
-                            BorderThickness="1"
-                            CornerRadius="14">
+                    <TabControl x:Name="tab_MeterDisplays"
+                                Grid.Row="1"
+                                Margin="0,16,0,0"
+                                Background="Transparent"
+                                BorderThickness="0">
+                        <TabItem x:Name="tab_HantekDisplay"
+                                 Header="{Binding HantekDisplayHeader}"
+                                 d:Header="HDM3065">
+                            <Border x:Name="border_MeterDisplayPanel"
+                                    Margin="0,12,0,0"
+                                    Padding="18"
+                                    Background="#FF05080F"
+                                    BorderBrush="#FF182230"
+                                    BorderThickness="1"
+                                    CornerRadius="14">
                         <Grid x:Name="grid_MeterDisplayPanel">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -561,14 +566,14 @@
                                            FontSize="22"
                                            Foreground="#FF5CB6FF"
                                            d:Text="VDC"
-                                           Text="{Binding DisplayMode}" />
+                                           Text="{Binding HantekDisplayMode}" />
                                 <TextBlock x:Name="txt_DisplayRange"
                                            Margin="12,2,0,0"
                                            HorizontalAlignment="Right"
                                            Foreground="#FF88C9FF"
                                            Opacity="0.82"
                                            d:Text="Auto Range"
-                                           Text="{Binding DisplayRange}" />
+                                           Text="{Binding HantekDisplayRange}" />
                             </DockPanel>
                             <DockPanel x:Name="dock_MeterDisplayValue"
                                        Grid.Row="1"
@@ -580,14 +585,14 @@
                                            FontWeight="SemiBold"
                                            Foreground="#FF68C0FF"
                                            d:Text="100.086"
-                                           Text="{Binding DisplayValue}" />
+                                           Text="{Binding HantekDisplayValue}" />
                                 <TextBlock x:Name="txt_DisplayUnit"
                                            Margin="12,18,0,0"
                                            FontFamily="Digital-7 Mono"
                                            FontSize="24"
                                            Foreground="#FF8ED1FF"
                                            d:Text="V"
-                                           Text="{Binding DisplayUnit}" />
+                                           Text="{Binding HantekDisplayUnit}" />
                             </DockPanel>
 
                             <TextBlock x:Name="txt_DisplayStatus"
@@ -595,7 +600,7 @@
                                        Foreground="#FF78B8EA"
                                        Opacity="0.9"
                                        d:Text="Instrumento pronto"
-                                       Text="{Binding DisplayStatus}" />
+                                       Text="{Binding HantekDisplayStatus}" />
 
                             <StackPanel x:Name="sp_DisplayElapsed"
                                         Grid.Row="3"
@@ -607,7 +612,7 @@
                                            VerticalAlignment="Center"
                                            Foreground="#FF78B8EA"
                                            Opacity="0.82"
-                                           d:Text="CronÃ´metro"
+                                           d:Text="CronÃƒÂ´metro"
                                            Text="{Binding ElapsedLabel}" />
                                 <Border x:Name="border_ElapsedTimer"
                                         Padding="12,8"
@@ -624,17 +629,22 @@
                                 </Border>
                             </StackPanel>
                         </Grid>
-                    </Border>
+                            </Border>
+                        </TabItem>
 
-                    <Border x:Name="border_MeterDisplayPanelHp"
-                            Grid.Row="3"
-                            Padding="18"
-                            Background="#FF05080F"
-                            BorderBrush="#FF182230"
-                            BorderThickness="1"
-                            CornerRadius="14">
+                        <TabItem x:Name="tab_HpDisplay"
+                                 Header="{Binding HpDisplayHeader}"
+                                 d:Header="HP 3478A">
+                            <Border x:Name="border_MeterDisplayPanelHp"
+                                    Margin="0,12,0,0"
+                                    Padding="18"
+                                    Background="#FF05080F"
+                                    BorderBrush="#FF182230"
+                                    BorderThickness="1"
+                                    CornerRadius="14">
                         <Grid x:Name="grid_MeterDisplayPanelHp">
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
@@ -690,8 +700,37 @@
                                        Opacity="0.9"
                                        d:Text="Instrumento pronto"
                                        Text="{Binding HpDisplayStatus}" />
+
+                            <StackPanel x:Name="sp_DisplayElapsedHp"
+                                        Grid.Row="3"
+                                        Margin="0,14,0,0"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right">
+                                <TextBlock x:Name="txt_ElapsedLabelHp"
+                                           Margin="0,4,10,0"
+                                           VerticalAlignment="Center"
+                                           Foreground="#FF78B8EA"
+                                           Opacity="0.82"
+                                           d:Text="CronÃƒÂ´metro"
+                                           Text="{Binding ElapsedLabel}" />
+                                <Border x:Name="border_ElapsedTimerHp"
+                                        Padding="12,8"
+                                        Background="#FF101924"
+                                        BorderBrush="#FF1F344A"
+                                        BorderThickness="1"
+                                        CornerRadius="10">
+                                    <TextBlock x:Name="txt_ElapsedValueHp"
+                                               FontFamily="Digital-7 Mono"
+                                               FontSize="20"
+                                               Foreground="#FF8ED1FF"
+                                               d:Text="00:12:43"
+                                               Text="{Binding ElapsedValue}" />
+                                </Border>
+                            </StackPanel>
                         </Grid>
-                    </Border>
+                            </Border>
+                        </TabItem>
+                    </TabControl>
                 </Grid>
             </ui:Card>
         </Grid>
@@ -718,7 +757,7 @@
                            FontSize="18"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                           d:Content="Análise gráfica"
+                           d:Content="AnÃ¡lise grÃ¡fica"
                            Content="{Binding ChartTitle}" />
 
                     <StackPanel x:Name="sp_ChartElapsedLegacy"
@@ -728,7 +767,7 @@
                         <TextBlock x:Name="txt_ElapsedLabelChart"
                                    HorizontalAlignment="Right"
                                    Opacity="0.72"
-                                   d:Text="Cronômetro"
+                                   d:Text="CronÃ´metro"
                                    Text="{Binding ElapsedLabel}" />
                         <Border x:Name="border_ElapsedTimerChart"
                                 Margin="0,6,0,0"
@@ -777,7 +816,7 @@
                                    FontSize="16"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                   d:Content="Gráfico cartesiano"
+                                   d:Content="GrÃ¡fico cartesiano"
                                    Content="{Binding SignalTab}" />
 
                             <scottplot:WpfPlot x:Name="plot_Signal"
@@ -807,7 +846,7 @@
                                    FontSize="16"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                   d:Content="MediÃ§Ãµes coletadas"
+                                   d:Content="MediÃƒÂ§ÃƒÂµes coletadas"
                                    Content="{Binding SamplesGridTitle}" />
                             <TabControl x:Name="tab_SamplesGrids"
                                         Grid.Row="1"
@@ -879,3 +918,4 @@
         </ui:Card>
     </Grid>
 </UserControl>
+
