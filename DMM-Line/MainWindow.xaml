@@ -108,6 +108,7 @@
                     <ui:NavigationViewItem x:Name="navItem_Acquisition"
                                            Content="{Binding DataContext.NavAcquisition, ElementName=RootWindow}"
                                            Command="{Binding DataContext.ShowAcquisitionCommand, ElementName=RootWindow}"
+                                           IsEnabled="{Binding DataContext.IsAcquisitionEnabled, ElementName=RootWindow}"
                                            Foreground="{DynamicResource ShellPrimaryForegroundBrush}" Width="181">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon x:Name="ico_Acquisition"

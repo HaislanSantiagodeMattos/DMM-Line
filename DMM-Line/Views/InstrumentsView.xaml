@@ -102,27 +102,23 @@
                                        d:Text="Recurso VISA" />
                             <TextBox x:Name="tb_HantekAddress"
                                      Margin="0,6,0,0"
-                                     Text="{Binding HantekAddressValue, Mode=OneWay}"
+                                     Text="{Binding HantekAddressValue, UpdateSourceTrigger=PropertyChanged}"
                                      d:Text="USB0::0x0000::0x0000::INSTR" />
-                            <CheckBox x:Name="chk_HantekAutoReconnect"
-                                      Margin="0,16,0,0"
-                                      Content="{Binding HantekAutoReconnect}" />
-                            <CheckBox x:Name="chk_HantekIdentityValidation"
-                                      Margin="0,8,0,0"
-                                      IsChecked="True"
-                                      Content="{Binding HantekValidateIdn}" />
                             <StackPanel Margin="0,18,0,0"
                                         Orientation="Horizontal">
                                 <Button x:Name="btn_HantekDetect"
                                         MinWidth="110"
+                                        Command="{Binding DetectHantekCommand}"
                                         Content="{Binding DetectButton}" />
                                 <Button x:Name="btn_HantekConnect"
                                         MinWidth="110"
                                         Margin="12,0,0,0"
+                                        Command="{Binding ConnectHantekCommand}"
                                         Content="{Binding ConnectButton}" />
                                 <Button x:Name="btn_HantekDisconnect"
                                         MinWidth="110"
                                         Margin="12,0,0,0"
+                                        Command="{Binding DisconnectHantekCommand}"
                                         Content="{Binding DisconnectButton}" />
                             </StackPanel>
                         </StackPanel>
@@ -169,7 +165,7 @@
                                Height="88"
                                Margin="0,0,18,0"
                                DockPanel.Dock="Left"
-                               Source="pack://application:,,,/DMM-Line;component/Assets/Images/HP3478A.png"
+                               Source="pack://application:,,,/DMM-Line;component/Assets/Images/HP3478A_2.jpg"
                                Stretch="Uniform" />
                         <StackPanel>
                             <Label x:Name="txt_HPTitle"
@@ -215,27 +211,23 @@
                                        d:Text="Endereço GPIB" />
                             <TextBox x:Name="tb_HPAddress"
                                      Margin="0,6,0,0"
-                                     Text="{Binding HpAddressValue, Mode=OneWay}"
+                                     Text="{Binding HpAddressValue, UpdateSourceTrigger=PropertyChanged}"
                                      d:Text="GPIB0::22::INSTR" />
-                            <CheckBox x:Name="chk_HPRemoteMode"
-                                      Margin="0,16,0,0"
-                                      IsChecked="True"
-                                      Content="{Binding HpRemoteMode}" />
-                            <CheckBox x:Name="chk_HPReadOnTrigger"
-                                      Margin="0,8,0,0"
-                                      Content="{Binding HpReadOnTrigger}" />
                             <StackPanel Margin="0,18,0,0"
                                         Orientation="Horizontal">
                                 <Button x:Name="btn_HPDetect"
                                         MinWidth="110"
+                                        Command="{Binding DetectHpCommand}"
                                         Content="{Binding DetectButton}" />
                                 <Button x:Name="btn_HPConnect"
                                         MinWidth="110"
                                         Margin="12,0,0,0"
+                                        Command="{Binding ConnectHpCommand}"
                                         Content="{Binding ConnectButton}" />
                                 <Button x:Name="btn_HPDisconnect"
                                         MinWidth="110"
                                         Margin="12,0,0,0"
+                                        Command="{Binding DisconnectHpCommand}"
                                         Content="{Binding DisconnectButton}" />
                             </StackPanel>
                         </StackPanel>

@@ -1,17 +1,41 @@
+using CommunityToolkit.Mvvm.Input;
+using DMM_Line.Common.Instruments;
 using DMM_Line.ViewModels.Localization;
 
 namespace DMM_Line.ViewModels.Pages
 {
     public sealed class InstrumentsViewModel : LocalizedViewModelBase
     {
+        private readonly IInstrumentConnectionService? _instrumentConnectionService;
+        private string _hantekAddress;
+        private string _hpAddress;
+        private string _hantekStatus;
+        private string _hpStatus;
+        private string? _detectedHantekResourceName;
+        private string? _detectedHpResourceName;
+
         public InstrumentsViewModel()
-            : this(new LocalizationService())
+            : this(new LocalizationService(), instrumentConnectionService: null)
         {
         }
 
-        public InstrumentsViewModel(LocalizationService localizationService)
+        public InstrumentsViewModel(
+            LocalizationService localizationService,
+            IInstrumentConnectionService? instrumentConnectionService)
             : base(localizationService)
         {
+            _instrumentConnectionService = instrumentConnectionService;
+            _hantekAddress = T("InstrumentsHantekAddressValue");
+            _hpAddress = T("InstrumentsHpAddressValue");
+            _hantekStatus = T("InstrumentsHantekStatus");
+            _hpStatus = T("InstrumentsHpStatus");
+
+            DetectHantekCommand = new AsyncRelayCommand(DetectHantekAsync);
+            ConnectHantekCommand = new AsyncRelayCommand(ConnectHantekAsync);
+            DisconnectHantekCommand = new AsyncRelayCommand(DisconnectHantekAsync);
+            DetectHpCommand = new AsyncRelayCommand(DetectHpAsync);
+            ConnectHpCommand = new AsyncRelayCommand(ConnectHpAsync);
+            DisconnectHpCommand = new AsyncRelayCommand(DisconnectHpAsync);
         }
 
         public string Title => T("InstrumentsTitle");
@@ -28,8 +52,6 @@ namespace DMM_Line.ViewModels.Pages
 
         public string DetectButton => T("InstrumentsCardDetectButton");
 
-        public string ApplyButton => T("InstrumentsCardApplyButton");
-
         public string HantekSummary => T("InstrumentsHantekSummary");
 
         public string HantekInterfaceLabel => T("InstrumentsHantekInterfaceLabel");
@@ -37,14 +59,6 @@ namespace DMM_Line.ViewModels.Pages
         public string HantekAddressLabel => T("InstrumentsHantekAddressLabel");
 
         public string HantekInterfaceValue => T("InstrumentsHantekInterfaceValue");
-
-        public string HantekAddressValue => T("InstrumentsHantekAddressValue");
-
-        public string HantekStatus => T("InstrumentsHantekStatus");
-
-        public string HantekAutoReconnect => T("InstrumentsHantekAutoReconnect");
-
-        public string HantekValidateIdn => T("InstrumentsHantekValidateIdn");
 
         public string HpSummary => T("InstrumentsHpSummary");
 
@@ -54,49 +68,186 @@ namespace DMM_Line.ViewModels.Pages
 
         public string HpInterfaceValue => T("InstrumentsHpInterfaceValue");
 
-        public string HpAddressValue => T("InstrumentsHpAddressValue");
+        public IAsyncRelayCommand DetectHantekCommand { get; }
 
-        public string HpStatus => T("InstrumentsHpStatus");
+        public IAsyncRelayCommand ConnectHantekCommand { get; }
 
-        public string HpRemoteMode => T("InstrumentsHpRemoteMode");
+        public IAsyncRelayCommand DisconnectHantekCommand { get; }
 
-        public string HpReadOnTrigger => T("InstrumentsHpReadOnTrigger");
+        public IAsyncRelayCommand DetectHpCommand { get; }
 
-        public string AcquisitionControlTitle => IsPtBr ? "Controle de aquisição" : "Acquisition control";
+        public IAsyncRelayCommand ConnectHpCommand { get; }
 
-        public string AcquisitionControlSubtitle => IsPtBr
-            ? "Parâmetros de leitura por multímetro para preparar a coleta antes da tela de aquisição."
-            : "Reading parameters per multimeter to prepare the capture before the acquisition screen.";
+        public IAsyncRelayCommand DisconnectHpCommand { get; }
 
-        public string HantekTabTitle => "HDM3065";
+        public string HantekAddressValue
+        {
+            get => _hantekAddress;
+            set => SetProperty(ref _hantekAddress, value);
+        }
 
-        public string HpTabTitle => "HP 3478A";
+        public string HpAddressValue
+        {
+            get => _hpAddress;
+            set => SetProperty(ref _hpAddress, value);
+        }
 
-        public string HantekNplcLabel => "NPLC";
+        public string HantekStatus
+        {
+            get => _hantekStatus;
+            private set => SetProperty(ref _hantekStatus, value);
+        }
 
-        public string HantekSampleRateLabel => IsPtBr ? "Sample rate" : "Sample rate";
+        public string HpStatus
+        {
+            get => _hpStatus;
+            private set => SetProperty(ref _hpStatus, value);
+        }
 
-        public string HantekMeasurementTypeLabel => IsPtBr ? "Tipo de medição" : "Measurement type";
+        private async Task DetectHantekAsync()
+        {
+            HantekStatus = IsPtBr ? "Detectando o HDM3065..." : "Detecting the HDM3065...";
+            HantekStatus = await ExecuteAsync(
+                InstrumentKind.HantekHdm3065,
+                HantekAddressValue,
+                detectOnly: true);
+        }
 
-        public string HantekRangeLabel => IsPtBr ? "Range" : "Range";
+        private async Task ConnectHantekAsync()
+        {
+            HantekStatus = IsPtBr ? "Conectando ao HDM3065..." : "Connecting to the HDM3065...";
+            HantekStatus = await ExecuteAsync(
+                InstrumentKind.HantekHdm3065,
+                HantekAddressValue,
+                detectOnly: false);
+        }
 
-        public string HpResolutionLabel => IsPtBr ? "Resolução" : "Resolution";
+        private async Task DisconnectHantekAsync()
+        {
+            HantekStatus = await DisconnectAsync(
+                InstrumentKind.HantekHdm3065,
+                IsPtBr ? "HDM3065 desconectado." : "HDM3065 disconnected.");
+        }
 
-        public string HpSampleRateLabel => IsPtBr ? "Sample rate" : "Sample rate";
+        private async Task DetectHpAsync()
+        {
+            HpStatus = IsPtBr ? "Detectando o HP 3478A..." : "Detecting the HP 3478A...";
+            HpStatus = await ExecuteAsync(
+                InstrumentKind.Hp3478A,
+                HpAddressValue,
+                detectOnly: true);
+        }
 
-        public string HpMeasurementTypeLabel => IsPtBr ? "Tipo de medição" : "Measurement type";
+        private async Task ConnectHpAsync()
+        {
+            HpStatus = IsPtBr ? "Conectando ao HP 3478A..." : "Connecting to the HP 3478A...";
+            HpStatus = await ExecuteAsync(
+                InstrumentKind.Hp3478A,
+                HpAddressValue,
+                detectOnly: false);
+        }
 
-        public string HpRangeLabel => IsPtBr ? "Range" : "Range";
+        private async Task DisconnectHpAsync()
+        {
+            HpStatus = await DisconnectAsync(
+                InstrumentKind.Hp3478A,
+                IsPtBr ? "HP 3478A desconectado." : "HP 3478A disconnected.");
+        }
 
-        public string AcquisitionControlNote => IsPtBr
-            ? "Ajuste a integração de leitura conforme o aperture desejado. Valor inicial sugerido: 10 PLC."
-            : "Adjust the reading integration according to the desired aperture. Suggested initial value: 10 PLC.";
+        private async Task<string> ExecuteAsync(InstrumentKind kind, string address, bool detectOnly)
+        {
+            if (_instrumentConnectionService is null)
+            {
+                return IsPtBr
+                    ? "Serviço de comunicação não inicializado."
+                    : "Communication service not initialized.";
+            }
 
-        public string StartAcquisitionButton => IsPtBr ? "Start" : "Start";
+            if (string.IsNullOrWhiteSpace(address))
+            {
+                return IsPtBr
+                    ? "Informe um recurso VISA ou endereço GPIB válido."
+                    : "Provide a valid VISA resource or GPIB address.";
+            }
 
-        public string PauseAcquisitionButton => IsPtBr ? "Pause" : "Pause";
+            try
+            {
+                string effectiveAddress = detectOnly
+                    ? address.Trim()
+                    : kind == InstrumentKind.HantekHdm3065
+                        ? _detectedHantekResourceName ?? address.Trim()
+                        : _detectedHpResourceName ?? address.Trim();
 
-        public string StopAcquisitionButton => IsPtBr ? "Stop" : "Stop";
+                InstrumentConnectionSettings settings = new(kind, effectiveAddress);
+                InstrumentConnectionResult result = detectOnly
+                    ? await _instrumentConnectionService.DetectAsync(settings).ConfigureAwait(false)
+                    : await _instrumentConnectionService.ConnectAsync(settings).ConfigureAwait(false);
+
+                if (result.Success && !string.IsNullOrWhiteSpace(result.ResolvedResourceName))
+                {
+                    if (kind == InstrumentKind.HantekHdm3065)
+                    {
+                        _detectedHantekResourceName = result.ResolvedResourceName;
+                        HantekAddressValue = result.ResolvedResourceName;
+                    }
+                    else
+                    {
+                        _detectedHpResourceName = result.ResolvedResourceName;
+                        HpAddressValue = result.ResolvedResourceName;
+                    }
+                }
+
+                if (!detectOnly)
+                {
+                    if (kind == InstrumentKind.HantekHdm3065)
+                    {
+                        _detectedHantekResourceName = result.ResolvedResourceName ?? _detectedHantekResourceName;
+                    }
+                    else
+                    {
+                        _detectedHpResourceName = result.ResolvedResourceName ?? _detectedHpResourceName;
+                    }
+                }
+
+                return result.Message;
+            }
+            catch (DllNotFoundException)
+            {
+                return IsPtBr
+                    ? "Biblioteca VISA não encontrada. Instale um runtime VISA compatível para usar USB e GPIB."
+                    : "VISA library not found. Install a compatible VISA runtime to use USB and GPIB.";
+            }
+            catch (BadImageFormatException)
+            {
+                return IsPtBr
+                    ? "A biblioteca VISA instalada não é compatível com a arquitetura do aplicativo."
+                    : "The installed VISA library is not compatible with the application architecture.";
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+        }
+
+        private async Task<string> DisconnectAsync(InstrumentKind kind, string successMessage)
+        {
+            if (_instrumentConnectionService is null)
+            {
+                return IsPtBr
+                    ? "Serviço de comunicação não inicializado."
+                    : "Communication service not initialized.";
+            }
+
+            try
+            {
+                await _instrumentConnectionService.DisconnectAsync(kind).ConfigureAwait(false);
+                return successMessage;
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+        }
 
         private bool IsPtBr => LocalizationService.CurrentLanguage == AppLanguage.PortugueseBrazil;
 
@@ -109,39 +260,36 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(ConnectButton));
             OnPropertyChanged(nameof(DisconnectButton));
             OnPropertyChanged(nameof(DetectButton));
-            OnPropertyChanged(nameof(ApplyButton));
             OnPropertyChanged(nameof(HantekSummary));
             OnPropertyChanged(nameof(HantekInterfaceLabel));
             OnPropertyChanged(nameof(HantekAddressLabel));
             OnPropertyChanged(nameof(HantekInterfaceValue));
-            OnPropertyChanged(nameof(HantekAddressValue));
-            OnPropertyChanged(nameof(HantekStatus));
-            OnPropertyChanged(nameof(HantekAutoReconnect));
-            OnPropertyChanged(nameof(HantekValidateIdn));
             OnPropertyChanged(nameof(HpSummary));
             OnPropertyChanged(nameof(HpInterfaceLabel));
             OnPropertyChanged(nameof(HpAddressLabel));
             OnPropertyChanged(nameof(HpInterfaceValue));
-            OnPropertyChanged(nameof(HpAddressValue));
-            OnPropertyChanged(nameof(HpStatus));
-            OnPropertyChanged(nameof(HpRemoteMode));
-            OnPropertyChanged(nameof(HpReadOnTrigger));
-            OnPropertyChanged(nameof(AcquisitionControlTitle));
-            OnPropertyChanged(nameof(AcquisitionControlSubtitle));
-            OnPropertyChanged(nameof(HantekTabTitle));
-            OnPropertyChanged(nameof(HpTabTitle));
-            OnPropertyChanged(nameof(HantekNplcLabel));
-            OnPropertyChanged(nameof(HantekSampleRateLabel));
-            OnPropertyChanged(nameof(HantekMeasurementTypeLabel));
-            OnPropertyChanged(nameof(HantekRangeLabel));
-            OnPropertyChanged(nameof(HpResolutionLabel));
-            OnPropertyChanged(nameof(HpSampleRateLabel));
-            OnPropertyChanged(nameof(HpMeasurementTypeLabel));
-            OnPropertyChanged(nameof(HpRangeLabel));
-            OnPropertyChanged(nameof(AcquisitionControlNote));
-            OnPropertyChanged(nameof(StartAcquisitionButton));
-            OnPropertyChanged(nameof(PauseAcquisitionButton));
-            OnPropertyChanged(nameof(StopAcquisitionButton));
+
+            if (string.IsNullOrWhiteSpace(HantekAddressValue))
+            {
+                HantekAddressValue = _detectedHantekResourceName ?? T("InstrumentsHantekAddressValue");
+            }
+
+            if (string.IsNullOrWhiteSpace(HpAddressValue))
+            {
+                HpAddressValue = _detectedHpResourceName ?? T("InstrumentsHpAddressValue");
+            }
+
+            if (_instrumentConnectionService is null ||
+                !_instrumentConnectionService.IsConnected(InstrumentKind.HantekHdm3065))
+            {
+                HantekStatus = T("InstrumentsHantekStatus");
+            }
+
+            if (_instrumentConnectionService is null ||
+                !_instrumentConnectionService.IsConnected(InstrumentKind.Hp3478A))
+            {
+                HpStatus = T("InstrumentsHpStatus");
+            }
         }
     }
 }

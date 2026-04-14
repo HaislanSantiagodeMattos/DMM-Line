@@ -34,6 +34,7 @@
 
   <ItemGroup>
     <None Remove="Assets\Images\dmm_logo1_48x96.ico" />
+    <None Remove="Assets\Images\HP3478A_2.jpg" />
   </ItemGroup>
 
   <ItemGroup>
@@ -56,6 +57,7 @@
     <Resource Include="Assets\Images\dmm_logo1_64x128.ico" />
     <Resource Include="Assets\Images\Hantek3065.png" />
     <Resource Include="Assets\Images\HP3478A.png" />
+    <Resource Include="Assets\Images\HP3478A_2.jpg" />
     <Resource Include="Assets\Images\Icon_DaVinci_140.png" />
     <Resource Include="Assets\Images\Logo_DaVinci_Completo.png" />
     <Resource Include="Assets\Images\Logo_DaVinci_Completo_Dark.png" />

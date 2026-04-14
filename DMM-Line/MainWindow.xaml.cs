@@ -1,4 +1,5 @@
 using System.Windows;
+using DMM_Line.Infrastructure.Instruments;
 using DMM_Line.ViewModels;
 using DMM_Line.ViewModels.Localization;
 
@@ -9,7 +10,10 @@ namespace DMM_Line
         public MainWindow()
         {
             InitializeComponent();
-            DataContext = new MainWindowViewModel(new LocalizationService(), new AppThemeService());
+            LocalizationService localizationService = new();
+            AppThemeService themeService = new();
+            VisaInstrumentConnectionService instrumentConnectionService = new();
+            DataContext = new MainWindowViewModel(localizationService, themeService, instrumentConnectionService);
         }
     }
 }

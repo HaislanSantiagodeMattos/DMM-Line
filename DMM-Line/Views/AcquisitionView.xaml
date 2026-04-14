@@ -76,6 +76,7 @@
                                 Background="Transparent"
                                 BorderThickness="0">
                         <TabItem x:Name="tab_HantekConfiguration"
+                                 IsEnabled="{Binding IsHantekConnected}"
                                  Header="{Binding HantekTabTitle}"
                                  d:Header="HDM3065">
                             <Grid Margin="0,14,0,0">
@@ -98,13 +99,8 @@
                                                d:Text="NPLC" />
                                     <ComboBox x:Name="cb_HantekNplc"
                                               Margin="0,6,0,0"
-                                              SelectedIndex="3">
-                                        <ComboBoxItem Content="0.02 PLC" />
-                                        <ComboBoxItem Content="0.2 PLC" />
-                                        <ComboBoxItem Content="1 PLC" />
-                                        <ComboBoxItem Content="10 PLC" />
-                                        <ComboBoxItem Content="100 PLC" />
-                                    </ComboBox>
+                                              ItemsSource="{Binding HantekNplcOptions}"
+                                              SelectedItem="{Binding SelectedHantekNplc, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -113,13 +109,9 @@
                                                d:Text="Sample rate" />
                                     <ComboBox x:Name="cb_HantekSampleRate"
                                               Margin="0,6,0,0"
-                                              SelectedIndex="2">
-                                        <ComboBoxItem Content="50 Sa/s" />
-                                        <ComboBoxItem Content="10 Sa/s" />
-                                        <ComboBoxItem Content="5 Sa/s" />
-                                        <ComboBoxItem Content="2 Sa/s" />
-                                        <ComboBoxItem Content="1 Sa/s" />
-                                    </ComboBox>
+                                              IsEnabled="{Binding IsHantekSampleRateEnabled}"
+                                              ItemsSource="{Binding HantekSampleRateOptions}"
+                                              SelectedItem="{Binding SelectedHantekSampleRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
@@ -128,19 +120,8 @@
                                                d:Text="Tipo de mediÃ§Ã£o" />
                                     <ComboBox x:Name="cb_HantekMeasurementType"
                                               Margin="0,6,0,0"
-                                              SelectedIndex="0">
-                                        <ComboBoxItem Content="⎓ V DC" />
-                                        <ComboBoxItem Content="∿ V AC" />
-                                        <ComboBoxItem Content="⎓ A DC" />
-                                        <ComboBoxItem Content="∿ A AC" />
-                                        <ComboBoxItem Content="Ω 2W Resistance" />
-                                        <ComboBoxItem Content="Ω 4W Resistance" />
-                                        <ComboBoxItem Content="ƒ Frequency" />
-                                        <ComboBoxItem Content="∥ Capacitance" />
-                                        <ComboBoxItem Content="•))) Continuity" />
-                                        <ComboBoxItem Content="▶| Diode Test" />
-                                        <ComboBoxItem Content="°C Temperature" />
-                                    </ComboBox>
+                                              ItemsSource="{Binding HantekMeasurementTypeOptions}"
+                                              SelectedItem="{Binding SelectedHantekMeasurementType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
@@ -149,20 +130,16 @@
                                                d:Text="Range" />
                                     <ComboBox x:Name="cb_HantekRange"
                                               Margin="0,6,0,0"
-                                              SelectedIndex="0">
-                                        <ComboBoxItem Content="Auto" />
-                                        <ComboBoxItem Content="100 mV" />
-                                        <ComboBoxItem Content="1 V" />
-                                        <ComboBoxItem Content="10 V" />
-                                        <ComboBoxItem Content="100 V" />
-                                        <ComboBoxItem Content="1000 V" />
-                                    </ComboBox>
+                                              IsEnabled="{Binding IsHantekRangeEnabled}"
+                                              ItemsSource="{Binding HantekRangeOptions}"
+                                              SelectedItem="{Binding SelectedHantekRange, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
 
                             </Grid>
                         </TabItem>
 
                         <TabItem x:Name="tab_HpConfiguration"
+                                 IsEnabled="{Binding IsHpConnected}"
                                  Header="{Binding HpTabTitle}"
                                  d:Header="HP 3478A">
                             <Grid Margin="0,14,0,0">
@@ -185,11 +162,8 @@
                                                d:Text="ResoluÃ§Ã£o" />
                                     <ComboBox x:Name="cb_HpResolution"
                                               Margin="0,6,0,0"
-                                              SelectedIndex="1">
-                                        <ComboBoxItem Content="3.5 digits" />
-                                        <ComboBoxItem Content="4.5 digits" />
-                                        <ComboBoxItem Content="5.5 digits" />
-                                    </ComboBox>
+                                              ItemsSource="{Binding HpResolutionOptions}"
+                                              SelectedItem="{Binding SelectedHpResolution, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -198,13 +172,9 @@
                                                d:Text="Sample rate" />
                                     <ComboBox x:Name="cb_HpSampleRate"
                                               Margin="0,6,0,0"
-                                              SelectedIndex="2">
-                                        <ComboBoxItem Content="48 rdg/s" />
-                                        <ComboBoxItem Content="16 rdg/s" />
-                                        <ComboBoxItem Content="5 rdg/s" />
-                                        <ComboBoxItem Content="2 rdg/s" />
-                                        <ComboBoxItem Content="1 rdg/s" />
-                                    </ComboBox>
+                                              IsEnabled="{Binding IsHpSampleRateEnabled}"
+                                              ItemsSource="{Binding HpSampleRateOptions}"
+                                              SelectedItem="{Binding SelectedHpSampleRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
@@ -213,14 +183,8 @@
                                                d:Text="Tipo de mediÃ§Ã£o" />
                                     <ComboBox x:Name="cb_HpMeasurementType"
                                               Margin="0,6,0,0"
-                                              SelectedIndex="0">
-                                        <ComboBoxItem Content="⎓ V DC" />
-                                        <ComboBoxItem Content="∿ V AC" />
-                                        <ComboBoxItem Content="⎓ A DC" />
-                                        <ComboBoxItem Content="∿ A AC" />
-                                        <ComboBoxItem Content="Ω 2W Resistance" />
-                                        <ComboBoxItem Content="Ω 4W Resistance" />
-                                    </ComboBox>
+                                              ItemsSource="{Binding HpMeasurementTypeOptions}"
+                                              SelectedItem="{Binding SelectedHpMeasurementType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
@@ -229,33 +193,35 @@
                                                d:Text="Range" />
                                     <ComboBox x:Name="cb_HpRange"
                                               Margin="0,6,0,0"
-                                              SelectedIndex="0">
-                                        <ComboBoxItem Content="Auto" />
-                                        <ComboBoxItem Content="30 mV" />
-                                        <ComboBoxItem Content="300 mV" />
-                                        <ComboBoxItem Content="3 V" />
-                                        <ComboBoxItem Content="30 V" />
-                                        <ComboBoxItem Content="300 V" />
-                                    </ComboBox>
+                                              IsEnabled="{Binding IsHpRangeEnabled}"
+                                              ItemsSource="{Binding HpRangeOptions}"
+                                              SelectedItem="{Binding SelectedHpRange, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
 
                             </Grid>
                         </TabItem>
                     </TabControl>
 
-                    <StackPanel x:Name="sp_AcquisitionButtons"
-                                Grid.Row="3"
-                                Margin="0,12,0,0"
-                                Orientation="Horizontal"
-                                HorizontalAlignment="Left">
-                        <StackPanel Margin="0,0,16,0"
-                                    VerticalAlignment="Bottom">
+                    <Grid x:Name="grid_AcquisitionFooter"
+                          Grid.Row="3"
+                          Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel x:Name="sp_AcquisitionButtons"
+                                    Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Left">
+                            <StackPanel Margin="0,0,16,0"
+                                        VerticalAlignment="Bottom">
                             <TextBlock x:Name="txt_PeriodInlineLabel"
                                        Opacity="0.72"
                                        d:Text="PerÃ­odo da coleta"
                                        Text="{Binding PeriodLabel}" />
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <ComboBox x:Name="cb_PeriodHours" Width="80" SelectedIndex="0">
+                                <ComboBox x:Name="cb_PeriodHours" Width="80">
                                     <ComboBoxItem Content="00" />
                                     <ComboBoxItem Content="01" />
                                     <ComboBoxItem Content="02" />
@@ -333,7 +299,7 @@
                                 <TextBlock Margin="6,6,6,0"
                                            VerticalAlignment="Top"
                                            Text=":" />
-                                <ComboBox x:Name="cb_PeriodMinutes" Width="80" SelectedIndex="30">
+                                <ComboBox x:Name="cb_PeriodMinutes" Width="80">
                                     <ComboBoxItem Content="00" />
                                     <ComboBoxItem Content="01" />
                                     <ComboBoxItem Content="02" />
@@ -398,7 +364,7 @@
                                 <TextBlock Margin="6,6,6,0"
                                            VerticalAlignment="Top"
                                            Text=":" />
-                                <ComboBox x:Name="cb_PeriodSeconds" Width="80" SelectedIndex="0">
+                                <ComboBox x:Name="cb_PeriodSeconds" Width="80">
                                     <ComboBoxItem Content="00" />
                                     <ComboBoxItem Content="01" />
                                     <ComboBoxItem Content="02" />
@@ -469,8 +435,45 @@
                                 Background="#FF2F855A"
                                 BorderBrush="#FF2F855A"
                                 Foreground="White"
+                                IsEnabled="{Binding CanStartAcquisition}"
                                 VerticalAlignment="Bottom"
                                 Margin="0,22,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Background" Value="#FF2F855A" />
+                                    <Setter Property="BorderBrush" Value="#FF2F855A" />
+                                    <Setter Property="Foreground" Value="White" />
+                                    <Setter Property="BorderThickness" Value="1" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="ButtonBorder"
+                                                        Background="{TemplateBinding Background}"
+                                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                                        CornerRadius="8"
+                                                        SnapsToDevicePixels="True">
+                                                    <ContentPresenter HorizontalAlignment="Center"
+                                                                      VerticalAlignment="Center"
+                                                                      Margin="{TemplateBinding Padding}" />
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="#FF2F855A" />
+                                            <Setter Property="BorderBrush" Value="#FF2F855A" />
+                                            <Setter Property="Foreground" Value="White" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter Property="Background" Value="#FF2F855A" />
+                                            <Setter Property="BorderBrush" Value="#FF2F855A" />
+                                            <Setter Property="Foreground" Value="White" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Play24" Foreground="White" />
                                 <TextBlock Margin="8,0,0,0"
@@ -486,8 +489,45 @@
                                 Background="#FF2563EB"
                                 BorderBrush="#FF2563EB"
                                 Foreground="White"
+                                IsEnabled="{Binding CanPauseAcquisition}"
                                 VerticalAlignment="Bottom"
                                 Margin="12,22,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Background" Value="#FF2563EB" />
+                                    <Setter Property="BorderBrush" Value="#FF2563EB" />
+                                    <Setter Property="Foreground" Value="White" />
+                                    <Setter Property="BorderThickness" Value="1" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="ButtonBorder"
+                                                        Background="{TemplateBinding Background}"
+                                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                                        CornerRadius="8"
+                                                        SnapsToDevicePixels="True">
+                                                    <ContentPresenter HorizontalAlignment="Center"
+                                                                      VerticalAlignment="Center"
+                                                                      Margin="{TemplateBinding Padding}" />
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="#FF2563EB" />
+                                            <Setter Property="BorderBrush" Value="#FF2563EB" />
+                                            <Setter Property="Foreground" Value="White" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter Property="Background" Value="#FF2563EB" />
+                                            <Setter Property="BorderBrush" Value="#FF2563EB" />
+                                            <Setter Property="Foreground" Value="White" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Pause24" Foreground="White" />
                                 <TextBlock Margin="8,0,0,0"
@@ -496,24 +536,89 @@
                                            Text="{Binding PauseButton}" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="btn_StopAcquisition"
-                                MinWidth="96"
-                                Padding="10,4"
-                                FontSize="12"
-                                Background="#FFC53030"
-                                BorderBrush="#FFC53030"
-                                Foreground="White"
-                                VerticalAlignment="Bottom"
-                                Margin="12,22,0,0">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Stop24" Foreground="White" />
-                                <TextBlock Margin="8,0,0,0"
-                                           VerticalAlignment="Center"
-                                           Foreground="White"
-                                           Text="{Binding StopButton}" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
+                            <Button x:Name="btn_StopAcquisition"
+                                    MinWidth="96"
+                                    Padding="10,4"
+                                    FontSize="12"
+                                    Background="#FFC53030"
+                                    BorderBrush="#FFC53030"
+                                    Foreground="White"
+                                    IsEnabled="{Binding CanStopAcquisition}"
+                                    VerticalAlignment="Bottom"
+                                    Margin="12,22,0,0">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="#FFC53030" />
+                                        <Setter Property="BorderBrush" Value="#FFC53030" />
+                                        <Setter Property="Foreground" Value="White" />
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="ButtonBorder"
+                                                            Background="{TemplateBinding Background}"
+                                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                                            CornerRadius="8"
+                                                            SnapsToDevicePixels="True">
+                                                        <ContentPresenter HorizontalAlignment="Center"
+                                                                          VerticalAlignment="Center"
+                                                                          Margin="{TemplateBinding Padding}" />
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="#FFC53030" />
+                                                <Setter Property="BorderBrush" Value="#FFC53030" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter Property="Background" Value="#FFC53030" />
+                                                <Setter Property="BorderBrush" Value="#FFC53030" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Stop24" Foreground="White" />
+                                    <TextBlock Margin="8,0,0,0"
+                                               VerticalAlignment="Center"
+                                               Foreground="White"
+                                               Text="{Binding StopButton}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <StackPanel x:Name="sp_AcquisitionElapsed"
+                                    Grid.Column="1"
+                                    Margin="32,0,0,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Bottom">
+                            <TextBlock x:Name="txt_AcquisitionElapsedLabel"
+                                       HorizontalAlignment="Right"
+                                       Opacity="0.72"
+                                       d:Text="CronÃ´metro"
+                                       Text="{Binding ElapsedLabel}" />
+                            <Border x:Name="border_AcquisitionElapsedTimer"
+                                    Margin="0,6,0,0"
+                                    Padding="12,8"
+                                    Background="{DynamicResource ShellStatusPanelBackgroundBrush}"
+                                    BorderBrush="{DynamicResource ShellPaneBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    d:Background="#FFF0F5FC">
+                                <TextBlock x:Name="txt_AcquisitionElapsedValue"
+                                           FontFamily="Digital-7 Mono"
+                                           FontSize="20"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                           d:Text="00:12:43"
+                                           Text="{Binding ElapsedValue}" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
                 </Grid>
             </ui:Card>
 
@@ -543,6 +648,7 @@
                                 Background="Transparent"
                                 BorderThickness="0">
                         <TabItem x:Name="tab_HantekDisplay"
+                                 IsEnabled="{Binding IsHantekConnected}"
                                  Header="{Binding HantekDisplayHeader}"
                                  d:Header="HDM3065">
                             <Border x:Name="border_MeterDisplayPanel"
@@ -561,9 +667,16 @@
                             </Grid.RowDefinitions>
 
                             <DockPanel x:Name="dock_MeterDisplayTop">
+                                <TextBlock x:Name="txt_DisplayHeader"
+                                           FontWeight="SemiBold"
+                                           Foreground="#FF9ED4FF"
+                                           Opacity="0.92"
+                                           d:Text="HDM3065"
+                                           Text="{Binding HantekDisplayHeader}" />
                                 <TextBlock x:Name="txt_DisplayMode"
+                                           Margin="12,0,0,0"
                                            FontFamily="Digital-7 Mono"
-                                           FontSize="22"
+                                           FontSize="20"
                                            Foreground="#FF5CB6FF"
                                            d:Text="VDC"
                                            Text="{Binding HantekDisplayMode}" />
@@ -577,19 +690,20 @@
                             </DockPanel>
                             <DockPanel x:Name="dock_MeterDisplayValue"
                                        Grid.Row="1"
+                                       Margin="0,10,0,0"
                                        LastChildFill="False"
                                        VerticalAlignment="Center">
                                 <TextBlock x:Name="txt_DisplayValue"
                                            FontFamily="Digital-7 Mono"
-                                           FontSize="48"
+                                           FontSize="42"
                                            FontWeight="SemiBold"
                                            Foreground="#FF68C0FF"
                                            d:Text="100.086"
                                            Text="{Binding HantekDisplayValue}" />
                                 <TextBlock x:Name="txt_DisplayUnit"
-                                           Margin="12,18,0,0"
+                                           Margin="12,14,0,0"
                                            FontFamily="Digital-7 Mono"
-                                           FontSize="24"
+                                           FontSize="22"
                                            Foreground="#FF8ED1FF"
                                            d:Text="V"
                                            Text="{Binding HantekDisplayUnit}" />
@@ -597,6 +711,7 @@
 
                             <TextBlock x:Name="txt_DisplayStatus"
                                        Grid.Row="2"
+                                       Margin="0,8,0,0"
                                        Foreground="#FF78B8EA"
                                        Opacity="0.9"
                                        d:Text="Instrumento pronto"
@@ -606,7 +721,8 @@
                                         Grid.Row="3"
                                         Margin="0,14,0,0"
                                         Orientation="Horizontal"
-                                        HorizontalAlignment="Right">
+                                        HorizontalAlignment="Right"
+                                        Visibility="Collapsed">
                                 <TextBlock x:Name="txt_ElapsedLabel"
                                            Margin="0,4,10,0"
                                            VerticalAlignment="Center"
@@ -633,6 +749,7 @@
                         </TabItem>
 
                         <TabItem x:Name="tab_HpDisplay"
+                                 IsEnabled="{Binding IsHpConnected}"
                                  Header="{Binding HpDisplayHeader}"
                                  d:Header="HP 3478A">
                             <Border x:Name="border_MeterDisplayPanelHp"
@@ -705,7 +822,8 @@
                                         Grid.Row="3"
                                         Margin="0,14,0,0"
                                         Orientation="Horizontal"
-                                        HorizontalAlignment="Right">
+                                        HorizontalAlignment="Right"
+                                        Visibility="Collapsed">
                                 <TextBlock x:Name="txt_ElapsedLabelHp"
                                            Margin="0,4,10,0"
                                            VerticalAlignment="Center"
@@ -855,6 +973,7 @@
                                         BorderThickness="0"
                                         VerticalAlignment="Stretch">
                                 <TabItem x:Name="tab_HantekSamples"
+                                         IsEnabled="{Binding IsHantekConnected}"
                                          Header="{Binding HantekSamplesTab}"
                                          d:Header="HDM3065">
                                     <DataGrid x:Name="dg_HantekSamples"
@@ -870,19 +989,23 @@
                                               d:Background="#FFFFFFFF"
                                               d:Foreground="#FF1F2937">
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="{Binding DataContext.SampleMeasurementColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                            <DataGridTextColumn x:Name="col_HantekMeasurement"
+                                                                Header="Measurement"
                                                                 Binding="{Binding Measurement}"
                                                                 Width="1*" />
-                                            <DataGridTextColumn Header="{Binding DataContext.SampleUnitColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                            <DataGridTextColumn x:Name="col_HantekUnit"
+                                                                Header="Unit"
                                                                 Binding="{Binding Unit}"
                                                                 Width="1*" />
-                                            <DataGridTextColumn Header="{Binding DataContext.SampleDateTimeColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                            <DataGridTextColumn x:Name="col_HantekDateTime"
+                                                                Header="Date and time"
                                                                 Binding="{Binding SampleDateTime}"
                                                                 Width="1.8*" />
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </TabItem>
                                 <TabItem x:Name="tab_HpSamples"
+                                         IsEnabled="{Binding IsHpConnected}"
                                          Header="{Binding HpSamplesTab}"
                                          d:Header="HP 3478A">
                                     <DataGrid x:Name="dg_HpSamples"
@@ -898,13 +1021,16 @@
                                               d:Background="#FFFFFFFF"
                                               d:Foreground="#FF1F2937">
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="{Binding DataContext.SampleMeasurementColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                            <DataGridTextColumn x:Name="col_HpMeasurement"
+                                                                Header="Measurement"
                                                                 Binding="{Binding Measurement}"
                                                                 Width="1*" />
-                                            <DataGridTextColumn Header="{Binding DataContext.SampleUnitColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                            <DataGridTextColumn x:Name="col_HpUnit"
+                                                                Header="Unit"
                                                                 Binding="{Binding Unit}"
                                                                 Width="1*" />
-                                            <DataGridTextColumn Header="{Binding DataContext.SampleDateTimeColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                            <DataGridTextColumn x:Name="col_HpDateTime"
+                                                                Header="Date and time"
                                                                 Binding="{Binding SampleDateTime}"
                                                                 Width="1.8*" />
                                         </DataGrid.Columns>

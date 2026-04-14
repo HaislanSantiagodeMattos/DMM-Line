@@ -1,0 +1,391 @@
+using System.Collections.Concurrent;
+using DMM_Line.Common.Instruments;
+using DMM_Line.Infrastructure.Instruments.Visa;
+
+namespace DMM_Line.Infrastructure.Instruments
+{
+    public sealed class VisaInstrumentConnectionService : IInstrumentConnectionService
+    {
+        private readonly ConcurrentDictionary<InstrumentKind, InstrumentConnectionContext> _connections = new();
+        public event EventHandler<InstrumentConnectionStateChangedEventArgs>? ConnectionStateChanged;
+
+        public async Task<InstrumentConnectionResult> DetectAsync(InstrumentConnectionSettings settings, CancellationToken cancellationToken = default)
+        {
+            return await Task.Run(() =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                try
+                {
+                    return settings.Kind switch
+                    {
+                        InstrumentKind.HantekHdm3065 => DetectHantek(settings),
+                        _ => DetectHp(settings)
+                    };
+                }
+                catch (Exception ex)
+                {
+                    return new InstrumentConnectionResult(false, ex.Message);
+                }
+            }, cancellationToken);
+        }
+
+        public async Task<InstrumentConnectionResult> ConnectAsync(InstrumentConnectionSettings settings, CancellationToken cancellationToken = default)
+        {
+            return await Task.Run(() =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                try
+                {
+                    InstrumentConnectionContext newContext = settings.Kind switch
+                    {
+                        InstrumentKind.HantekHdm3065 => CreateHantekContext(settings),
+                        _ => CreateContext(settings)
+                    };
+
+                    if (_connections.TryRemove(settings.Kind, out InstrumentConnectionContext? oldContext))
+                    {
+                        oldContext.Dispose();
+                    }
+
+                    _connections[settings.Kind] = newContext;
+                    ConnectionStateChanged?.Invoke(
+                        this,
+                        new InstrumentConnectionStateChangedEventArgs(
+                            settings.Kind,
+                            isConnected: true,
+                            newContext.Settings.ResourceName,
+                            newContext.Identity));
+
+                    string message = settings.Kind switch
+                    {
+                        InstrumentKind.HantekHdm3065 when !string.IsNullOrWhiteSpace(newContext.Identity) =>
+                            $"HDM3065 conectado via {newContext.Settings.ResourceName}. {newContext.Identity}",
+                        InstrumentKind.HantekHdm3065 =>
+                            $"HDM3065 conectado via {newContext.Settings.ResourceName}.",
+                        _ => $"HP 3478A conectado via {newContext.Settings.ResourceName}."
+                    };
+
+                    return new InstrumentConnectionResult(
+                        true,
+                        message,
+                        newContext.Identity,
+                        newContext.Settings.ResourceName);
+                }
+                catch (Exception ex)
+                {
+                    return new InstrumentConnectionResult(false, ex.Message);
+                }
+            }, cancellationToken);
+        }
+
+        public async Task DisconnectAsync(InstrumentKind kind, CancellationToken cancellationToken = default)
+        {
+            await Task.Run(() =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (_connections.TryRemove(kind, out InstrumentConnectionContext? context))
+                {
+                    if (kind == InstrumentKind.HantekHdm3065)
+                    {
+                        try
+                        {
+                            context.TryReturnToLocalByScpi();
+                        }
+                        catch
+                        {
+                        }
+                    }
+                    else if (kind == InstrumentKind.Hp3478A)
+                    {
+                        try
+                        {
+                            context.ReturnToLocal();
+                        }
+                        catch
+                        {
+                        }
+                    }
+
+                    context.Dispose();
+                    ConnectionStateChanged?.Invoke(
+                        this,
+                        new InstrumentConnectionStateChangedEventArgs(kind, isConnected: false));
+                }
+            }, cancellationToken);
+        }
+
+        public async Task<string> QueryAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)
+        {
+            InstrumentConnectionContext context = GetRequiredContext(kind);
+            await context.SyncRoot.WaitAsync(cancellationToken);
+
+            try
+            {
+                return await ExecuteWithReconnectAsync(
+                    context,
+                    session => session.Query(command),
+                    cancellationToken);
+            }
+            finally
+            {
+                context.SyncRoot.Release();
+            }
+        }
+
+        public async Task<string> ReadAsync(InstrumentKind kind, CancellationToken cancellationToken = default)
+        {
+            InstrumentConnectionContext context = GetRequiredContext(kind);
+            await context.SyncRoot.WaitAsync(cancellationToken);
+
+            try
+            {
+                return await ExecuteWithReconnectAsync(
+                    context,
+                    session => session.Read(),
+                    cancellationToken);
+            }
+            finally
+            {
+                context.SyncRoot.Release();
+            }
+        }
+
+        public async Task WriteAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)
+        {
+            InstrumentConnectionContext context = GetRequiredContext(kind);
+            await context.SyncRoot.WaitAsync(cancellationToken);
+
+            try
+            {
+                await ExecuteWithReconnectAsync(
+                    context,
+                    session =>
+                    {
+                        session.Write(command);
+                        return string.Empty;
+                    },
+                    cancellationToken);
+            }
+            finally
+            {
+                context.SyncRoot.Release();
+            }
+        }
+
+        public bool IsConnected(InstrumentKind kind)
+        {
+            return _connections.ContainsKey(kind);
+        }
+
+        private static InstrumentConnectionResult DetectHp(InstrumentConnectionSettings settings)
+        {
+            using VisaSession _ = VisaSession.Open(settings.ResourceName, settings.TimeoutMilliseconds);
+            return new InstrumentConnectionResult(
+                true,
+                $"Sessao GPIB VISA aberta com sucesso em {settings.ResourceName}.",
+                ResolvedResourceName: settings.ResourceName);
+        }
+
+        private static InstrumentConnectionResult DetectHantek(InstrumentConnectionSettings settings)
+        {
+            List<string> candidates = BuildHantekCandidates(settings).ToList();
+            List<string> failures = new();
+
+            foreach (string candidate in candidates)
+            {
+                try
+                {
+                    using VisaSession session = VisaSession.Open(candidate, settings.TimeoutMilliseconds);
+                    string? identity = TryQueryIdentity(InstrumentKind.HantekHdm3065, session);
+                    if (!string.IsNullOrWhiteSpace(identity) &&
+                        identity.IndexOf("HDM", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return new InstrumentConnectionResult(
+                            true,
+                            $"HDM3065 detectado: {identity}",
+                            identity,
+                            candidate);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    failures.Add($"{candidate}: {ex.Message}");
+                }
+            }
+
+            if (candidates.Count == 0)
+            {
+                return new InstrumentConnectionResult(
+                    false,
+                    "Nenhum recurso VISA foi encontrado para procurar o HDM3065.");
+            }
+
+            string details = failures.Count > 0
+                ? $" Tentativas: {string.Join(" | ", failures.Take(3))}"
+                : string.Empty;
+
+            return new InstrumentConnectionResult(
+                false,
+                $"Nenhum HDM3065 foi identificado nos recursos VISA disponiveis.{details}");
+        }
+
+        private static InstrumentConnectionContext CreateHantekContext(InstrumentConnectionSettings settings)
+        {
+            InstrumentConnectionResult detection = DetectHantek(settings);
+            if (!detection.Success)
+            {
+                throw new InvalidOperationException(detection.Message);
+            }
+
+            string resolvedResource = detection.ResolvedResourceName ?? settings.ResourceName;
+            InstrumentConnectionSettings normalizedSettings = settings with { ResourceName = resolvedResource };
+            VisaSession session = VisaSession.Open(resolvedResource, settings.TimeoutMilliseconds);
+            string? identity = TryQueryIdentity(InstrumentKind.HantekHdm3065, session);
+
+            if (string.IsNullOrWhiteSpace(identity) ||
+                identity.IndexOf("HDM", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                session.Dispose();
+                throw new InvalidOperationException("O instrumento conectado nao retornou uma identificacao compativel com o HDM3065.");
+            }
+
+            InitializeHantekSession(session);
+
+            return new InstrumentConnectionContext(normalizedSettings, session, identity, autoReconnect: true);
+        }
+
+        private static InstrumentConnectionContext CreateContext(InstrumentConnectionSettings settings)
+        {
+            VisaSession session = VisaSession.Open(settings.ResourceName, settings.TimeoutMilliseconds);
+            if (settings.Kind == InstrumentKind.Hp3478A)
+            {
+                InitializeHpSession(session);
+            }
+
+            return new InstrumentConnectionContext(settings, session, identity: null, autoReconnect: false);
+        }
+
+        private static IEnumerable<string> BuildHantekCandidates(InstrumentConnectionSettings settings)
+        {
+            string trimmed = settings.ResourceName.Trim();
+            bool hasConcreteResource = !string.IsNullOrWhiteSpace(trimmed) &&
+                                       !trimmed.Contains("0x0000", StringComparison.OrdinalIgnoreCase);
+
+            if (hasConcreteResource)
+            {
+                yield return trimmed;
+            }
+
+            foreach (string resource in VisaSession.FindResources("?*INSTR", "?*SOCKET"))
+            {
+                if (!string.Equals(resource, trimmed, StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return resource;
+                }
+            }
+        }
+
+        private static string? TryQueryIdentity(InstrumentKind kind, VisaSession session)
+        {
+            try
+            {
+                return kind == InstrumentKind.HantekHdm3065
+                    ? session.Query("*IDN?")
+                    : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void InitializeHantekSession(VisaSession session)
+        {
+            session.Write("*CLS");
+        }
+
+        private static void InitializeHpSession(VisaSession session)
+        {
+            session.AssertRemote();
+        }
+
+        private static async Task<string> ExecuteWithReconnectAsync(
+            InstrumentConnectionContext context,
+            Func<VisaSession, string> operation,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                return operation(context.Session);
+            }
+            catch (VisaException ex) when (context.AutoReconnect && ex.IsConnectionLost)
+            {
+                context.Reconnect();
+                return operation(context.Session);
+            }
+        }
+
+        private InstrumentConnectionContext GetRequiredContext(InstrumentKind kind)
+        {
+            if (_connections.TryGetValue(kind, out InstrumentConnectionContext? context))
+            {
+                return context;
+            }
+
+            throw new InvalidOperationException($"O instrumento '{kind}' nao esta conectado.");
+        }
+
+        private sealed class InstrumentConnectionContext : IDisposable
+        {
+            public InstrumentConnectionContext(
+                InstrumentConnectionSettings settings,
+                VisaSession session,
+                string? identity,
+                bool autoReconnect)
+            {
+                Settings = settings;
+                Session = session;
+                Identity = identity;
+                AutoReconnect = autoReconnect;
+            }
+
+            public InstrumentConnectionSettings Settings { get; }
+
+            public VisaSession Session { get; private set; }
+
+            public string? Identity { get; private set; }
+
+            public bool AutoReconnect { get; }
+
+            public SemaphoreSlim SyncRoot { get; } = new(1, 1);
+
+            public void Reconnect()
+            {
+                Session.Dispose();
+                Session = VisaSession.Open(Settings.ResourceName, Settings.TimeoutMilliseconds);
+                Identity = TryQueryIdentity(Settings.Kind, Session);
+            }
+
+            public void Dispose()
+            {
+                Session.Dispose();
+                SyncRoot.Dispose();
+            }
+
+            public void ReturnToLocal()
+            {
+                Session.ReturnToLocal();
+            }
+
+            public void TryReturnToLocalByScpi()
+            {
+                Session.TryReturnToLocalByScpi();
+            }
+        }
+    }
+}
