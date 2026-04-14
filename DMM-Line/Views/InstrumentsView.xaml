@@ -8,34 +8,31 @@
              xmlns:viewModels="clr-namespace:DMM_Line.ViewModels.Pages;assembly=DMM-Line.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:InstrumentsViewModel, IsDesignTimeCreatable=True}"
-             d:Background="#FFF8FAFD"
-             d:DesignHeight="760"
+             d:DesignHeight="920"
              d:DesignWidth="1240">
-    <Grid x:Name="grid_InstrumentsLayout"
-          Background="{DynamicResource ShellContentBackgroundBrush}"
-          d:Background="#FFF8FAFD">
+    <Grid Background="{DynamicResource ShellContentBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel x:Name="sp_InstrumentsHeader">
-            <TextBlock x:Name="txt_InstrumentsTitle"
-                       FontSize="30"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                       d:Text="Instrumentos"
-                       Text="{Binding Title}" />
+        <StackPanel>
+            <Label x:Name="txt_InstrumentsTitle"
+                   Padding="0"
+                   FontSize="30"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                   Content="{Binding Title}"
+                   d:Content="Instrumentos" />
             <TextBlock x:Name="txt_InstrumentsSubtitle"
                        Margin="0,8,0,0"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                        Opacity="0.72"
-                       d:Text="Configuração inicial dos multímetros suportados para comunicação e identificação."
-                       Text="{Binding Subtitle}" />
+                       Text="{Binding Subtitle}"
+                       d:Text="Configuração de conexão dos multímetros suportados para comunicação e identificação." />
         </StackPanel>
 
-        <Grid x:Name="grid_InstrumentsCards"
-              Grid.Row="1"
+        <Grid Grid.Row="1"
               Margin="0,24,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -45,18 +42,15 @@
 
             <ui:Card x:Name="card_Hantek3065"
                      Grid.Column="0"
-                     MinHeight="620"
-                     Padding="24"
-                     d:Background="#FFFFFFFF"
-                     d:BorderBrush="#FFD6E0EA">
-                <Grid x:Name="grid_HantekCard">
+                     Padding="24">
+                <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <DockPanel x:Name="dock_HantekHeader">
+                    <DockPanel>
                         <Image x:Name="img_Hantek3065"
                                Width="132"
                                Height="88"
@@ -65,104 +59,74 @@
                                Source="pack://application:,,,/DMM-Line;component/Assets/Images/Hantek3065.png"
                                Stretch="Uniform" />
                         <StackPanel>
-                            <TextBlock x:Name="txt_HantekTitle"
-                                       FontSize="22"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                       Text="Hantek HDM3065" />
+                            <Label x:Name="txt_HantekTitle"
+                                   Padding="0"
+                                   FontSize="22"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   Content="Hantek HDM3065" />
                             <TextBlock x:Name="txt_HantekSummary"
                                        Margin="0,8,0,0"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        Opacity="0.82"
-                                       d:Text="Multímetro de bancada com interface USB e leitura SCPI para aquisição automatizada."
                                        Text="{Binding HantekSummary}"
                                        TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>
 
-                    <TabControl x:Name="tab_HantekSections"
-                                Grid.Row="1"
-                                Margin="0,24,0,0"
-                                BorderThickness="0"
-                                Background="Transparent"
-                                TabStripPlacement="Top"
-                                d:SelectedIndex="1">
-                        <TabItem x:Name="tab_HantekConnection"
-                                 d:Header="Conexão"
-                                 Header="{Binding ConnectionTab}">
-                            <Grid x:Name="grid_HantekConnectionTab"
-                                  Margin="0,16,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="16" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border x:Name="border_HantekCommunication"
-                                        Padding="18"
-                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="12">
-                                    <StackPanel>
-                                        <TextBlock x:Name="txt_HantekCommunicationTitle" FontWeight="SemiBold" Text="{Binding CardCommunicationTitle}" />
-                                        <TextBlock Margin="0,16,0,0" Opacity="0.72" Text="{Binding HantekInterfaceLabel}" />
-                                        <ComboBox x:Name="cb_HantekInterface" Margin="0,6,0,0" SelectedIndex="0">
-                                            <ComboBoxItem Content="{Binding HantekInterfaceValue}" />
-                                        </ComboBox>
-                                        <TextBlock Margin="0,14,0,0" Opacity="0.72" Text="{Binding HantekAddressLabel}" />
-                                        <TextBox x:Name="tb_HantekAddress" Margin="0,6,0,0" Text="{Binding HantekAddressValue, Mode=OneWay}" />
-                                        <Button x:Name="btn_HantekDetect" Margin="0,16,0,0" HorizontalAlignment="Left" Content="{Binding DetectButton}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border x:Name="border_HantekSetup"
-                                        Grid.Column="2"
-                                        Padding="18"
-                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="12">
-                                    <StackPanel>
-                                        <TextBlock x:Name="txt_HantekSetupTitle" FontWeight="SemiBold" Text="{Binding CardConfigurationTitle}" />
-                                        <TextBlock Margin="0,16,0,0" Opacity="0.72" Text="{Binding HantekRateLabel}" />
-                                        <ComboBox x:Name="cb_HantekRate" Margin="0,6,0,0" SelectedIndex="0">
-                                            <ComboBoxItem Content="{Binding HantekRateValue}" />
-                                        </ComboBox>
-                                        <CheckBox x:Name="chk_HantekAutoReconnect" Margin="0,16,0,0" Content="{Binding HantekAutoReconnect}" />
-                                        <CheckBox x:Name="chk_HantekIdentityValidation" Margin="0,8,0,0" IsChecked="True" Content="{Binding HantekValidateIdn}" />
-                                        <Button x:Name="btn_HantekApply" Margin="0,16,0,0" HorizontalAlignment="Left" Content="{Binding ApplyButton}" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </TabItem>
-                        <TabItem x:Name="tab_HantekMeasurements"
-                                 d:Header="Medições"
-                                 Header="{Binding MeasurementsTab}">
-                            <Grid x:Name="grid_HantekMeasurementsTab" Margin="0,16,0,0">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <StackPanel x:Name="sp_HantekMeasurementsHeader">
-                                    <TextBlock x:Name="txt_HantekMeasurementsTitle" FontWeight="SemiBold" Text="{Binding MeasurementProfilesTitle}" />
-                                    <TextBlock x:Name="txt_HantekMeasurementsSubtitle" Margin="0,8,0,0" Opacity="0.72" Text="{Binding MeasurementProfilesSubtitle}" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <ScrollViewer Grid.Row="1" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto">
-                                    <UniformGrid x:Name="ug_HantekMeasurements" Columns="2">
-                                        <Border x:Name="border_HantekVoltageDc" Margin="0,0,12,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementVoltageDcTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementRangeLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionAuto}" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementRateLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="1"><ComboBoxItem Content="{Binding OptionFast}" /><ComboBoxItem Content="{Binding OptionMedium}" /><ComboBoxItem Content="{Binding OptionSlow}" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HantekVoltageAc" Margin="0,0,0,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementVoltageAcTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementRangeLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionAuto}" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementFilterLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionEnabled}" /><ComboBoxItem Content="{Binding OptionDisabled}" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HantekCurrentDc" Margin="0,0,12,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementCurrentDcTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementRangeLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionAuto}" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementTerminalLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionFront}" /><ComboBoxItem Content="{Binding OptionRear}" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HantekCurrentAc" Margin="0,0,0,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementCurrentAcTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementRangeLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionAuto}" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementFilterLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionEnabled}" /><ComboBoxItem Content="{Binding OptionDisabled}" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HantekResistance" Margin="0,0,12,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementResistanceTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementRangeLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionAuto}" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementRateLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="2"><ComboBoxItem Content="{Binding OptionFast}" /><ComboBoxItem Content="{Binding OptionMedium}" /><ComboBoxItem Content="{Binding OptionSlow}" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HantekFrequency" Margin="0,0,0,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementFrequencyTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementGateLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="1"><ComboBoxItem Content="100 ms" /><ComboBoxItem Content="1 s" /><ComboBoxItem Content="10 s" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementFilterLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionEnabled}" /><ComboBoxItem Content="{Binding OptionDisabled}" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HantekContinuity" Margin="0,0,12,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementContinuityTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementThresholdLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="1"><ComboBoxItem Content="10 Ohm" /><ComboBoxItem Content="30 Ohm" /><ComboBoxItem Content="100 Ohm" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HantekTemperature" Margin="0,0,0,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementTemperatureTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementSensorLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionTypeK}" /><ComboBoxItem Content="{Binding OptionTypeT}" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementUnitLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionCelsius}" /><ComboBoxItem Content="{Binding OptionFahrenheit}" /></ComboBox></StackPanel></Border>
-                                    </UniformGrid>
-                                </ScrollViewer>
-                                <Button x:Name="btn_HantekApplyProfiles" Grid.Row="2" Margin="0,16,0,0" HorizontalAlignment="Left" Content="{Binding ApplyProfilesButton}" />
-                            </Grid>
-                        </TabItem>
-                    </TabControl>
+                    <Border Grid.Row="1"
+                            Margin="0,24,0,0"
+                            Padding="18"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="12">
+                        <StackPanel>
+                            <Label x:Name="txt_HantekCommunicationTitle"
+                                   Padding="0"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Content="{Binding CardCommunicationTitle}" />
+                            <TextBlock Margin="0,16,0,0"
+                                       Opacity="0.72"
+                                       Text="{Binding HantekInterfaceLabel}"
+                                       d:Text="Interface" />
+                            <ComboBox x:Name="cb_HantekInterface"
+                                      Margin="0,6,0,0"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="{Binding HantekInterfaceValue}" />
+                            </ComboBox>
+                            <TextBlock Margin="0,14,0,0"
+                                       Opacity="0.72"
+                                       Text="{Binding HantekAddressLabel}"
+                                       d:Text="Recurso VISA" />
+                            <TextBox x:Name="tb_HantekAddress"
+                                     Margin="0,6,0,0"
+                                     Text="{Binding HantekAddressValue, Mode=OneWay}"
+                                     d:Text="USB0::0x0000::0x0000::INSTR" />
+                            <CheckBox x:Name="chk_HantekAutoReconnect"
+                                      Margin="0,16,0,0"
+                                      Content="{Binding HantekAutoReconnect}" />
+                            <CheckBox x:Name="chk_HantekIdentityValidation"
+                                      Margin="0,8,0,0"
+                                      IsChecked="True"
+                                      Content="{Binding HantekValidateIdn}" />
+                            <StackPanel Margin="0,18,0,0"
+                                        Orientation="Horizontal">
+                                <Button x:Name="btn_HantekDetect"
+                                        MinWidth="110"
+                                        Content="{Binding DetectButton}" />
+                                <Button x:Name="btn_HantekConnect"
+                                        MinWidth="110"
+                                        Margin="12,0,0,0"
+                                        Content="{Binding ConnectButton}" />
+                                <Button x:Name="btn_HantekDisconnect"
+                                        MinWidth="110"
+                                        Margin="12,0,0,0"
+                                        Content="{Binding DisconnectButton}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
 
                     <Border x:Name="border_HantekConnectionStatus"
                             Grid.Row="2"
@@ -170,38 +134,36 @@
                             Padding="16"
                             Background="{DynamicResource ShellStatusPanelBackgroundBrush}"
                             CornerRadius="12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock x:Name="txt_HantekConnectionTitle" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding CardConnectionTitle}" />
-                                <TextBlock x:Name="txt_HantekConnectionBody" Margin="0,8,0,0" FontSize="13" Opacity="0.78" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding HantekStatus}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel x:Name="sp_HantekConnectionActions" Grid.Column="1" Margin="20,0,0,0" Orientation="Horizontal">
-                                <Button x:Name="btn_HantekConnect" MinWidth="110" Content="{Binding ConnectButton}" />
-                                <Button x:Name="btn_HantekDisconnect" MinWidth="110" Margin="12,0,0,0" Content="{Binding DisconnectButton}" />
-                            </StackPanel>
-                        </Grid>
+                        <StackPanel>
+                            <Label x:Name="txt_HantekConnectionTitle"
+                                   Padding="0"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   Content="{Binding CardConnectionTitle}" />
+                            <TextBlock x:Name="txt_HantekConnectionBody"
+                                       Margin="0,8,0,0"
+                                       FontSize="13"
+                                       Opacity="0.78"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                       Text="{Binding HantekStatus}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
                     </Border>
                 </Grid>
             </ui:Card>
 
             <ui:Card x:Name="card_HP3478A"
                      Grid.Column="2"
-                     MinHeight="620"
-                     Padding="24"
-                     d:Background="#FFFFFFFF"
-                     d:BorderBrush="#FFD6E0EA">
-                <Grid x:Name="grid_HPCard">
+                     Padding="24">
+                <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <DockPanel x:Name="dock_HPHeader">
+                    <DockPanel>
                         <Image x:Name="img_HP3478A"
                                Width="132"
                                Height="88"
@@ -210,88 +172,74 @@
                                Source="pack://application:,,,/DMM-Line;component/Assets/Images/HP3478A.png"
                                Stretch="Uniform" />
                         <StackPanel>
-                            <TextBlock x:Name="txt_HPTitle"
-                                       FontSize="22"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                       Text="HP 3478A" />
+                            <Label x:Name="txt_HPTitle"
+                                   Padding="0"
+                                   FontSize="22"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   Content="HP 3478A" />
                             <TextBlock x:Name="txt_HPSummary"
                                        Margin="0,8,0,0"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        Opacity="0.82"
-                                       d:Text="Multímetro HP via GPIB para integração com medições legadas e rotinas de bancada."
                                        Text="{Binding HpSummary}"
                                        TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>
 
-                    <TabControl x:Name="tab_HPSections"
-                                Grid.Row="1"
-                                Margin="0,24,0,0"
-                                BorderThickness="0"
-                                Background="Transparent"
-                                TabStripPlacement="Top"
-                                d:SelectedIndex="1">
-                        <TabItem x:Name="tab_HPConnection"
-                                 d:Header="Conexão"
-                                 Header="{Binding ConnectionTab}">
-                            <Grid x:Name="grid_HPConnectionTab" Margin="0,16,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="16" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border x:Name="border_HPCommunication" Padding="18" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12">
-                                    <StackPanel>
-                                        <TextBlock x:Name="txt_HPCommunicationTitle" FontWeight="SemiBold" Text="{Binding CardCommunicationTitle}" />
-                                        <TextBlock Margin="0,16,0,0" Opacity="0.72" Text="{Binding HpInterfaceLabel}" />
-                                        <ComboBox x:Name="cb_HPInterface" Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding HpInterfaceValue}" /></ComboBox>
-                                        <TextBlock Margin="0,14,0,0" Opacity="0.72" Text="{Binding HpAddressLabel}" />
-                                        <TextBox x:Name="tb_HPAddress" Margin="0,6,0,0" Text="{Binding HpAddressValue, Mode=OneWay}" />
-                                        <Button x:Name="btn_HPDetect" Margin="0,16,0,0" HorizontalAlignment="Left" Content="{Binding DetectButton}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border x:Name="border_HPSetup" Grid.Column="2" Padding="18" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12">
-                                    <StackPanel>
-                                        <TextBlock x:Name="txt_HPSetupTitle" FontWeight="SemiBold" Text="{Binding CardConfigurationTitle}" />
-                                        <TextBlock Margin="0,16,0,0" Opacity="0.72" Text="{Binding HpRateLabel}" />
-                                        <ComboBox x:Name="cb_HPRate" Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding HpRateValue}" /></ComboBox>
-                                        <CheckBox x:Name="chk_HPRemoteMode" Margin="0,16,0,0" IsChecked="True" Content="{Binding HpRemoteMode}" />
-                                        <CheckBox x:Name="chk_HPReadOnTrigger" Margin="0,8,0,0" Content="{Binding HpReadOnTrigger}" />
-                                        <Button x:Name="btn_HPApply" Margin="0,16,0,0" HorizontalAlignment="Left" Content="{Binding ApplyButton}" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </TabItem>
-                        <TabItem x:Name="tab_HPMeasurements"
-                                 d:Header="Medições"
-                                 Header="{Binding MeasurementsTab}">
-                            <Grid x:Name="grid_HPMeasurementsTab" Margin="0,16,0,0">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <StackPanel x:Name="sp_HPMeasurementsHeader">
-                                    <TextBlock x:Name="txt_HPMeasurementsTitle" FontWeight="SemiBold" Text="{Binding MeasurementProfilesTitle}" />
-                                    <TextBlock x:Name="txt_HPMeasurementsSubtitle" Margin="0,8,0,0" Opacity="0.72" Text="{Binding MeasurementProfilesSubtitle}" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <ScrollViewer Grid.Row="1" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto">
-                                    <UniformGrid x:Name="ug_HPMeasurements" Columns="2">
-                                        <Border x:Name="border_HPVoltageDc" Margin="0,0,12,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementVoltageDcTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementRangeLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionAuto}" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementRateLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="2"><ComboBoxItem Content="{Binding OptionFast}" /><ComboBoxItem Content="{Binding OptionMedium}" /><ComboBoxItem Content="{Binding OptionSlow}" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HPVoltageAc" Margin="0,0,0,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementVoltageAcTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementRangeLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionAuto}" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementFilterLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="1"><ComboBoxItem Content="{Binding OptionEnabled}" /><ComboBoxItem Content="{Binding OptionDisabled}" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HPCurrentDc" Margin="0,0,12,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementCurrentDcTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementRangeLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionAuto}" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementTerminalLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="1"><ComboBoxItem Content="{Binding OptionFront}" /><ComboBoxItem Content="{Binding OptionRear}" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HPCurrentAc" Margin="0,0,0,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementCurrentAcTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementRangeLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionAuto}" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementFilterLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="1"><ComboBoxItem Content="{Binding OptionEnabled}" /><ComboBoxItem Content="{Binding OptionDisabled}" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HPResistance" Margin="0,0,12,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementResistanceTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementRangeLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionAuto}" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementRateLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="2"><ComboBoxItem Content="{Binding OptionFast}" /><ComboBoxItem Content="{Binding OptionMedium}" /><ComboBoxItem Content="{Binding OptionSlow}" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HPFrequency" Margin="0,0,0,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementFrequencyTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementGateLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="1"><ComboBoxItem Content="100 ms" /><ComboBoxItem Content="1 s" /><ComboBoxItem Content="10 s" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementFilterLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="1"><ComboBoxItem Content="{Binding OptionEnabled}" /><ComboBoxItem Content="{Binding OptionDisabled}" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HPContinuity" Margin="0,0,12,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementContinuityTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementThresholdLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="1"><ComboBoxItem Content="10 Ohm" /><ComboBoxItem Content="30 Ohm" /><ComboBoxItem Content="100 Ohm" /></ComboBox></StackPanel></Border>
-                                        <Border x:Name="border_HPTemperature" Margin="0,0,0,12" Padding="14" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding MeasurementTemperatureTitle}" /><TextBlock Margin="0,12,0,0" Opacity="0.72" Text="{Binding MeasurementSensorLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionTypeK}" /><ComboBoxItem Content="{Binding OptionTypeT}" /></ComboBox><TextBlock Margin="0,10,0,0" Opacity="0.72" Text="{Binding MeasurementUnitLabel}" /><ComboBox Margin="0,6,0,0" SelectedIndex="0"><ComboBoxItem Content="{Binding OptionCelsius}" /><ComboBoxItem Content="{Binding OptionFahrenheit}" /></ComboBox></StackPanel></Border>
-                                    </UniformGrid>
-                                </ScrollViewer>
-                                <Button x:Name="btn_HPApplyProfiles" Grid.Row="2" Margin="0,16,0,0" HorizontalAlignment="Left" Content="{Binding ApplyProfilesButton}" />
-                            </Grid>
-                        </TabItem>
-                    </TabControl>
+                    <Border Grid.Row="1"
+                            Margin="0,24,0,0"
+                            Padding="18"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="12">
+                        <StackPanel>
+                            <Label x:Name="txt_HPCommunicationTitle"
+                                   Padding="0"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Content="{Binding CardCommunicationTitle}" />
+                            <TextBlock Margin="0,16,0,0"
+                                       Opacity="0.72"
+                                       Text="{Binding HpInterfaceLabel}"
+                                       d:Text="Interface" />
+                            <ComboBox x:Name="cb_HPInterface"
+                                      Margin="0,6,0,0"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="{Binding HpInterfaceValue}" />
+                            </ComboBox>
+                            <TextBlock Margin="0,14,0,0"
+                                       Opacity="0.72"
+                                       Text="{Binding HpAddressLabel}"
+                                       d:Text="Endereço GPIB" />
+                            <TextBox x:Name="tb_HPAddress"
+                                     Margin="0,6,0,0"
+                                     Text="{Binding HpAddressValue, Mode=OneWay}"
+                                     d:Text="GPIB0::22::INSTR" />
+                            <CheckBox x:Name="chk_HPRemoteMode"
+                                      Margin="0,16,0,0"
+                                      IsChecked="True"
+                                      Content="{Binding HpRemoteMode}" />
+                            <CheckBox x:Name="chk_HPReadOnTrigger"
+                                      Margin="0,8,0,0"
+                                      Content="{Binding HpReadOnTrigger}" />
+                            <StackPanel Margin="0,18,0,0"
+                                        Orientation="Horizontal">
+                                <Button x:Name="btn_HPDetect"
+                                        MinWidth="110"
+                                        Content="{Binding DetectButton}" />
+                                <Button x:Name="btn_HPConnect"
+                                        MinWidth="110"
+                                        Margin="12,0,0,0"
+                                        Content="{Binding ConnectButton}" />
+                                <Button x:Name="btn_HPDisconnect"
+                                        MinWidth="110"
+                                        Margin="12,0,0,0"
+                                        Content="{Binding DisconnectButton}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
 
                     <Border x:Name="border_HPConnectionStatus"
                             Grid.Row="2"
@@ -299,20 +247,21 @@
                             Padding="16"
                             Background="{DynamicResource ShellStatusPanelBackgroundBrush}"
                             CornerRadius="12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock x:Name="txt_HPConnectionTitle" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding CardConnectionTitle}" />
-                                <TextBlock x:Name="txt_HPConnectionBody" Margin="0,8,0,0" FontSize="13" Opacity="0.78" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding HpStatus}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel x:Name="sp_HPConnectionActions" Grid.Column="1" Margin="20,0,0,0" Orientation="Horizontal">
-                                <Button x:Name="btn_HPConnect" MinWidth="110" Content="{Binding ConnectButton}" />
-                                <Button x:Name="btn_HPDisconnect" MinWidth="110" Margin="12,0,0,0" Content="{Binding DisconnectButton}" />
-                            </StackPanel>
-                        </Grid>
+                        <StackPanel>
+                            <Label x:Name="txt_HPConnectionTitle"
+                                   Padding="0"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   Content="{Binding CardConnectionTitle}" />
+                            <TextBlock x:Name="txt_HPConnectionBody"
+                                       Margin="0,8,0,0"
+                                       FontSize="13"
+                                       Opacity="0.78"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                       Text="{Binding HpStatus}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
                     </Border>
                 </Grid>
             </ui:Card>

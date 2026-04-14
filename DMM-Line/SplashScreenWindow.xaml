@@ -35,13 +35,14 @@
                        Source="{Binding SplashLogoSource}"
                        Stretch="Uniform" />
 
-                <TextBlock x:Name="txt_SplashTitle"
-                           Margin="0,26,0,0"
-                           HorizontalAlignment="Center"
-                           FontSize="28"
-                           FontWeight="SemiBold"
-                           Foreground="{Binding SplashPrimaryForegroundBrush}"
-                           Text="DMM-Line" />
+                <Label x:Name="txt_SplashTitle"
+                       Margin="0,26,0,0"
+                       Padding="0"
+                       HorizontalAlignment="Center"
+                       FontSize="28"
+                       FontWeight="SemiBold"
+                       Foreground="{Binding SplashPrimaryForegroundBrush}"
+                       Content="DMM-Line" />
 
                 <TextBlock x:Name="txt_SplashSubtitle"
                            Margin="0,8,0,0"

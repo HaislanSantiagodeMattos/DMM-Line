@@ -20,12 +20,13 @@
         </Grid.RowDefinitions>
 
         <StackPanel x:Name="sp_SettingsHeader">
-            <TextBlock x:Name="txt_SettingsTitle"
-                       FontSize="30"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                       d:Text="Configuração"
-                       Text="{Binding Title}" />
+            <Label x:Name="txt_SettingsTitle"
+                   Padding="0"
+                   FontSize="30"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                   d:Content="Configuração"
+                   Content="{Binding Title}" />
             <TextBlock x:Name="txt_SettingsSubtitle"
                        Margin="0,8,0,0"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -41,11 +42,12 @@
                  d:Background="#FFFFFFFF"
                  d:BorderBrush="#FFD6E0EA">
             <StackPanel x:Name="sp_SettingsPreferences">
-                <TextBlock x:Name="txt_LanguageTitle"
-                           FontSize="18"
-                           FontWeight="SemiBold"
-                           d:Text="Idioma da aplicação"
-                           Text="{Binding LanguageTitle}" />
+                <Label x:Name="txt_LanguageTitle"
+                       Padding="0"
+                       FontSize="18"
+                       FontWeight="SemiBold"
+                       d:Content="Idioma da aplicação"
+                       Content="{Binding LanguageTitle}" />
                 <TextBlock x:Name="txt_LanguageDescription"
                            Margin="0,10,0,0"
                            Opacity="0.72"
@@ -63,12 +65,13 @@
                           SelectedValue="{Binding SelectedLanguage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                           SelectedValuePath="Language" />
 
-                <TextBlock x:Name="txt_ThemeTitle"
-                           Margin="0,28,0,0"
-                           FontSize="18"
-                           FontWeight="SemiBold"
-                           d:Text="Tema da aplicação"
-                           Text="{Binding ThemeTitle}" />
+                <Label x:Name="txt_ThemeTitle"
+                       Margin="0,28,0,0"
+                       Padding="0"
+                       FontSize="18"
+                       FontWeight="SemiBold"
+                       d:Content="Tema da aplicação"
+                       Content="{Binding ThemeTitle}" />
                 <TextBlock x:Name="txt_ThemeDescription"
                            Margin="0,10,0,0"
                            Opacity="0.72"

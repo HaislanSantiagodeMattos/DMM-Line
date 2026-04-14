@@ -13,7 +13,8 @@ namespace DMM_Line.ViewModels.Pages
         public AcquisitionViewModel(LocalizationService localizationService)
             : base(localizationService)
         {
-            SampleRows = new ObservableCollection<AcquisitionSampleRow>();
+            HantekSampleRows = new ObservableCollection<AcquisitionSampleRow>();
+            HpSampleRows = new ObservableCollection<AcquisitionSampleRow>();
             LoadSampleRows();
         }
 
@@ -23,101 +24,101 @@ namespace DMM_Line.ViewModels.Pages
 
         public string DisplayTitle => T("AcquisitionDisplayTitle");
 
-        public string DisplayMode => T("AcquisitionDisplayMode");
+        public string HantekDisplayHeader => "HDM3065";
 
-        public string DisplayRange => T("AcquisitionDisplayRange");
+        public string HpDisplayHeader => "HP 3478A";
 
-        public string DisplayStatus => T("AcquisitionDisplayStatus");
+        public string HantekDisplayMode => T("AcquisitionDisplayMode");
 
-        public string DisplayUnit => T("AcquisitionDisplayUnit");
+        public string HpDisplayMode => "VDC";
 
-        public string MeterConfigTitle => T("AcquisitionMeterConfigTitle");
+        public string HantekDisplayRange => T("AcquisitionDisplayRange");
 
-        public string FunctionLabel => T("AcquisitionFunctionLabel");
+        public string HpDisplayRange => IsPtBr ? "30 V Range" : "30 V Range";
 
-        public string RangeLabel => T("AcquisitionRangeLabel");
+        public string HantekDisplayStatus => T("AcquisitionDisplayStatus");
 
-        public string NplcLabel => T("AcquisitionNplcLabel");
+        public string HpDisplayStatus => IsPtBr ? "Instrumento pronto" : "Instrument ready";
 
-        public string TriggerLabel => T("AcquisitionTriggerLabel");
+        public string HantekDisplayUnit => T("AcquisitionDisplayUnit");
 
-        public string AutoZeroLabel => T("AcquisitionAutoZeroLabel");
+        public string HpDisplayUnit => "V";
 
-        public string ApplyConfigButton => T("AcquisitionApplyConfigButton");
+        public string DisplayMode => HantekDisplayMode;
 
-        public string SingleReadButton => T("AcquisitionSingleReadButton");
+        public string DisplayRange => HantekDisplayRange;
 
-        public string StartButton => T("AcquisitionStartButton");
+        public string DisplayStatus => HantekDisplayStatus;
 
-        public string FunctionVoltageDc => T("AcquisitionFunctionVoltageDc");
-
-        public string FunctionVoltageAc => T("AcquisitionFunctionVoltageAc");
-
-        public string FunctionResistance => T("AcquisitionFunctionResistance");
-
-        public string FunctionCurrentDc => T("AcquisitionFunctionCurrentDc");
-
-        public string RangeAuto => T("AcquisitionRangeAuto");
-
-        public string NplcDefault => T("AcquisitionNplcDefault");
-
-        public string TriggerImmediate => T("AcquisitionTriggerImmediate");
-
-        public string TriggerExternal => T("AcquisitionTriggerExternal");
+        public string DisplayUnit => HantekDisplayUnit;
 
         public string ControlTitle => T("AcquisitionControlTitle");
 
         public string PeriodLabel => T("AcquisitionPeriodLabel");
 
-        public string SamplingLabel => T("AcquisitionSamplingLabel");
-
         public string ElapsedLabel => T("AcquisitionElapsedLabel");
-
-        public string SamplesLabel => T("AcquisitionSamplesLabel");
 
         public string SaveRawLabel => T("AcquisitionSaveRawLabel");
 
-        public string HistogramLabel => T("AcquisitionHistogramLabel");
+        public string StartButton => "Start";
 
         public string PauseButton => T("AcquisitionPauseButton");
 
-        public string StopButton => T("AcquisitionStopButton");
+        public string StopButton => "Stop";
 
         public string ChartTitle => T("AcquisitionChartTitle");
 
-        public string ChartSubtitle => T("AcquisitionChartSubtitle");
-
         public string SignalTab => T("AcquisitionSignalTab");
 
-        public string HistogramTab => T("AcquisitionHistogramTab");
+        public string SamplesGridTitle => IsPtBr ? "Medições coletadas" : "Collected measurements";
 
-        public string SamplesGridTitle => IsPtBr ? "Amostras coletadas" : "Collected samples";
+        public string HantekSamplesTab => "HDM3065";
 
-        public string SamplesGridSubtitle => IsPtBr
-            ? "Registro cronológico das leituras recebidas do multímetro."
-            : "Chronological register of readings received from the meter.";
+        public string HpSamplesTab => "HP 3478A";
 
-        public string SampleDateTimeColumn => IsPtBr ? "DateTime" : "DateTime";
+        public string SampleMeasurementColumn => IsPtBr ? "Medição" : "Measurement";
 
-        public string SampleValueColumn => IsPtBr ? "Valor" : "Value";
+        public string SampleUnitColumn => IsPtBr ? "Unidade de medida" : "Unit";
 
-        public string SampleUnitColumn => IsPtBr ? "Unidade" : "Unit";
+        public string SampleDateTimeColumn => IsPtBr ? "Data e hora" : "Date and time";
 
-        public string PlotPlaceholder => T("AcquisitionPlotPlaceholder");
+        public string HantekTabTitle => "HDM3065";
 
-        public string HistogramPlaceholder => T("AcquisitionHistogramPlaceholder");
+        public string HpTabTitle => "HP 3478A";
 
-        public string DisplayValue => "100.086";
+        public string HantekNplcLabel => "NPLC";
+
+        public string HantekSampleRateLabel => "Sample rate";
+
+        public string HantekMeasurementTypeLabel => IsPtBr ? "Tipo de medição" : "Measurement type";
+
+        public string HantekRangeLabel => "Range";
+
+        public string HpResolutionLabel => IsPtBr ? "Resolução" : "Resolution";
+
+        public string HpSampleRateLabel => "Sample rate";
+
+        public string HpMeasurementTypeLabel => IsPtBr ? "Tipo de medição" : "Measurement type";
+
+        public string HpRangeLabel => "Range";
+
+        public string AcquisitionControlNote => IsPtBr
+            ? "Ajuste a integração de leitura conforme o aperture desejado. Valor inicial sugerido: 10 PLC."
+            : "Adjust the reading integration according to the desired aperture. Suggested initial value: 10 PLC.";
+
+        public string HantekDisplayValue => "100.086";
+
+        public string HpDisplayValue => "100.214";
+
+        public string DisplayValue => HantekDisplayValue;
 
         public string PeriodValue => "00:30:00";
 
-        public string SamplingValue => "5 Sa/s";
-
         public string ElapsedValue => "00:12:43";
 
-        public string SamplesValue => "003842";
+        public ObservableCollection<AcquisitionSampleRow> HantekSampleRows { get; }
 
-        public ObservableCollection<AcquisitionSampleRow> SampleRows { get; }
+        public ObservableCollection<AcquisitionSampleRow> HpSampleRows { get; }
 
         private bool IsPtBr => LocalizationService.CurrentLanguage == AppLanguage.PortugueseBrazil;
 
@@ -126,81 +127,80 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(Subtitle));
             OnPropertyChanged(nameof(DisplayTitle));
-            OnPropertyChanged(nameof(DisplayMode));
-            OnPropertyChanged(nameof(DisplayRange));
-            OnPropertyChanged(nameof(DisplayStatus));
-            OnPropertyChanged(nameof(DisplayUnit));
-            OnPropertyChanged(nameof(MeterConfigTitle));
-            OnPropertyChanged(nameof(FunctionLabel));
-            OnPropertyChanged(nameof(RangeLabel));
-            OnPropertyChanged(nameof(NplcLabel));
-            OnPropertyChanged(nameof(TriggerLabel));
-            OnPropertyChanged(nameof(AutoZeroLabel));
-            OnPropertyChanged(nameof(ApplyConfigButton));
-            OnPropertyChanged(nameof(SingleReadButton));
-            OnPropertyChanged(nameof(StartButton));
-            OnPropertyChanged(nameof(FunctionVoltageDc));
-            OnPropertyChanged(nameof(FunctionVoltageAc));
-            OnPropertyChanged(nameof(FunctionResistance));
-            OnPropertyChanged(nameof(FunctionCurrentDc));
-            OnPropertyChanged(nameof(RangeAuto));
-            OnPropertyChanged(nameof(NplcDefault));
-            OnPropertyChanged(nameof(TriggerImmediate));
-            OnPropertyChanged(nameof(TriggerExternal));
+            OnPropertyChanged(nameof(HantekDisplayHeader));
+            OnPropertyChanged(nameof(HpDisplayHeader));
+            OnPropertyChanged(nameof(HantekDisplayMode));
+            OnPropertyChanged(nameof(HpDisplayMode));
+            OnPropertyChanged(nameof(HantekDisplayRange));
+            OnPropertyChanged(nameof(HpDisplayRange));
+            OnPropertyChanged(nameof(HantekDisplayStatus));
+            OnPropertyChanged(nameof(HpDisplayStatus));
+            OnPropertyChanged(nameof(HantekDisplayUnit));
+            OnPropertyChanged(nameof(HpDisplayUnit));
             OnPropertyChanged(nameof(ControlTitle));
             OnPropertyChanged(nameof(PeriodLabel));
-            OnPropertyChanged(nameof(SamplingLabel));
             OnPropertyChanged(nameof(ElapsedLabel));
-            OnPropertyChanged(nameof(SamplesLabel));
             OnPropertyChanged(nameof(SaveRawLabel));
-            OnPropertyChanged(nameof(HistogramLabel));
+            OnPropertyChanged(nameof(StartButton));
             OnPropertyChanged(nameof(PauseButton));
             OnPropertyChanged(nameof(StopButton));
             OnPropertyChanged(nameof(ChartTitle));
-            OnPropertyChanged(nameof(ChartSubtitle));
             OnPropertyChanged(nameof(SignalTab));
-            OnPropertyChanged(nameof(HistogramTab));
             OnPropertyChanged(nameof(SamplesGridTitle));
-            OnPropertyChanged(nameof(SamplesGridSubtitle));
-            OnPropertyChanged(nameof(SampleDateTimeColumn));
-            OnPropertyChanged(nameof(SampleValueColumn));
+            OnPropertyChanged(nameof(HantekSamplesTab));
+            OnPropertyChanged(nameof(HpSamplesTab));
+            OnPropertyChanged(nameof(SampleMeasurementColumn));
             OnPropertyChanged(nameof(SampleUnitColumn));
-            OnPropertyChanged(nameof(PlotPlaceholder));
-            OnPropertyChanged(nameof(HistogramPlaceholder));
+            OnPropertyChanged(nameof(SampleDateTimeColumn));
+            OnPropertyChanged(nameof(HantekTabTitle));
+            OnPropertyChanged(nameof(HpTabTitle));
+            OnPropertyChanged(nameof(HantekNplcLabel));
+            OnPropertyChanged(nameof(HantekSampleRateLabel));
+            OnPropertyChanged(nameof(HantekMeasurementTypeLabel));
+            OnPropertyChanged(nameof(HantekRangeLabel));
+            OnPropertyChanged(nameof(HpResolutionLabel));
+            OnPropertyChanged(nameof(HpSampleRateLabel));
+            OnPropertyChanged(nameof(HpMeasurementTypeLabel));
+            OnPropertyChanged(nameof(HpRangeLabel));
+            OnPropertyChanged(nameof(AcquisitionControlNote));
+            OnPropertyChanged(nameof(HantekDisplayValue));
+            OnPropertyChanged(nameof(HpDisplayValue));
 
             LoadSampleRows();
         }
 
         private void LoadSampleRows()
         {
-            SampleRows.Clear();
+            HantekSampleRows.Clear();
+            HpSampleRows.Clear();
 
-            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:31.140", "4.1982", "V"));
-            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:31.340", "4.1978", "V"));
-            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:31.540", "4.1969", "V"));
-            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:31.740", "4.1951", "V"));
-            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:31.940", "4.1948", "V"));
-            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:32.140", "4.1936", "V"));
-            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:32.340", "4.1929", "V"));
-            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:32.540", "4.1914", "V"));
-            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:32.740", "4.1907", "V"));
-            SampleRows.Add(new AcquisitionSampleRow("2026-04-05 14:12:32.940", "4.1898", "V"));
+            HantekSampleRows.Add(new AcquisitionSampleRow("4.1982", "V", "2026-04-05 14:12:31.140"));
+            HantekSampleRows.Add(new AcquisitionSampleRow("4.1978", "V", "2026-04-05 14:12:31.340"));
+            HantekSampleRows.Add(new AcquisitionSampleRow("4.1969", "V", "2026-04-05 14:12:31.540"));
+            HantekSampleRows.Add(new AcquisitionSampleRow("4.1951", "V", "2026-04-05 14:12:31.740"));
+            HantekSampleRows.Add(new AcquisitionSampleRow("4.1948", "V", "2026-04-05 14:12:31.940"));
+
+            HpSampleRows.Add(new AcquisitionSampleRow("4.2041", "V", "2026-04-05 14:12:31.220"));
+            HpSampleRows.Add(new AcquisitionSampleRow("4.2035", "V", "2026-04-05 14:12:31.620"));
+            HpSampleRows.Add(new AcquisitionSampleRow("4.2028", "V", "2026-04-05 14:12:32.020"));
+            HpSampleRows.Add(new AcquisitionSampleRow("4.2019", "V", "2026-04-05 14:12:32.420"));
+            HpSampleRows.Add(new AcquisitionSampleRow("4.2011", "V", "2026-04-05 14:12:32.820"));
         }
 
         public sealed class AcquisitionSampleRow
         {
-            public AcquisitionSampleRow(string sampleDateTime, string sampleValue, string sampleUnit)
+            public AcquisitionSampleRow(string measurement, string unit, string sampleDateTime)
             {
+                Measurement = measurement;
+                Unit = unit;
                 SampleDateTime = sampleDateTime;
-                SampleValue = sampleValue;
-                SampleUnit = sampleUnit;
             }
 
+            public string Measurement { get; }
+
+            public string Unit { get; }
+
             public string SampleDateTime { get; }
-
-            public string SampleValue { get; }
-
-            public string SampleUnit { get; }
         }
     }
 }

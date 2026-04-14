@@ -10,7 +10,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:AcquisitionViewModel, IsDesignTimeCreatable=True}"
              d:Background="#FFF8FAFD"
-             d:DesignHeight="820"
+             d:DesignHeight="860"
              d:DesignWidth="1280">
     <Grid x:Name="grid_AcquisitionLayout"
           Background="{DynamicResource ShellContentBackgroundBrush}"
@@ -22,21 +22,22 @@
         </Grid.RowDefinitions>
 
         <StackPanel x:Name="sp_AcquisitionHeader">
-            <TextBlock x:Name="txt_AcquisitionTitle"
-                       FontSize="30"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                       d:Text="Aquisição"
-                       Text="{Binding Title}" />
+            <Label x:Name="txt_AcquisitionTitle"
+                   Padding="0"
+                   FontSize="30"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                   d:Content="Aquisição"
+                   Content="{Binding Title}" />
         </StackPanel>
 
         <Grid x:Name="grid_AcquisitionTopArea"
               Grid.Row="1"
               Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="1.8*" />
                 <ColumnDefinition Width="24" />
-                <ColumnDefinition Width="1.1*" />
+                <ColumnDefinition Width="1*" />
             </Grid.ColumnDefinitions>
 
             <ui:Card x:Name="card_AcquisitionControls"
@@ -45,146 +46,470 @@
                      VerticalAlignment="Top"
                      d:Background="#FFFFFFFF"
                      d:BorderBrush="#FFD6E0EA">
-                <Grid x:Name="grid_AcquisitionControls">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="18" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
+                    <Grid x:Name="grid_AcquisitionControls">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                    <TextBlock x:Name="txt_AcquisitionControlsTitle"
-                               Grid.ColumnSpan="3"
-                               FontSize="16"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                               d:Text="Controle da aquisição"
-                               Text="{Binding ControlTitle}" />
+                    <Label x:Name="txt_AcquisitionControlsTitle"
+                           Padding="0"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           d:Content="Controle da aquisição"
+                           Content="{Binding ControlTitle}" />
 
-                    <StackPanel x:Name="sp_AcquisitionControlsLeft"
-                                Grid.Row="1"
-                                Margin="0,12,0,0">
-                        <TextBlock x:Name="txt_PeriodLabel"
-                                   Opacity="0.72"
-                                   d:Text="Período da coleta"
-                                   Text="{Binding PeriodLabel}" />
-                        <TextBox x:Name="tb_Period"
-                                 Margin="0,6,0,0"
-                                 Padding="8,4"
-                                 FontSize="12"
-                                 d:Background="#FFFFFFFF"
-                                 d:BorderBrush="#FFB9C6D3"
-                                 d:Foreground="#FF1F2937"
-                                 d:Text="00:30:00"
-                                 Text="{Binding PeriodValue, Mode=OneWay}" />
+                    <Grid x:Name="grid_AcquisitionScope"
+                          Grid.Row="1"
+                          Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                    </Grid>
 
-                        <TextBlock x:Name="txt_SamplingLabel"
-                                   Margin="0,10,0,0"
-                                   Opacity="0.72"
-                                   d:Text="Taxa de amostragem"
-                                   Text="{Binding SamplingLabel}" />
-                        <TextBox x:Name="tb_Sampling"
-                                 Margin="0,6,0,0"
-                                 Padding="8,4"
-                                 FontSize="12"
-                                 d:Background="#FFFFFFFF"
-                                 d:BorderBrush="#FFB9C6D3"
-                                 d:Foreground="#FF1F2937"
-                                 d:Text="5 Sa/s"
-                                 Text="{Binding SamplingValue, Mode=OneWay}" />
+                    <TabControl x:Name="tab_AcquisitionMeterConfiguration"
+                                Grid.Row="2"
+                                Margin="0,14,0,0"
+                                Background="Transparent"
+                                BorderThickness="0">
+                        <TabItem x:Name="tab_HantekConfiguration"
+                                 Header="{Binding HantekTabTitle}"
+                                 d:Header="HDM3065">
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
 
-                    </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Opacity="0.72"
+                                               Text="{Binding HantekNplcLabel}"
+                                               d:Text="NPLC" />
+                                    <ComboBox x:Name="cb_HantekNplc"
+                                              Margin="0,6,0,0"
+                                              SelectedIndex="3">
+                                        <ComboBoxItem Content="0.02 PLC" />
+                                        <ComboBoxItem Content="0.2 PLC" />
+                                        <ComboBoxItem Content="1 PLC" />
+                                        <ComboBoxItem Content="10 PLC" />
+                                        <ComboBoxItem Content="100 PLC" />
+                                    </ComboBox>
+                                </StackPanel>
 
-                    <StackPanel x:Name="sp_AcquisitionControlsCenter"
-                                Grid.Row="1"
-                                Grid.Column="2"
-                                Margin="0,12,0,0">
-                        <TextBlock x:Name="txt_ElapsedLabel"
-                                   Opacity="0.72"
-                                   d:Text="Cronômetro"
-                                   Text="{Binding ElapsedLabel}" />
-                        <Border x:Name="border_ElapsedTimer"
-                                Margin="0,6,0,0"
-                                Padding="10"
-                                Background="{DynamicResource ShellStatusPanelBackgroundBrush}"
-                                CornerRadius="12"
-                                d:Background="#FFF0F5FC">
-                            <TextBlock x:Name="txt_ElapsedValue"
-                                       FontFamily="Digital-7 Mono"
-                                       FontSize="20"
-                                       HorizontalAlignment="Center"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                       d:Text="00:12:43"
-                                       Text="{Binding ElapsedValue}" />
-                        </Border>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Opacity="0.72"
+                                               Text="{Binding HantekSampleRateLabel}"
+                                               d:Text="Sample rate" />
+                                    <ComboBox x:Name="cb_HantekSampleRate"
+                                              Margin="0,6,0,0"
+                                              SelectedIndex="2">
+                                        <ComboBoxItem Content="50 Sa/s" />
+                                        <ComboBoxItem Content="10 Sa/s" />
+                                        <ComboBoxItem Content="5 Sa/s" />
+                                        <ComboBoxItem Content="2 Sa/s" />
+                                        <ComboBoxItem Content="1 Sa/s" />
+                                    </ComboBox>
+                                </StackPanel>
 
-                        <StackPanel x:Name="sp_AcquisitionFlags"
-                                    Margin="0,14,0,0"
-                                    Orientation="Horizontal">
-                            <CheckBox x:Name="chk_UpdateHistogram"
-                                      FontSize="12"
-                                      d:Content="Atualizar histograma"
-                                      Content="{Binding HistogramLabel}"
-                                      IsChecked="True" />
-                            <CheckBox x:Name="chk_SaveRaw"
-                                      Margin="18,0,0,0"
-                                      FontSize="12"
-                                      d:Content="Salvar amostras brutas"
-                                      Content="{Binding SaveRawLabel}"
-                                      IsChecked="True" />
-                        </StackPanel>
-                    </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Opacity="0.72"
+                                               Text="{Binding HantekMeasurementTypeLabel}"
+                                               d:Text="Tipo de medição" />
+                                    <ComboBox x:Name="cb_HantekMeasurementType"
+                                              Margin="0,6,0,0"
+                                              SelectedIndex="0">
+                                        <ComboBoxItem Content="Vdc" />
+                                        <ComboBoxItem Content="Vac" />
+                                        <ComboBoxItem Content="Idc" />
+                                        <ComboBoxItem Content="Iac" />
+                                        <ComboBoxItem Content="Ω2W" />
+                                        <ComboBoxItem Content="Ω4W" />
+                                        <ComboBoxItem Content="Freq" />
+                                        <ComboBoxItem Content="Capacitor" />
+                                        <ComboBoxItem Content="Cont" />
+                                        <ComboBoxItem Content="Diode" />
+                                        <ComboBoxItem Content="Temp" />
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="6">
+                                    <TextBlock Opacity="0.72"
+                                               Text="{Binding HantekRangeLabel}"
+                                               d:Text="Range" />
+                                    <ComboBox x:Name="cb_HantekRange"
+                                              Margin="0,6,0,0"
+                                              SelectedIndex="0">
+                                        <ComboBoxItem Content="Auto" />
+                                        <ComboBoxItem Content="100 mV" />
+                                        <ComboBoxItem Content="1 V" />
+                                        <ComboBoxItem Content="10 V" />
+                                        <ComboBoxItem Content="100 V" />
+                                        <ComboBoxItem Content="1000 V" />
+                                    </ComboBox>
+                                </StackPanel>
+
+                            </Grid>
+                        </TabItem>
+
+                        <TabItem x:Name="tab_HpConfiguration"
+                                 Header="{Binding HpTabTitle}"
+                                 d:Header="HP 3478A">
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Opacity="0.72"
+                                               Text="{Binding HpResolutionLabel}"
+                                               d:Text="Resolução" />
+                                    <ComboBox x:Name="cb_HpResolution"
+                                              Margin="0,6,0,0"
+                                              SelectedIndex="1">
+                                        <ComboBoxItem Content="3.5 digits" />
+                                        <ComboBoxItem Content="4.5 digits" />
+                                        <ComboBoxItem Content="5.5 digits" />
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Opacity="0.72"
+                                               Text="{Binding HpSampleRateLabel}"
+                                               d:Text="Sample rate" />
+                                    <ComboBox x:Name="cb_HpSampleRate"
+                                              Margin="0,6,0,0"
+                                              SelectedIndex="2">
+                                        <ComboBoxItem Content="48 rdg/s" />
+                                        <ComboBoxItem Content="16 rdg/s" />
+                                        <ComboBoxItem Content="5 rdg/s" />
+                                        <ComboBoxItem Content="2 rdg/s" />
+                                        <ComboBoxItem Content="1 rdg/s" />
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Opacity="0.72"
+                                               Text="{Binding HpMeasurementTypeLabel}"
+                                               d:Text="Tipo de medição" />
+                                    <ComboBox x:Name="cb_HpMeasurementType"
+                                              Margin="0,6,0,0"
+                                              SelectedIndex="0">
+                                        <ComboBoxItem Content="Vdc" />
+                                        <ComboBoxItem Content="Vac" />
+                                        <ComboBoxItem Content="Idc" />
+                                        <ComboBoxItem Content="Iac" />
+                                        <ComboBoxItem Content="Ω2W" />
+                                        <ComboBoxItem Content="Ω4W" />
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="6">
+                                    <TextBlock Opacity="0.72"
+                                               Text="{Binding HpRangeLabel}"
+                                               d:Text="Range" />
+                                    <ComboBox x:Name="cb_HpRange"
+                                              Margin="0,6,0,0"
+                                              SelectedIndex="0">
+                                        <ComboBoxItem Content="Auto" />
+                                        <ComboBoxItem Content="30 mV" />
+                                        <ComboBoxItem Content="300 mV" />
+                                        <ComboBoxItem Content="3 V" />
+                                        <ComboBoxItem Content="30 V" />
+                                        <ComboBoxItem Content="300 V" />
+                                    </ComboBox>
+                                </StackPanel>
+
+                            </Grid>
+                        </TabItem>
+                    </TabControl>
 
                     <StackPanel x:Name="sp_AcquisitionButtons"
-                                Grid.Row="2"
-                                Grid.ColumnSpan="3"
+                                Grid.Row="3"
                                 Margin="0,12,0,0"
                                 Orientation="Horizontal"
                                 HorizontalAlignment="Left">
+                        <StackPanel Margin="0,0,16,0"
+                                    VerticalAlignment="Bottom">
+                            <TextBlock x:Name="txt_PeriodInlineLabel"
+                                       Opacity="0.72"
+                                       d:Text="Período da coleta"
+                                       Text="{Binding PeriodLabel}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <ComboBox x:Name="cb_PeriodHours" Width="80" SelectedIndex="0">
+                                    <ComboBoxItem Content="00" />
+                                    <ComboBoxItem Content="01" />
+                                    <ComboBoxItem Content="02" />
+                                    <ComboBoxItem Content="03" />
+                                    <ComboBoxItem Content="04" />
+                                    <ComboBoxItem Content="05" />
+                                    <ComboBoxItem Content="06" />
+                                    <ComboBoxItem Content="07" />
+                                    <ComboBoxItem Content="08" />
+                                    <ComboBoxItem Content="09" />
+                                    <ComboBoxItem Content="10" />
+                                    <ComboBoxItem Content="11" />
+                                    <ComboBoxItem Content="12" />
+                                    <ComboBoxItem Content="13" />
+                                    <ComboBoxItem Content="14" />
+                                    <ComboBoxItem Content="15" />
+                                    <ComboBoxItem Content="16" />
+                                    <ComboBoxItem Content="17" />
+                                    <ComboBoxItem Content="18" />
+                                    <ComboBoxItem Content="19" />
+                                    <ComboBoxItem Content="20" />
+                                    <ComboBoxItem Content="21" />
+                                    <ComboBoxItem Content="22" />
+                                    <ComboBoxItem Content="23" />
+                                    <ComboBoxItem Content="24" />
+                                    <ComboBoxItem Content="25" />
+                                    <ComboBoxItem Content="26" />
+                                    <ComboBoxItem Content="27" />
+                                    <ComboBoxItem Content="28" />
+                                    <ComboBoxItem Content="29" />
+                                    <ComboBoxItem Content="30" />
+                                    <ComboBoxItem Content="31" />
+                                    <ComboBoxItem Content="32" />
+                                    <ComboBoxItem Content="33" />
+                                    <ComboBoxItem Content="34" />
+                                    <ComboBoxItem Content="35" />
+                                    <ComboBoxItem Content="36" />
+                                    <ComboBoxItem Content="37" />
+                                    <ComboBoxItem Content="38" />
+                                    <ComboBoxItem Content="39" />
+                                    <ComboBoxItem Content="40" />
+                                    <ComboBoxItem Content="41" />
+                                    <ComboBoxItem Content="42" />
+                                    <ComboBoxItem Content="43" />
+                                    <ComboBoxItem Content="44" />
+                                    <ComboBoxItem Content="45" />
+                                    <ComboBoxItem Content="46" />
+                                    <ComboBoxItem Content="47" />
+                                    <ComboBoxItem Content="48" />
+                                    <ComboBoxItem Content="49" />
+                                    <ComboBoxItem Content="50" />
+                                    <ComboBoxItem Content="51" />
+                                    <ComboBoxItem Content="52" />
+                                    <ComboBoxItem Content="53" />
+                                    <ComboBoxItem Content="54" />
+                                    <ComboBoxItem Content="55" />
+                                    <ComboBoxItem Content="56" />
+                                    <ComboBoxItem Content="57" />
+                                    <ComboBoxItem Content="58" />
+                                    <ComboBoxItem Content="59" />
+                                    <ComboBoxItem Content="60" />
+                                    <ComboBoxItem Content="61" />
+                                    <ComboBoxItem Content="62" />
+                                    <ComboBoxItem Content="63" />
+                                    <ComboBoxItem Content="64" />
+                                    <ComboBoxItem Content="65" />
+                                    <ComboBoxItem Content="66" />
+                                    <ComboBoxItem Content="67" />
+                                    <ComboBoxItem Content="68" />
+                                    <ComboBoxItem Content="69" />
+                                    <ComboBoxItem Content="70" />
+                                    <ComboBoxItem Content="71" />
+                                    <ComboBoxItem Content="72" />
+                                </ComboBox>
+                                <TextBlock Margin="6,6,6,0"
+                                           VerticalAlignment="Top"
+                                           Text=":" />
+                                <ComboBox x:Name="cb_PeriodMinutes" Width="80" SelectedIndex="30">
+                                    <ComboBoxItem Content="00" />
+                                    <ComboBoxItem Content="01" />
+                                    <ComboBoxItem Content="02" />
+                                    <ComboBoxItem Content="03" />
+                                    <ComboBoxItem Content="04" />
+                                    <ComboBoxItem Content="05" />
+                                    <ComboBoxItem Content="06" />
+                                    <ComboBoxItem Content="07" />
+                                    <ComboBoxItem Content="08" />
+                                    <ComboBoxItem Content="09" />
+                                    <ComboBoxItem Content="10" />
+                                    <ComboBoxItem Content="11" />
+                                    <ComboBoxItem Content="12" />
+                                    <ComboBoxItem Content="13" />
+                                    <ComboBoxItem Content="14" />
+                                    <ComboBoxItem Content="15" />
+                                    <ComboBoxItem Content="16" />
+                                    <ComboBoxItem Content="17" />
+                                    <ComboBoxItem Content="18" />
+                                    <ComboBoxItem Content="19" />
+                                    <ComboBoxItem Content="20" />
+                                    <ComboBoxItem Content="21" />
+                                    <ComboBoxItem Content="22" />
+                                    <ComboBoxItem Content="23" />
+                                    <ComboBoxItem Content="24" />
+                                    <ComboBoxItem Content="25" />
+                                    <ComboBoxItem Content="26" />
+                                    <ComboBoxItem Content="27" />
+                                    <ComboBoxItem Content="28" />
+                                    <ComboBoxItem Content="29" />
+                                    <ComboBoxItem Content="30" />
+                                    <ComboBoxItem Content="31" />
+                                    <ComboBoxItem Content="32" />
+                                    <ComboBoxItem Content="33" />
+                                    <ComboBoxItem Content="34" />
+                                    <ComboBoxItem Content="35" />
+                                    <ComboBoxItem Content="36" />
+                                    <ComboBoxItem Content="37" />
+                                    <ComboBoxItem Content="38" />
+                                    <ComboBoxItem Content="39" />
+                                    <ComboBoxItem Content="40" />
+                                    <ComboBoxItem Content="41" />
+                                    <ComboBoxItem Content="42" />
+                                    <ComboBoxItem Content="43" />
+                                    <ComboBoxItem Content="44" />
+                                    <ComboBoxItem Content="45" />
+                                    <ComboBoxItem Content="46" />
+                                    <ComboBoxItem Content="47" />
+                                    <ComboBoxItem Content="48" />
+                                    <ComboBoxItem Content="49" />
+                                    <ComboBoxItem Content="50" />
+                                    <ComboBoxItem Content="51" />
+                                    <ComboBoxItem Content="52" />
+                                    <ComboBoxItem Content="53" />
+                                    <ComboBoxItem Content="54" />
+                                    <ComboBoxItem Content="55" />
+                                    <ComboBoxItem Content="56" />
+                                    <ComboBoxItem Content="57" />
+                                    <ComboBoxItem Content="58" />
+                                    <ComboBoxItem Content="59" />
+                                </ComboBox>
+                                <TextBlock Margin="6,6,6,0"
+                                           VerticalAlignment="Top"
+                                           Text=":" />
+                                <ComboBox x:Name="cb_PeriodSeconds" Width="80" SelectedIndex="0">
+                                    <ComboBoxItem Content="00" />
+                                    <ComboBoxItem Content="01" />
+                                    <ComboBoxItem Content="02" />
+                                    <ComboBoxItem Content="03" />
+                                    <ComboBoxItem Content="04" />
+                                    <ComboBoxItem Content="05" />
+                                    <ComboBoxItem Content="06" />
+                                    <ComboBoxItem Content="07" />
+                                    <ComboBoxItem Content="08" />
+                                    <ComboBoxItem Content="09" />
+                                    <ComboBoxItem Content="10" />
+                                    <ComboBoxItem Content="11" />
+                                    <ComboBoxItem Content="12" />
+                                    <ComboBoxItem Content="13" />
+                                    <ComboBoxItem Content="14" />
+                                    <ComboBoxItem Content="15" />
+                                    <ComboBoxItem Content="16" />
+                                    <ComboBoxItem Content="17" />
+                                    <ComboBoxItem Content="18" />
+                                    <ComboBoxItem Content="19" />
+                                    <ComboBoxItem Content="20" />
+                                    <ComboBoxItem Content="21" />
+                                    <ComboBoxItem Content="22" />
+                                    <ComboBoxItem Content="23" />
+                                    <ComboBoxItem Content="24" />
+                                    <ComboBoxItem Content="25" />
+                                    <ComboBoxItem Content="26" />
+                                    <ComboBoxItem Content="27" />
+                                    <ComboBoxItem Content="28" />
+                                    <ComboBoxItem Content="29" />
+                                    <ComboBoxItem Content="30" />
+                                    <ComboBoxItem Content="31" />
+                                    <ComboBoxItem Content="32" />
+                                    <ComboBoxItem Content="33" />
+                                    <ComboBoxItem Content="34" />
+                                    <ComboBoxItem Content="35" />
+                                    <ComboBoxItem Content="36" />
+                                    <ComboBoxItem Content="37" />
+                                    <ComboBoxItem Content="38" />
+                                    <ComboBoxItem Content="39" />
+                                    <ComboBoxItem Content="40" />
+                                    <ComboBoxItem Content="41" />
+                                    <ComboBoxItem Content="42" />
+                                    <ComboBoxItem Content="43" />
+                                    <ComboBoxItem Content="44" />
+                                    <ComboBoxItem Content="45" />
+                                    <ComboBoxItem Content="46" />
+                                    <ComboBoxItem Content="47" />
+                                    <ComboBoxItem Content="48" />
+                                    <ComboBoxItem Content="49" />
+                                    <ComboBoxItem Content="50" />
+                                    <ComboBoxItem Content="51" />
+                                    <ComboBoxItem Content="52" />
+                                    <ComboBoxItem Content="53" />
+                                    <ComboBoxItem Content="54" />
+                                    <ComboBoxItem Content="55" />
+                                    <ComboBoxItem Content="56" />
+                                    <ComboBoxItem Content="57" />
+                                    <ComboBoxItem Content="58" />
+                                    <ComboBoxItem Content="59" />
+                                </ComboBox>
+                            </StackPanel>
+                        </StackPanel>
                         <Button x:Name="btn_StartAcquisition"
                                 MinWidth="96"
                                 Padding="10,4"
-                                FontSize="12">
+                                FontSize="12"
+                                Background="#FF2F855A"
+                                BorderBrush="#FF2F855A"
+                                Foreground="White"
+                                VerticalAlignment="Bottom"
+                                Margin="0,22,0,0">
                             <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Play24" />
+                                <ui:SymbolIcon Symbol="Play24" Foreground="White" />
                                 <TextBlock Margin="8,0,0,0"
                                            VerticalAlignment="Center"
+                                           Foreground="White"
                                            Text="{Binding StartButton}" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="btn_PauseAcquisition"
                                 MinWidth="96"
-                                Margin="12,0,0,0"
                                 Padding="10,4"
                                 FontSize="12"
-                                d:Background="#FFFFFFFF"
-                                d:BorderBrush="#FFBECBDC"
-                                d:Foreground="#FF1F2937"
-                                d:Content="Pausar">
+                                Background="#FF2563EB"
+                                BorderBrush="#FF2563EB"
+                                Foreground="White"
+                                VerticalAlignment="Bottom"
+                                Margin="12,22,0,0">
                             <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Pause24" />
+                                <ui:SymbolIcon Symbol="Pause24" Foreground="White" />
                                 <TextBlock Margin="8,0,0,0"
                                            VerticalAlignment="Center"
+                                           Foreground="White"
                                            Text="{Binding PauseButton}" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="btn_StopAcquisition"
                                 MinWidth="96"
-                                Margin="12,0,0,0"
                                 Padding="10,4"
                                 FontSize="12"
-                                d:Background="#FF1A237E"
-                                d:BorderBrush="#FF1A237E"
-                                d:Foreground="#FFFFFFFF"
-                                d:Content="Parar">
+                                Background="#FFC53030"
+                                BorderBrush="#FFC53030"
+                                Foreground="White"
+                                VerticalAlignment="Bottom"
+                                Margin="12,22,0,0">
                             <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Stop24" />
+                                <ui:SymbolIcon Symbol="Stop24" Foreground="White" />
                                 <TextBlock Margin="8,0,0,0"
                                            VerticalAlignment="Center"
+                                           Foreground="White"
                                            Text="{Binding StopButton}" />
                             </StackPanel>
                         </Button>
@@ -201,20 +526,22 @@
                 <Grid x:Name="grid_MeterDisplay">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="12" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <TextBlock x:Name="txt_MeterDisplayTitle"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                               d:Text="Leitura instantânea"
-                               Text="{Binding DisplayTitle}" />
+                    <Label x:Name="txt_MeterDisplayTitle"
+                           Padding="0"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           d:Content="Leitura instantânea"
+                           Content="{Binding DisplayTitle}" />
 
                     <Border x:Name="border_MeterDisplayPanel"
                             Grid.Row="1"
-                            Margin="0,16,0,16"
+                            Margin="0,16,0,0"
                             Padding="18"
                             Background="#FF05080F"
                             BorderBrush="#FF182230"
@@ -223,7 +550,8 @@
                         <Grid x:Name="grid_MeterDisplayPanel">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
@@ -242,7 +570,6 @@
                                            d:Text="Auto Range"
                                            Text="{Binding DisplayRange}" />
                             </DockPanel>
-
                             <DockPanel x:Name="dock_MeterDisplayValue"
                                        Grid.Row="1"
                                        LastChildFill="False"
@@ -269,108 +596,196 @@
                                        Opacity="0.9"
                                        d:Text="Instrumento pronto"
                                        Text="{Binding DisplayStatus}" />
+
+                            <StackPanel x:Name="sp_DisplayElapsed"
+                                        Grid.Row="3"
+                                        Margin="0,14,0,0"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right">
+                                <TextBlock x:Name="txt_ElapsedLabel"
+                                           Margin="0,4,10,0"
+                                           VerticalAlignment="Center"
+                                           Foreground="#FF78B8EA"
+                                           Opacity="0.82"
+                                           d:Text="CronÃ´metro"
+                                           Text="{Binding ElapsedLabel}" />
+                                <Border x:Name="border_ElapsedTimer"
+                                        Padding="12,8"
+                                        Background="#FF101924"
+                                        BorderBrush="#FF1F344A"
+                                        BorderThickness="1"
+                                        CornerRadius="10">
+                                    <TextBlock x:Name="txt_ElapsedValue"
+                                               FontFamily="Digital-7 Mono"
+                                               FontSize="20"
+                                               Foreground="#FF8ED1FF"
+                                               d:Text="00:12:43"
+                                               Text="{Binding ElapsedValue}" />
+                                </Border>
+                            </StackPanel>
                         </Grid>
                     </Border>
 
+                    <Border x:Name="border_MeterDisplayPanelHp"
+                            Grid.Row="3"
+                            Padding="18"
+                            Background="#FF05080F"
+                            BorderBrush="#FF182230"
+                            BorderThickness="1"
+                            CornerRadius="14">
+                        <Grid x:Name="grid_MeterDisplayPanelHp">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <DockPanel x:Name="dock_MeterDisplayTopHp">
+                                <TextBlock x:Name="txt_DisplayHeaderHp"
+                                           FontWeight="SemiBold"
+                                           Foreground="#FF9ED4FF"
+                                           Opacity="0.92"
+                                           d:Text="HP 3478A"
+                                           Text="{Binding HpDisplayHeader}" />
+                                <TextBlock x:Name="txt_DisplayModeHp"
+                                           Margin="12,0,0,0"
+                                           FontFamily="Digital-7 Mono"
+                                           FontSize="20"
+                                           Foreground="#FF5CB6FF"
+                                           d:Text="VDC"
+                                           Text="{Binding HpDisplayMode}" />
+                                <TextBlock x:Name="txt_DisplayRangeHp"
+                                           Margin="12,2,0,0"
+                                           HorizontalAlignment="Right"
+                                           Foreground="#FF88C9FF"
+                                           Opacity="0.82"
+                                           d:Text="30 V Range"
+                                           Text="{Binding HpDisplayRange}" />
+                            </DockPanel>
+                            <DockPanel x:Name="dock_MeterDisplayValueHp"
+                                       Grid.Row="1"
+                                       Margin="0,10,0,0"
+                                       LastChildFill="False"
+                                       VerticalAlignment="Center">
+                                <TextBlock x:Name="txt_DisplayValueHp"
+                                           FontFamily="Digital-7 Mono"
+                                           FontSize="42"
+                                           FontWeight="SemiBold"
+                                           Foreground="#FF68C0FF"
+                                           d:Text="100.214"
+                                           Text="{Binding HpDisplayValue}" />
+                                <TextBlock x:Name="txt_DisplayUnitHp"
+                                           Margin="12,14,0,0"
+                                           FontFamily="Digital-7 Mono"
+                                           FontSize="22"
+                                           Foreground="#FF8ED1FF"
+                                           d:Text="V"
+                                           Text="{Binding HpDisplayUnit}" />
+                            </DockPanel>
+
+                            <TextBlock x:Name="txt_DisplayStatusHp"
+                                       Grid.Row="2"
+                                       Margin="0,8,0,0"
+                                       Foreground="#FF78B8EA"
+                                       Opacity="0.9"
+                                       d:Text="Instrumento pronto"
+                                       Text="{Binding HpDisplayStatus}" />
+                        </Grid>
+                    </Border>
                 </Grid>
             </ui:Card>
         </Grid>
 
         <ui:Card x:Name="card_ChartWorkspace"
                  Grid.Row="2"
-                 Margin="0,12,0,0"
+                 Margin="0,8,0,0"
                  Padding="20"
+                 HorizontalContentAlignment="Stretch"
+                 VerticalAlignment="Stretch"
+                 VerticalContentAlignment="Stretch"
                  d:Background="#FFFFFFFF"
-                 d:BorderBrush="#FFD6E0EA" VerticalAlignment="Stretch">
-            <Grid x:Name="grid_ChartWorkspace">
+                 d:BorderBrush="#FFD6E0EA">
+            <Grid x:Name="grid_ChartWorkspace"
+                  VerticalAlignment="Stretch">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <TextBlock x:Name="txt_ChartTitle"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                               d:Text="Análise gráfica"
-                               Text="{Binding ChartTitle}" Margin="0,0,0,466" Grid.RowSpan="2" />
+                <Grid x:Name="grid_ChartHeader">
+                    <Label x:Name="txt_ChartTitle"
+                           Padding="0"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           d:Content="Análise gráfica"
+                           Content="{Binding ChartTitle}" />
+
+                    <StackPanel x:Name="sp_ChartElapsedLegacy"
+                                Grid.Column="1"
+                                HorizontalAlignment="Right"
+                                Visibility="Collapsed">
+                        <TextBlock x:Name="txt_ElapsedLabelChart"
+                                   HorizontalAlignment="Right"
+                                   Opacity="0.72"
+                                   d:Text="Cronômetro"
+                                   Text="{Binding ElapsedLabel}" />
+                        <Border x:Name="border_ElapsedTimerChart"
+                                Margin="0,6,0,0"
+                                Padding="12,8"
+                                Background="{DynamicResource ShellStatusPanelBackgroundBrush}"
+                                CornerRadius="12"
+                                d:Background="#FFF0F5FC">
+                            <TextBlock x:Name="txt_ElapsedValueChart"
+                                       FontFamily="Digital-7 Mono"
+                                       FontSize="20"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                       d:Text="00:12:43"
+                                       Text="{Binding ElapsedValue}" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
 
                 <Grid x:Name="grid_Plots"
                       Grid.Row="1"
-                      Margin="0,29,0,0">
+                      Margin="0,16,0,0"
+                      VerticalAlignment="Stretch">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="2.1*" />
                         <ColumnDefinition Width="20" />
                         <ColumnDefinition Width="1*" />
                     </Grid.ColumnDefinitions>
 
-                    <TabControl x:Name="tab_PlotPanels"
-                                BorderThickness="0"
-                                Background="Transparent">
-                        <TabItem x:Name="tab_SignalPlot"
-                                 d:Header="Gráfico cartesiano"
-                                 Header="{Binding SignalTab}">
-                            <Border x:Name="border_SignalPlotHost"
-                                    Margin="0,12,0,0"
-                                    MinHeight="320"
-                                    Background="{DynamicResource ShellContentBackgroundBrush}"
-                                    BorderBrush="{DynamicResource ShellPaneBorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="12"
-                                    Padding="12">
-                                <Grid x:Name="grid_SignalPlot">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="*" />
-                                    </Grid.RowDefinitions>
+                    <Border x:Name="border_SignalPlotHost"
+                            MinHeight="320"
+                            Background="{DynamicResource ShellContentBackgroundBrush}"
+                            BorderBrush="{DynamicResource ShellPaneBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Padding="12"
+                            VerticalAlignment="Stretch">
+                        <Grid x:Name="grid_SignalPlot"
+                              VerticalAlignment="Stretch">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
 
-                                    <TextBlock x:Name="txt_SignalPlotTitle"
-                                               Margin="0,0,0,10"
-                                               FontSize="16"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                               d:Text="Gráfico cartesiano"
-                                               Text="{Binding SignalTab}" />
+                            <Label x:Name="txt_SignalPlotTitle"
+                                   Margin="0,0,0,10"
+                                   Padding="0"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Content="Gráfico cartesiano"
+                                   Content="{Binding SignalTab}" />
 
-                                    <scottplot:WpfPlot x:Name="plot_Signal"
-                                                       Grid.Row="1"
-                                                       MinHeight="260" />
-                                </Grid>
-                            </Border>
-                        </TabItem>
-
-                        <TabItem x:Name="tab_HistogramPlot"
-                                 d:Header="Histograma"
-                                 Header="{Binding HistogramTab}">
-                            <Border x:Name="border_HistogramPlotHost"
-                                    Margin="0,12,0,0"
-                                    MinHeight="320"
-                                    Background="{DynamicResource ShellContentBackgroundBrush}"
-                                    BorderBrush="{DynamicResource ShellPaneBorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="12"
-                                    Padding="12">
-                                <Grid x:Name="grid_HistogramPlot">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="*" />
-                                    </Grid.RowDefinitions>
-
-                                    <TextBlock x:Name="txt_HistogramPlotTitle"
-                                               Margin="0,0,0,10"
-                                               FontSize="16"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                               d:Text="Histograma"
-                                               Text="{Binding HistogramTab}" />
-
-                                    <scottplot:WpfPlot x:Name="plot_Histogram"
-                                                       Grid.Row="1"
-                                                       MinHeight="260" />
-                                </Grid>
-                            </Border>
-                        </TabItem>
-                    </TabControl>
+                            <scottplot:WpfPlot x:Name="plot_Signal"
+                                               Grid.Row="1"
+                                               MinHeight="260"
+                                               VerticalAlignment="Stretch" />
+                        </Grid>
+                    </Border>
 
                     <Border x:Name="border_SamplesGridHost"
                             Grid.Column="2"
@@ -378,46 +793,85 @@
                             BorderBrush="{DynamicResource ShellPaneBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="12"
-                            Padding="12">
-                        <Grid x:Name="grid_SamplesGrid">
+                            Padding="12"
+                            VerticalAlignment="Stretch">
+                        <Grid x:Name="grid_SamplesGrid"
+                              VerticalAlignment="Stretch">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <StackPanel x:Name="sp_SamplesGridHeader">
-                                <TextBlock x:Name="txt_SamplesGridTitle"
-                                           FontSize="16"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                           d:Text="Amostras coletadas"
-                                           Text="{Binding SamplesGridTitle}" />
-                            </StackPanel>
-
-                            <DataGrid x:Name="dg_Samples"
-                                      Grid.Row="1"
-                                      Margin="0,14,0,0"
-                                      AutoGenerateColumns="False"
-                                      CanUserAddRows="False"
-                                      CanUserDeleteRows="False"
-                                      HeadersVisibility="Column"
-                                      IsReadOnly="True"
-                                      ItemsSource="{Binding SampleRows}"
-                                      SelectionMode="Single"
-                                      d:Background="#FFFFFFFF"
-                                      d:Foreground="#FF1F2937">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{Binding DataContext.SampleDateTimeColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
-                                                        Binding="{Binding SampleDateTime}"
-                                                        Width="1.7*" />
-                                    <DataGridTextColumn Header="{Binding DataContext.SampleValueColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
-                                                        Binding="{Binding SampleValue}"
-                                                        Width="0.9*" />
-                                    <DataGridTextColumn Header="{Binding DataContext.SampleUnitColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
-                                                        Binding="{Binding SampleUnit}"
-                                                        Width="0.7*" />
-                                </DataGrid.Columns>
-                            </DataGrid>
+                            <Label x:Name="txt_SamplesGridTitle"
+                                   Padding="0"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Content="MediÃ§Ãµes coletadas"
+                                   Content="{Binding SamplesGridTitle}" />
+                            <TabControl x:Name="tab_SamplesGrids"
+                                        Grid.Row="1"
+                                        Margin="0,14,0,0"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        VerticalAlignment="Stretch">
+                                <TabItem x:Name="tab_HantekSamples"
+                                         Header="{Binding HantekSamplesTab}"
+                                         d:Header="HDM3065">
+                                    <DataGrid x:Name="dg_HantekSamples"
+                                              Margin="0,12,0,0"
+                                              AutoGenerateColumns="False"
+                                              CanUserAddRows="False"
+                                              CanUserDeleteRows="False"
+                                              HeadersVisibility="Column"
+                                              IsReadOnly="True"
+                                              ItemsSource="{Binding HantekSampleRows}"
+                                              SelectionMode="Single"
+                                              VerticalAlignment="Stretch"
+                                              d:Background="#FFFFFFFF"
+                                              d:Foreground="#FF1F2937">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="{Binding DataContext.SampleMeasurementColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                                                Binding="{Binding Measurement}"
+                                                                Width="1*" />
+                                            <DataGridTextColumn Header="{Binding DataContext.SampleUnitColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                                                Binding="{Binding Unit}"
+                                                                Width="1*" />
+                                            <DataGridTextColumn Header="{Binding DataContext.SampleDateTimeColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                                                Binding="{Binding SampleDateTime}"
+                                                                Width="1.8*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+                                <TabItem x:Name="tab_HpSamples"
+                                         Header="{Binding HpSamplesTab}"
+                                         d:Header="HP 3478A">
+                                    <DataGrid x:Name="dg_HpSamples"
+                                              Margin="0,12,0,0"
+                                              AutoGenerateColumns="False"
+                                              CanUserAddRows="False"
+                                              CanUserDeleteRows="False"
+                                              HeadersVisibility="Column"
+                                              IsReadOnly="True"
+                                              ItemsSource="{Binding HpSampleRows}"
+                                              SelectionMode="Single"
+                                              VerticalAlignment="Stretch"
+                                              d:Background="#FFFFFFFF"
+                                              d:Foreground="#FF1F2937">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="{Binding DataContext.SampleMeasurementColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                                                Binding="{Binding Measurement}"
+                                                                Width="1*" />
+                                            <DataGridTextColumn Header="{Binding DataContext.SampleUnitColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                                                Binding="{Binding Unit}"
+                                                                Width="1*" />
+                                            <DataGridTextColumn Header="{Binding DataContext.SampleDateTimeColumn, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                                                Binding="{Binding SampleDateTime}"
+                                                                Width="1.8*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+                            </TabControl>
                         </Grid>
                     </Border>
                 </Grid>

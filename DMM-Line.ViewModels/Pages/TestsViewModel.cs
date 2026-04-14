@@ -6,7 +6,7 @@ namespace DMM_Line.ViewModels.Pages
 {
     public sealed class TestsViewModel : LocalizedViewModelBase
     {
-        private TestRunRow? _selectedTest;
+        private AnalysisWindowRow? _selectedWindow;
 
         public TestsViewModel()
             : this(new LocalizationService())
@@ -16,116 +16,119 @@ namespace DMM_Line.ViewModels.Pages
         public TestsViewModel(LocalizationService localizationService)
             : base(localizationService)
         {
-            TestRuns = new ObservableCollection<TestRunRow>();
+            AnalysisWindows = new ObservableCollection<AnalysisWindowRow>();
             LoadSampleData();
-            SelectedTest = TestRuns.FirstOrDefault();
+            SelectedWindow = AnalysisWindows.FirstOrDefault();
         }
 
-        public ObservableCollection<TestRunRow> TestRuns { get; }
+        public ObservableCollection<AnalysisWindowRow> AnalysisWindows { get; }
 
-        public TestRunRow? SelectedTest
+        public AnalysisWindowRow? SelectedWindow
         {
-            get => _selectedTest;
+            get => _selectedWindow;
             set
             {
-                if (SetProperty(ref _selectedTest, value))
+                if (SetProperty(ref _selectedWindow, value))
                 {
-                    OnPropertyChanged(nameof(SelectedTestTitle));
-                    OnPropertyChanged(nameof(SelectedTestInstrument));
-                    OnPropertyChanged(nameof(SelectedTestOperator));
-                    OnPropertyChanged(nameof(SelectedTestRange));
-                    OnPropertyChanged(nameof(SelectedTestRate));
-                    OnPropertyChanged(nameof(SelectedTestNotes));
+                    OnPropertyChanged(nameof(SelectedWindowTitle));
+                    OnPropertyChanged(nameof(SelectedWindowCursorStart));
+                    OnPropertyChanged(nameof(SelectedWindowCursorEnd));
+                    OnPropertyChanged(nameof(SelectedWindowSamples));
+                    OnPropertyChanged(nameof(SelectedWindowAverage));
+                    OnPropertyChanged(nameof(SelectedWindowDelta));
+                    OnPropertyChanged(nameof(SelectedWindowNotes));
                 }
             }
         }
 
-        public string Title => IsPtBr ? "Ensaios" : "Tests";
+        public string Title => IsPtBr ? "Análise" : "Analysis";
 
         public string Subtitle => IsPtBr
-            ? "Histórico de execuções, revisão dos dados e reaproveitamento de configurações."
-            : "Execution history, data review, and configuration reuse.";
+            ? "Leitura analítica da aquisição com máximos, mínimos, médias e medições entre cursores."
+            : "Analytical reading of the acquisition with maxima, minima, averages, and cursor-to-cursor measurements.";
 
-        public string FilterCardTitle => IsPtBr ? "Filtros de busca" : "Search filters";
+        public string FilterCardTitle => IsPtBr ? "Escopo da análise" : "Analysis scope";
 
         public string PeriodFilterLabel => IsPtBr ? "Período" : "Period";
 
         public string InstrumentFilterLabel => IsPtBr ? "Instrumento" : "Instrument";
 
-        public string StatusFilterLabel => IsPtBr ? "Status" : "Status";
+        public string StatusFilterLabel => IsPtBr ? "Janela ativa" : "Active window";
 
         public string SearchFilterLabel => IsPtBr ? "Busca rápida" : "Quick search";
 
-        public string SearchFilterPlaceholder => IsPtBr ? "Código do ensaio, operador ou lote" : "Test code, operator, or batch";
+        public string SearchFilterPlaceholder => IsPtBr ? "Lote, DUT ou sessão" : "Batch, DUT, or session";
 
-        public string SummaryRunsTitle => IsPtBr ? "Ensaios no período" : "Runs in period";
+        public string SummaryRunsTitle => IsPtBr ? "Valor máximo" : "Maximum value";
 
-        public string SummaryApprovedTitle => IsPtBr ? "Ensaios aprovados" : "Approved runs";
+        public string SummaryApprovedTitle => IsPtBr ? "Valor mínimo" : "Minimum value";
 
-        public string SummarySamplesTitle => IsPtBr ? "Amostras registradas" : "Recorded samples";
+        public string SummarySamplesTitle => IsPtBr ? "Valor médio" : "Average value";
 
-        public string GridCardTitle => IsPtBr ? "Histórico de ensaios" : "Test history";
+        public string GridCardTitle => IsPtBr ? "Janelas de cursores" : "Cursor windows";
 
         public string GridCardSubtitle => IsPtBr
-            ? "Selecione um ensaio para revisar os parâmetros e a rastreabilidade."
-            : "Select a run to review parameters and traceability.";
+            ? "Selecione um intervalo para revisar valores médios, delta e dispersão."
+            : "Select an interval to review averages, delta, and dispersion.";
 
-        public string ColumnCode => IsPtBr ? "Código" : "Code";
+        public string ColumnCode => IsPtBr ? "Janela" : "Window";
 
-        public string ColumnStart => IsPtBr ? "Início" : "Start";
+        public string ColumnStart => IsPtBr ? "Cursor A" : "Cursor A";
 
-        public string ColumnInstrument => IsPtBr ? "Instrumento" : "Instrument";
+        public string ColumnInstrument => IsPtBr ? "Cursor B" : "Cursor B";
 
-        public string ColumnProfile => IsPtBr ? "Perfil" : "Profile";
+        public string ColumnProfile => IsPtBr ? "Faixa analisada" : "Analyzed span";
 
-        public string ColumnDuration => IsPtBr ? "Duração" : "Duration";
+        public string ColumnDuration => IsPtBr ? "Média" : "Average";
 
-        public string ColumnSamples => IsPtBr ? "Amostras" : "Samples";
+        public string ColumnSamples => IsPtBr ? "Delta" : "Delta";
 
         public string ColumnStatus => IsPtBr ? "Status" : "Status";
 
-        public string DetailsCardTitle => IsPtBr ? "Detalhes do ensaio" : "Run details";
+        public string DetailsCardTitle => IsPtBr ? "Resultado da análise" : "Analysis result";
 
-        public string DetailsInstrumentLabel => IsPtBr ? "Instrumento" : "Instrument";
+        public string DetailsInstrumentLabel => IsPtBr ? "Cursor inicial" : "Start cursor";
 
-        public string DetailsOperatorLabel => IsPtBr ? "Operador" : "Operator";
+        public string DetailsOperatorLabel => IsPtBr ? "Cursor final" : "End cursor";
 
-        public string DetailsRangeLabel => IsPtBr ? "Faixa / função" : "Range / function";
+        public string DetailsRangeLabel => IsPtBr ? "Amostras no intervalo" : "Samples in interval";
 
-        public string DetailsRateLabel => IsPtBr ? "Taxa de aquisição" : "Acquisition rate";
+        public string DetailsRateLabel => IsPtBr ? "Valor médio" : "Average value";
 
         public string DetailsNotesLabel => IsPtBr ? "Observações" : "Notes";
 
-        public string ReuseButton => IsPtBr ? "Reutilizar configuração" : "Reuse configuration";
+        public string ReuseButton => IsPtBr ? "Aplicar à aquisição" : "Apply to acquisition";
 
-        public string OpenButton => IsPtBr ? "Abrir ensaio" : "Open run";
+        public string OpenButton => IsPtBr ? "Abrir sessão" : "Open session";
 
-        public string ExportButton => IsPtBr ? "Exportar resumo" : "Export summary";
+        public string ExportButton => IsPtBr ? "Exportar análise" : "Export analysis";
 
-        public string SummaryRunsValue => $"{TestRuns.Count:00}";
+        public string SummaryRunsValue => $"{AnalysisWindows.Max(x => x.Maximum):0.0000} V";
 
-        public string SummaryApprovedValue => $"{TestRuns.Count(x => x.Status == (IsPtBr ? "Aprovado" : "Approved")):00}";
+        public string SummaryApprovedValue => $"{AnalysisWindows.Min(x => x.Minimum):0.0000} V";
 
-        public string SummarySamplesValue => $"{TestRuns.Sum(x => x.Samples):N0}";
+        public string SummarySamplesValue => $"{AnalysisWindows.Average(x => x.Average):0.0000} V";
 
-        public string SelectedTestTitle => SelectedTest?.Code ?? "-";
+        public string SelectedWindowTitle => SelectedWindow?.Code ?? "-";
 
-        public string SelectedTestInstrument => SelectedTest?.Instrument ?? "-";
+        public string SelectedWindowCursorStart => SelectedWindow?.CursorStart ?? "-";
 
-        public string SelectedTestOperator => SelectedTest?.Operator ?? "-";
+        public string SelectedWindowCursorEnd => SelectedWindow?.CursorEnd ?? "-";
 
-        public string SelectedTestRange => SelectedTest?.Range ?? "-";
+        public string SelectedWindowSamples => SelectedWindow?.SamplesInRange ?? "-";
 
-        public string SelectedTestRate => SelectedTest?.SampleRate ?? "-";
+        public string SelectedWindowAverage => SelectedWindow?.AverageValue ?? "-";
 
-        public string SelectedTestNotes => SelectedTest?.Notes ?? "-";
+        public string SelectedWindowDelta => SelectedWindow?.DeltaValue ?? "-";
+
+        public string SelectedWindowNotes => SelectedWindow?.Notes ?? "-";
 
         private bool IsPtBr => LocalizationService.CurrentLanguage == AppLanguage.PortugueseBrazil;
 
         protected override void OnLanguageChanged()
         {
             LoadSampleData();
-            SelectedTest = TestRuns.FirstOrDefault();
+            SelectedWindow = AnalysisWindows.FirstOrDefault();
 
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(Subtitle));
@@ -163,70 +166,68 @@ namespace DMM_Line.ViewModels.Pages
 
         private void LoadSampleData()
         {
-            TestRuns.Clear();
+            AnalysisWindows.Clear();
 
             if (IsPtBr)
             {
-                TestRuns.Add(new TestRunRow("ENS-240401-001", "01/04/2026 08:30", "Hantek HDM3065", "Ciclo de descarga", "00:42:18", 3842, "Aprovado", "Carla Mendes", "10 VDC / Auto", "5 Sa/s", "Curva estável durante toda a descarga."));
-                TestRuns.Add(new TestRunRow("ENS-240401-002", "01/04/2026 10:05", "HP 3478A", "Consumo em standby", "00:17:52", 1280, "Em revisão", "Marcos Luz", "1 VDC / Manual", "2 Sa/s", "Pico curto detectado aos 06 min."));
-                TestRuns.Add(new TestRunRow("ENS-240402-003", "02/04/2026 14:22", "Hantek HDM3065", "Burn-in de sensor", "01:12:04", 6520, "Aprovado", "Carla Mendes", "100 Ohm / Auto", "10 Sa/s", "Leituras sem deriva térmica relevante."));
-                TestRuns.Add(new TestRunRow("ENS-240403-004", "03/04/2026 09:11", "HP 3478A", "Lote piloto IoT", "00:28:40", 2140, "Reprovado", "Renato Silva", "10 VDC / Manual", "1 Sa/s", "Queda abrupta de tensão em 3 amostras consecutivas."));
+                AnalysisWindows.Add(new AnalysisWindowRow("CUR-01", "00:02:10.000", "00:05:40.000", "03:30", "4,1264 V", "0,0842 V", "Estável", 4.1682, 4.0840, 4.1264, "Faixa principal da descarga com baixa dispersão."));
+                AnalysisWindows.Add(new AnalysisWindowRow("CUR-02", "00:05:40.000", "00:08:00.000", "02:20", "4,0718 V", "0,0584 V", "Estável", 4.1021, 4.0437, 4.0718, "Trecho com menor ripple e menor variação ponto a ponto."));
+                AnalysisWindows.Add(new AnalysisWindowRow("CUR-03", "00:08:00.000", "00:10:30.000", "02:30", "3,9986 V", "0,1315 V", "Atenção", 4.0544, 3.9229, 3.9986, "Intervalo contendo pulsos de transmissão do dispositivo IoT."));
                 return;
             }
 
-            TestRuns.Add(new TestRunRow("RUN-240401-001", "04/01/2026 08:30", "Hantek HDM3065", "Discharge cycle", "00:42:18", 3842, "Approved", "Carla Mendes", "10 VDC / Auto", "5 Sa/s", "Stable curve across the full discharge cycle."));
-            TestRuns.Add(new TestRunRow("RUN-240401-002", "04/01/2026 10:05", "HP 3478A", "Standby consumption", "00:17:52", 1280, "Under review", "Marcos Luz", "1 VDC / Manual", "2 Sa/s", "Short peak detected at minute 06."));
-            TestRuns.Add(new TestRunRow("RUN-240402-003", "04/02/2026 14:22", "Hantek HDM3065", "Sensor burn-in", "01:12:04", 6520, "Approved", "Carla Mendes", "100 Ohm / Auto", "10 Sa/s", "No relevant thermal drift observed."));
-            TestRuns.Add(new TestRunRow("RUN-240403-004", "04/03/2026 09:11", "HP 3478A", "IoT pilot batch", "00:28:40", 2140, "Rejected", "Renato Silva", "10 VDC / Manual", "1 Sa/s", "Abrupt voltage drop in 3 consecutive samples."));
+            AnalysisWindows.Add(new AnalysisWindowRow("CUR-01", "00:02:10.000", "00:05:40.000", "03:30", "4.1264 V", "0.0842 V", "Stable", 4.1682, 4.0840, 4.1264, "Main discharge region with low dispersion."));
+            AnalysisWindows.Add(new AnalysisWindowRow("CUR-02", "00:05:40.000", "00:08:00.000", "02:20", "4.0718 V", "0.0584 V", "Stable", 4.1021, 4.0437, 4.0718, "Region with lower ripple and smaller point-to-point variation."));
+            AnalysisWindows.Add(new AnalysisWindowRow("CUR-03", "00:08:00.000", "00:10:30.000", "02:30", "3.9986 V", "0.1315 V", "Attention", 4.0544, 3.9229, 3.9986, "Interval containing the IoT device transmission pulses."));
         }
 
-        public sealed class TestRunRow
+        public sealed class AnalysisWindowRow
         {
-            public TestRunRow(
+            public AnalysisWindowRow(
                 string code,
-                string startAt,
-                string instrument,
-                string profile,
-                string duration,
-                int samples,
+                string cursorStart,
+                string cursorEnd,
+                string samplesInRange,
+                string averageValue,
+                string deltaValue,
                 string status,
-                string @operator,
-                string range,
-                string sampleRate,
+                double maximum,
+                double minimum,
+                double average,
                 string notes)
             {
                 Code = code;
-                StartAt = startAt;
-                Instrument = instrument;
-                Profile = profile;
-                Duration = duration;
-                Samples = samples;
+                CursorStart = cursorStart;
+                CursorEnd = cursorEnd;
+                SamplesInRange = samplesInRange;
+                AverageValue = averageValue;
+                DeltaValue = deltaValue;
                 Status = status;
-                Operator = @operator;
-                Range = range;
-                SampleRate = sampleRate;
+                Maximum = maximum;
+                Minimum = minimum;
+                Average = average;
                 Notes = notes;
             }
 
             public string Code { get; }
 
-            public string StartAt { get; }
+            public string CursorStart { get; }
 
-            public string Instrument { get; }
+            public string CursorEnd { get; }
 
-            public string Profile { get; }
+            public string SamplesInRange { get; }
 
-            public string Duration { get; }
+            public string AverageValue { get; }
 
-            public int Samples { get; }
+            public string DeltaValue { get; }
 
             public string Status { get; }
 
-            public string Operator { get; }
+            public double Maximum { get; }
 
-            public string Range { get; }
+            public double Minimum { get; }
 
-            public string SampleRate { get; }
+            public double Average { get; }
 
             public string Notes { get; }
         }

@@ -22,12 +22,13 @@
         </Grid.RowDefinitions>
 
         <StackPanel x:Name="sp_ReportHeader">
-            <TextBlock x:Name="txt_ReportTitle"
-                       FontSize="30"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                       d:Text="Relatórios"
-                       Text="{Binding Title}" />
+            <Label x:Name="txt_ReportTitle"
+                   Padding="0"
+                   FontSize="30"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                   d:Content="Relatórios"
+                   Content="{Binding Title}" />
             <TextBlock x:Name="txt_ReportSubtitle"
                        Margin="0,8,0,0"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -57,13 +58,14 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <TextBlock x:Name="txt_ReportFilterCardTitle"
-                           Grid.ColumnSpan="7"
-                           FontSize="18"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                           d:Text="Filtros de emissão"
-                           Text="{Binding FilterCardTitle}" />
+                <Label x:Name="txt_ReportFilterCardTitle"
+                       Grid.ColumnSpan="7"
+                       Padding="0"
+                       FontSize="18"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                       d:Content="Filtros de emissão"
+                       Content="{Binding FilterCardTitle}" />
 
                 <StackPanel x:Name="sp_ReportPeriod"
                             Grid.Row="1"
@@ -162,10 +164,12 @@
                      d:Background="#FFFFFFFF"
                      d:BorderBrush="#FFD6E0EA">
                 <StackPanel x:Name="sp_SummaryPendingReports">
-                    <TextBlock x:Name="txt_SummaryPendingTitle"
-                               Opacity="0.72"
-                               d:Text="Pendentes de emissão"
-                               Text="{Binding SummaryPendingTitle}" />
+                    <Label x:Name="txt_SummaryPendingTitle"
+                           Padding="0"
+                           FontSize="12"
+                           Opacity="0.72"
+                           d:Content="Pendentes de emissão"
+                           Content="{Binding SummaryPendingTitle}" />
                     <TextBlock x:Name="txt_SummaryPendingValue"
                                Margin="0,8,0,0"
                                FontSize="28"
@@ -182,10 +186,12 @@
                      d:Background="#FFFFFFFF"
                      d:BorderBrush="#FFD6E0EA">
                 <StackPanel x:Name="sp_SummaryGeneratedReports">
-                    <TextBlock x:Name="txt_SummaryGeneratedTitle"
-                               Opacity="0.72"
-                               d:Text="Gerados hoje"
-                               Text="{Binding SummaryGeneratedTitle}" />
+                    <Label x:Name="txt_SummaryGeneratedTitle"
+                           Padding="0"
+                           FontSize="12"
+                           Opacity="0.72"
+                           d:Content="Gerados hoje"
+                           Content="{Binding SummaryGeneratedTitle}" />
                     <TextBlock x:Name="txt_SummaryGeneratedValue"
                                Margin="0,8,0,0"
                                FontSize="28"
@@ -201,10 +207,12 @@
                      d:Background="#FFFFFFFF"
                      d:BorderBrush="#FFD6E0EA">
                 <StackPanel x:Name="sp_SummaryExportsReports">
-                    <TextBlock x:Name="txt_SummaryExportsTitle"
-                               Opacity="0.72"
-                               d:Text="Exportações no período"
-                               Text="{Binding SummaryExportsTitle}" />
+                    <Label x:Name="txt_SummaryExportsTitle"
+                           Padding="0"
+                           FontSize="12"
+                           Opacity="0.72"
+                           d:Content="Exportações no período"
+                           Content="{Binding SummaryExportsTitle}" />
                     <TextBlock x:Name="txt_SummaryExportsValue"
                                Margin="0,8,0,0"
                                FontSize="28"
@@ -237,12 +245,13 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel x:Name="sp_ReportQueueHeader">
-                        <TextBlock x:Name="txt_ReportQueueTitle"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                   d:Text="Fila de relatórios"
-                                   Text="{Binding GridCardTitle}" />
+                        <Label x:Name="txt_ReportQueueTitle"
+                               Padding="0"
+                               FontSize="18"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               d:Content="Fila de relatórios"
+                               Content="{Binding GridCardTitle}" />
                         <TextBlock x:Name="txt_ReportQueueSubtitle"
                                    Margin="0,8,0,0"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -311,19 +320,21 @@
                         </Grid.RowDefinitions>
 
                         <StackPanel x:Name="sp_ReportDetailsHeader">
-                            <TextBlock x:Name="txt_ReportDetailsTitle"
-                                       FontSize="18"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                       d:Text="Composição do relatório"
-                                       Text="{Binding DetailCardTitle}" />
-                            <TextBlock x:Name="txt_SelectedReportTitle"
-                                       Margin="0,10,0,0"
-                                       FontSize="24"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                       d:Text="REL-240401-001"
-                                       Text="{Binding SelectedReportTitle}" />
+                            <Label x:Name="txt_ReportDetailsTitle"
+                                   Padding="0"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Content="Composição do relatório"
+                                   Content="{Binding DetailCardTitle}" />
+                            <Label x:Name="txt_SelectedReportTitle"
+                                   Margin="0,10,0,0"
+                                   Padding="0"
+                                   FontSize="24"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Content="REL-240401-001"
+                                   Content="{Binding SelectedReportTitle}" />
                         </StackPanel>
 
                         <StackPanel x:Name="sp_ReportDetailsBody"
@@ -445,12 +456,13 @@
                         </Grid.RowDefinitions>
 
                         <StackPanel x:Name="sp_ReportPreviewHeader">
-                            <TextBlock x:Name="txt_ReportPreviewTitle"
-                                       FontSize="18"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                       d:Text="Pré-visualização textual"
-                                       Text="{Binding PreviewCardTitle}" />
+                            <Label x:Name="txt_ReportPreviewTitle"
+                                   Padding="0"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   d:Content="Pré-visualização textual"
+                                   Content="{Binding PreviewCardTitle}" />
                             <TextBlock x:Name="txt_ReportPreviewSubtitle"
                                        Margin="0,8,0,0"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"

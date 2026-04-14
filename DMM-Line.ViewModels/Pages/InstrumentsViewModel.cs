@@ -22,8 +22,6 @@ namespace DMM_Line.ViewModels.Pages
 
         public string CardConnectionTitle => T("InstrumentsCardConnectionTitle");
 
-        public string CardConfigurationTitle => T("InstrumentsCardConfigurationTitle");
-
         public string ConnectButton => T("InstrumentsCardConnectButton");
 
         public string DisconnectButton => T("InstrumentsCardDisconnectButton");
@@ -38,13 +36,9 @@ namespace DMM_Line.ViewModels.Pages
 
         public string HantekAddressLabel => T("InstrumentsHantekAddressLabel");
 
-        public string HantekRateLabel => T("InstrumentsHantekRateLabel");
-
         public string HantekInterfaceValue => T("InstrumentsHantekInterfaceValue");
 
         public string HantekAddressValue => T("InstrumentsHantekAddressValue");
-
-        public string HantekRateValue => T("InstrumentsHantekRateValue");
 
         public string HantekStatus => T("InstrumentsHantekStatus");
 
@@ -58,13 +52,9 @@ namespace DMM_Line.ViewModels.Pages
 
         public string HpAddressLabel => T("InstrumentsHpAddressLabel");
 
-        public string HpRateLabel => T("InstrumentsHpRateLabel");
-
         public string HpInterfaceValue => T("InstrumentsHpInterfaceValue");
 
         public string HpAddressValue => T("InstrumentsHpAddressValue");
-
-        public string HpRateValue => T("InstrumentsHpRateValue");
 
         public string HpStatus => T("InstrumentsHpStatus");
 
@@ -72,73 +62,41 @@ namespace DMM_Line.ViewModels.Pages
 
         public string HpReadOnTrigger => T("InstrumentsHpReadOnTrigger");
 
-        public string ConnectionTab => IsPtBr ? "Conexão" : "Connection";
+        public string AcquisitionControlTitle => IsPtBr ? "Controle de aquisição" : "Acquisition control";
 
-        public string MeasurementsTab => IsPtBr ? "Medições" : "Measurements";
+        public string AcquisitionControlSubtitle => IsPtBr
+            ? "Parâmetros de leitura por multímetro para preparar a coleta antes da tela de aquisição."
+            : "Reading parameters per multimeter to prepare the capture before the acquisition screen.";
 
-        public string MeasurementProfilesTitle => IsPtBr ? "Perfis de medição" : "Measurement profiles";
+        public string HantekTabTitle => "HDM3065";
 
-        public string MeasurementProfilesSubtitle => IsPtBr
-            ? "Ajustes base por função para preparação do instrumento antes da aquisição."
-            : "Base settings by function to prepare the instrument before acquisition.";
+        public string HpTabTitle => "HP 3478A";
 
-        public string MeasurementRangeLabel => IsPtBr ? "Faixa" : "Range";
+        public string HantekNplcLabel => "NPLC";
 
-        public string MeasurementRateLabel => IsPtBr ? "Velocidade" : "Speed";
+        public string HantekSampleRateLabel => IsPtBr ? "Sample rate" : "Sample rate";
 
-        public string MeasurementFilterLabel => IsPtBr ? "Filtro" : "Filter";
+        public string HantekMeasurementTypeLabel => IsPtBr ? "Tipo de medição" : "Measurement type";
 
-        public string MeasurementThresholdLabel => IsPtBr ? "Limiar" : "Threshold";
+        public string HantekRangeLabel => IsPtBr ? "Range" : "Range";
 
-        public string MeasurementGateLabel => IsPtBr ? "Janela" : "Gate";
+        public string HpResolutionLabel => IsPtBr ? "Resolução" : "Resolution";
 
-        public string MeasurementSensorLabel => IsPtBr ? "Sensor" : "Sensor";
+        public string HpSampleRateLabel => IsPtBr ? "Sample rate" : "Sample rate";
 
-        public string MeasurementUnitLabel => IsPtBr ? "Unidade" : "Unit";
+        public string HpMeasurementTypeLabel => IsPtBr ? "Tipo de medição" : "Measurement type";
 
-        public string MeasurementTerminalLabel => IsPtBr ? "Terminal" : "Terminal";
+        public string HpRangeLabel => IsPtBr ? "Range" : "Range";
 
-        public string MeasurementVoltageDcTitle => IsPtBr ? "Tensão DC" : "DC Voltage";
+        public string AcquisitionControlNote => IsPtBr
+            ? "Ajuste a integração de leitura conforme o aperture desejado. Valor inicial sugerido: 10 PLC."
+            : "Adjust the reading integration according to the desired aperture. Suggested initial value: 10 PLC.";
 
-        public string MeasurementVoltageAcTitle => IsPtBr ? "Tensão AC" : "AC Voltage";
+        public string StartAcquisitionButton => IsPtBr ? "Start" : "Start";
 
-        public string MeasurementCurrentDcTitle => IsPtBr ? "Corrente DC" : "DC Current";
+        public string PauseAcquisitionButton => IsPtBr ? "Pause" : "Pause";
 
-        public string MeasurementCurrentAcTitle => IsPtBr ? "Corrente AC" : "AC Current";
-
-        public string MeasurementResistanceTitle => IsPtBr ? "Resistência" : "Resistance";
-
-        public string MeasurementFrequencyTitle => IsPtBr ? "Frequência" : "Frequency";
-
-        public string MeasurementContinuityTitle => IsPtBr ? "Continuidade" : "Continuity";
-
-        public string MeasurementTemperatureTitle => IsPtBr ? "Temperatura" : "Temperature";
-
-        public string OptionAuto => IsPtBr ? "Auto" : "Auto";
-
-        public string OptionFast => IsPtBr ? "Rápida" : "Fast";
-
-        public string OptionMedium => IsPtBr ? "Média" : "Medium";
-
-        public string OptionSlow => IsPtBr ? "Lenta" : "Slow";
-
-        public string OptionEnabled => IsPtBr ? "Habilitado" : "Enabled";
-
-        public string OptionDisabled => IsPtBr ? "Desabilitado" : "Disabled";
-
-        public string OptionFront => IsPtBr ? "Frontal" : "Front";
-
-        public string OptionRear => IsPtBr ? "Traseiro" : "Rear";
-
-        public string OptionTypeK => "K";
-
-        public string OptionTypeT => "T";
-
-        public string OptionCelsius => IsPtBr ? "°C" : "°C";
-
-        public string OptionFahrenheit => IsPtBr ? "°F" : "°F";
-
-        public string ApplyProfilesButton => IsPtBr ? "Aplicar perfis" : "Apply profiles";
+        public string StopAcquisitionButton => IsPtBr ? "Stop" : "Stop";
 
         private bool IsPtBr => LocalizationService.CurrentLanguage == AppLanguage.PortugueseBrazil;
 
@@ -148,7 +106,6 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(Subtitle));
             OnPropertyChanged(nameof(CardCommunicationTitle));
             OnPropertyChanged(nameof(CardConnectionTitle));
-            OnPropertyChanged(nameof(CardConfigurationTitle));
             OnPropertyChanged(nameof(ConnectButton));
             OnPropertyChanged(nameof(DisconnectButton));
             OnPropertyChanged(nameof(DetectButton));
@@ -156,56 +113,35 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(HantekSummary));
             OnPropertyChanged(nameof(HantekInterfaceLabel));
             OnPropertyChanged(nameof(HantekAddressLabel));
-            OnPropertyChanged(nameof(HantekRateLabel));
             OnPropertyChanged(nameof(HantekInterfaceValue));
             OnPropertyChanged(nameof(HantekAddressValue));
-            OnPropertyChanged(nameof(HantekRateValue));
             OnPropertyChanged(nameof(HantekStatus));
             OnPropertyChanged(nameof(HantekAutoReconnect));
             OnPropertyChanged(nameof(HantekValidateIdn));
             OnPropertyChanged(nameof(HpSummary));
             OnPropertyChanged(nameof(HpInterfaceLabel));
             OnPropertyChanged(nameof(HpAddressLabel));
-            OnPropertyChanged(nameof(HpRateLabel));
             OnPropertyChanged(nameof(HpInterfaceValue));
             OnPropertyChanged(nameof(HpAddressValue));
-            OnPropertyChanged(nameof(HpRateValue));
             OnPropertyChanged(nameof(HpStatus));
             OnPropertyChanged(nameof(HpRemoteMode));
             OnPropertyChanged(nameof(HpReadOnTrigger));
-            OnPropertyChanged(nameof(ConnectionTab));
-            OnPropertyChanged(nameof(MeasurementsTab));
-            OnPropertyChanged(nameof(MeasurementProfilesTitle));
-            OnPropertyChanged(nameof(MeasurementProfilesSubtitle));
-            OnPropertyChanged(nameof(MeasurementRangeLabel));
-            OnPropertyChanged(nameof(MeasurementRateLabel));
-            OnPropertyChanged(nameof(MeasurementFilterLabel));
-            OnPropertyChanged(nameof(MeasurementThresholdLabel));
-            OnPropertyChanged(nameof(MeasurementGateLabel));
-            OnPropertyChanged(nameof(MeasurementSensorLabel));
-            OnPropertyChanged(nameof(MeasurementUnitLabel));
-            OnPropertyChanged(nameof(MeasurementTerminalLabel));
-            OnPropertyChanged(nameof(MeasurementVoltageDcTitle));
-            OnPropertyChanged(nameof(MeasurementVoltageAcTitle));
-            OnPropertyChanged(nameof(MeasurementCurrentDcTitle));
-            OnPropertyChanged(nameof(MeasurementCurrentAcTitle));
-            OnPropertyChanged(nameof(MeasurementResistanceTitle));
-            OnPropertyChanged(nameof(MeasurementFrequencyTitle));
-            OnPropertyChanged(nameof(MeasurementContinuityTitle));
-            OnPropertyChanged(nameof(MeasurementTemperatureTitle));
-            OnPropertyChanged(nameof(OptionAuto));
-            OnPropertyChanged(nameof(OptionFast));
-            OnPropertyChanged(nameof(OptionMedium));
-            OnPropertyChanged(nameof(OptionSlow));
-            OnPropertyChanged(nameof(OptionEnabled));
-            OnPropertyChanged(nameof(OptionDisabled));
-            OnPropertyChanged(nameof(OptionFront));
-            OnPropertyChanged(nameof(OptionRear));
-            OnPropertyChanged(nameof(OptionTypeK));
-            OnPropertyChanged(nameof(OptionTypeT));
-            OnPropertyChanged(nameof(OptionCelsius));
-            OnPropertyChanged(nameof(OptionFahrenheit));
-            OnPropertyChanged(nameof(ApplyProfilesButton));
+            OnPropertyChanged(nameof(AcquisitionControlTitle));
+            OnPropertyChanged(nameof(AcquisitionControlSubtitle));
+            OnPropertyChanged(nameof(HantekTabTitle));
+            OnPropertyChanged(nameof(HpTabTitle));
+            OnPropertyChanged(nameof(HantekNplcLabel));
+            OnPropertyChanged(nameof(HantekSampleRateLabel));
+            OnPropertyChanged(nameof(HantekMeasurementTypeLabel));
+            OnPropertyChanged(nameof(HantekRangeLabel));
+            OnPropertyChanged(nameof(HpResolutionLabel));
+            OnPropertyChanged(nameof(HpSampleRateLabel));
+            OnPropertyChanged(nameof(HpMeasurementTypeLabel));
+            OnPropertyChanged(nameof(HpRangeLabel));
+            OnPropertyChanged(nameof(AcquisitionControlNote));
+            OnPropertyChanged(nameof(StartAcquisitionButton));
+            OnPropertyChanged(nameof(PauseAcquisitionButton));
+            OnPropertyChanged(nameof(StopAcquisitionButton));
         }
     }
 }
