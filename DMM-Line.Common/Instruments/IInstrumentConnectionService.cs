@@ -12,7 +12,13 @@ namespace DMM_Line.Common.Instruments
 
         Task<string> QueryAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default);
 
+        Task<string> QueryWithTimeoutAsync(InstrumentKind kind, string command, int timeoutMilliseconds, CancellationToken cancellationToken = default);
+
+        Task<string> QueryBinaryBlockAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default);
+
         Task<string> ReadAsync(InstrumentKind kind, CancellationToken cancellationToken = default);
+
+        Task TriggerAsync(InstrumentKind kind, CancellationToken cancellationToken = default);
 
         Task WriteAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default);
 

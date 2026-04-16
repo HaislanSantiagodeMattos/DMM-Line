@@ -41,6 +41,7 @@ namespace DMM_Line.Infrastructure.Instruments
                     InstrumentConnectionContext newContext = settings.Kind switch
                     {
                         InstrumentKind.HantekHdm3065 => CreateHantekContext(settings),
+                        InstrumentKind.Hp3478A => CreateHpContext(settings),
                         _ => CreateContext(settings)
                     };
 
@@ -124,9 +125,42 @@ namespace DMM_Line.Infrastructure.Instruments
 
             try
             {
-                return await ExecuteWithReconnectAsync(
-                    context,
-                    session => session.Query(command),
+                return await Task.Run(
+                    () => ExecuteWithReconnect(context, session => session.Query(command), cancellationToken),
+                    cancellationToken);
+            }
+            finally
+            {
+                context.SyncRoot.Release();
+            }
+        }
+
+        public async Task<string> QueryWithTimeoutAsync(InstrumentKind kind, string command, int timeoutMilliseconds, CancellationToken cancellationToken = default)
+        {
+            InstrumentConnectionContext context = GetRequiredContext(kind);
+            await context.SyncRoot.WaitAsync(cancellationToken);
+
+            try
+            {
+                return await Task.Run(
+                    () => ExecuteWithReconnect(context, session => session.Query(command, timeoutMilliseconds), cancellationToken),
+                    cancellationToken);
+            }
+            finally
+            {
+                context.SyncRoot.Release();
+            }
+        }
+
+        public async Task<string> QueryBinaryBlockAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)
+        {
+            InstrumentConnectionContext context = GetRequiredContext(kind);
+            await context.SyncRoot.WaitAsync(cancellationToken);
+
+            try
+            {
+                return await Task.Run(
+                    () => ExecuteWithReconnect(context, session => session.QueryBinaryBlock(command), cancellationToken),
                     cancellationToken);
             }
             finally
@@ -142,9 +176,35 @@ namespace DMM_Line.Infrastructure.Instruments
 
             try
             {
-                return await ExecuteWithReconnectAsync(
-                    context,
-                    session => session.Read(),
+                return await Task.Run(
+                    () => ExecuteWithReconnect(context, session => session.Read(), cancellationToken),
+                    cancellationToken);
+            }
+            finally
+            {
+                context.SyncRoot.Release();
+            }
+        }
+
+        public async Task TriggerAsync(InstrumentKind kind, CancellationToken cancellationToken = default)
+        {
+            InstrumentConnectionContext context = GetRequiredContext(kind);
+            await context.SyncRoot.WaitAsync(cancellationToken);
+
+            try
+            {
+                await Task.Run(
+                    () =>
+                    {
+                        ExecuteWithReconnect(
+                            context,
+                            session =>
+                            {
+                                session.AssertTrigger();
+                                return string.Empty;
+                            },
+                            cancellationToken);
+                    },
                     cancellationToken);
             }
             finally
@@ -160,12 +220,17 @@ namespace DMM_Line.Infrastructure.Instruments
 
             try
             {
-                await ExecuteWithReconnectAsync(
-                    context,
-                    session =>
+                await Task.Run(
+                    () =>
                     {
-                        session.Write(command);
-                        return string.Empty;
+                        ExecuteWithReconnect(
+                            context,
+                            session =>
+                            {
+                                session.Write(command);
+                                return string.Empty;
+                            },
+                            cancellationToken);
                     },
                     cancellationToken);
             }
@@ -182,11 +247,39 @@ namespace DMM_Line.Infrastructure.Instruments
 
         private static InstrumentConnectionResult DetectHp(InstrumentConnectionSettings settings)
         {
-            using VisaSession _ = VisaSession.Open(settings.ResourceName, settings.TimeoutMilliseconds);
+            List<string> candidates = BuildHpCandidates(settings).ToList();
+            List<string> failures = new();
+
+            foreach (string candidate in candidates)
+            {
+                try
+                {
+                    using VisaSession _ = VisaSession.Open(candidate, settings.TimeoutMilliseconds);
+                    return new InstrumentConnectionResult(
+                        true,
+                        $"Sessao GPIB VISA aberta com sucesso em {candidate}.",
+                        ResolvedResourceName: candidate);
+                }
+                catch (Exception ex)
+                {
+                    failures.Add($"{candidate}: {ex.Message}");
+                }
+            }
+
+            if (candidates.Count == 0)
+            {
+                return new InstrumentConnectionResult(
+                    false,
+                    "Nenhum recurso GPIB VISA foi encontrado para procurar o HP 3478A.");
+            }
+
+            string details = failures.Count > 0
+                ? $" Tentativas: {string.Join(" | ", failures.Take(3))}"
+                : string.Empty;
+
             return new InstrumentConnectionResult(
-                true,
-                $"Sessao GPIB VISA aberta com sucesso em {settings.ResourceName}.",
-                ResolvedResourceName: settings.ResourceName);
+                false,
+                $"Nenhum recurso GPIB VISA compativel foi encontrado para o HP 3478A.{details}");
         }
 
         private static InstrumentConnectionResult DetectHantek(InstrumentConnectionSettings settings)
@@ -268,6 +361,21 @@ namespace DMM_Line.Infrastructure.Instruments
             return new InstrumentConnectionContext(settings, session, identity: null, autoReconnect: false);
         }
 
+        private static InstrumentConnectionContext CreateHpContext(InstrumentConnectionSettings settings)
+        {
+            InstrumentConnectionResult detection = DetectHp(settings);
+            if (!detection.Success)
+            {
+                throw new InvalidOperationException(detection.Message);
+            }
+
+            string resolvedResource = detection.ResolvedResourceName ?? settings.ResourceName;
+            InstrumentConnectionSettings normalizedSettings = settings with { ResourceName = resolvedResource };
+            VisaSession session = VisaSession.Open(resolvedResource, settings.TimeoutMilliseconds);
+            InitializeHpSession(session);
+            return new InstrumentConnectionContext(normalizedSettings, session, identity: null, autoReconnect: false);
+        }
+
         private static IEnumerable<string> BuildHantekCandidates(InstrumentConnectionSettings settings)
         {
             string trimmed = settings.ResourceName.Trim();
@@ -286,6 +394,52 @@ namespace DMM_Line.Infrastructure.Instruments
                     yield return resource;
                 }
             }
+        }
+
+        private static IEnumerable<string> BuildHpCandidates(InstrumentConnectionSettings settings)
+        {
+            string trimmed = settings.ResourceName.Trim();
+            string? requestedPrimaryAddress = TryExtractGpibPrimaryAddress(trimmed);
+            HashSet<string> yielded = new(StringComparer.OrdinalIgnoreCase);
+
+            if (!string.IsNullOrWhiteSpace(trimmed))
+            {
+                yielded.Add(trimmed);
+                yield return trimmed;
+            }
+
+            IReadOnlyList<string> resources = VisaSession.FindResources("GPIB?*INSTR");
+
+            foreach (string resource in resources)
+            {
+                if (requestedPrimaryAddress is not null &&
+                    resource.EndsWith($"::{requestedPrimaryAddress}::INSTR", StringComparison.OrdinalIgnoreCase) &&
+                    yielded.Add(resource))
+                {
+                    yield return resource;
+                }
+            }
+
+            foreach (string resource in resources)
+            {
+                if (yielded.Add(resource))
+                {
+                    yield return resource;
+                }
+            }
+        }
+
+        private static string? TryExtractGpibPrimaryAddress(string resourceName)
+        {
+            if (string.IsNullOrWhiteSpace(resourceName))
+            {
+                return null;
+            }
+
+            string[] parts = resourceName.Split("::", StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length >= 2 && int.TryParse(parts[1], out _)
+                ? parts[1]
+                : null;
         }
 
         private static string? TryQueryIdentity(InstrumentKind kind, VisaSession session)
@@ -312,7 +466,7 @@ namespace DMM_Line.Infrastructure.Instruments
             session.AssertRemote();
         }
 
-        private static async Task<string> ExecuteWithReconnectAsync(
+        private static string ExecuteWithReconnect(
             InstrumentConnectionContext context,
             Func<VisaSession, string> operation,
             CancellationToken cancellationToken)

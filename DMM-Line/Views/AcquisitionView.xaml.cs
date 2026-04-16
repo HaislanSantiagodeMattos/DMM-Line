@@ -1,9 +1,13 @@
 using System.Diagnostics;
+using System.ComponentModel;
+using System.IO;
+using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using DMM_Line.Common.Instruments;
 using DMM_Line.Common.Theming;
+using DMM_Line.Common.Tests;
 using DMM_Line.ViewModels.Pages;
 using ScottPlot;
 using Wpf.Ui.Appearance;
@@ -16,11 +20,19 @@ namespace DMM_Line.Views
         private readonly List<double> _hantekYs = [];
         private readonly List<double> _hpXs = [];
         private readonly List<double> _hpYs = [];
+        private readonly List<PendingSample> _pendingSamples = [];
+        private readonly object _plotLock = new();
+        private readonly object _pendingSamplesLock = new();
+        private ScottPlot.Plottables.Scatter? _hantekScatter;
+        private ScottPlot.Plottables.Scatter? _hpScatter;
         private bool _plotsInitialized;
         private CancellationTokenSource? _acquisitionCts;
         private Task? _acquisitionTask;
         private Stopwatch? _acquisitionStopwatch;
         private bool _isPaused;
+        private bool _plotDirty;
+        private bool _hasRenderedSamples;
+        private IAcquisitionTestSession? _testSession;
 
         public AcquisitionView()
         {
@@ -37,11 +49,17 @@ namespace DMM_Line.Views
             if (_plotsInitialized)
             {
                 ApplySampleColumnHeaders();
-                ConfigureSignalPlot();
+                ConfigureSignalPlot(DataContext as AcquisitionViewModel);
                 return;
             }
 
             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+
+            if (DataContext is AcquisitionViewModel vm)
+            {
+                vm.PropertyChanged -= AcquisitionViewModel_PropertyChanged;
+                vm.PropertyChanged += AcquisitionViewModel_PropertyChanged;
+            }
 
             cb_HantekNplc.SelectionChanged += AcquisitionConfiguration_SelectionChanged;
             cb_HantekSampleRate.SelectionChanged += AcquisitionConfiguration_SelectionChanged;
@@ -53,7 +71,8 @@ namespace DMM_Line.Views
             cb_HpRange.SelectionChanged += AcquisitionConfiguration_SelectionChanged;
 
             ApplySampleColumnHeaders();
-            ConfigureSignalPlot();
+            ConfigureSignalPlot(DataContext as AcquisitionViewModel);
+            SyncConnectedTabs();
             SubscribeThemeService();
             _plotsInitialized = true;
         }
@@ -80,12 +99,12 @@ namespace DMM_Line.Views
 
             if (!TryCreateChannels(vm, out List<AcquisitionChannel> channels, out string validationMessage))
             {
-                if (vm.IsHantekConnected)
+                if (vm.IsHantekConnected && string.IsNullOrWhiteSpace(vm.HantekDisplayStatus))
                 {
                     vm.SetInstrumentConfigurationError(InstrumentKind.HantekHdm3065, validationMessage);
                 }
 
-                if (vm.IsHpConnected)
+                if (vm.IsHpConnected && string.IsNullOrWhiteSpace(vm.HpDisplayStatus))
                 {
                     vm.SetInstrumentConfigurationError(InstrumentKind.Hp3478A, validationMessage);
                 }
@@ -110,6 +129,20 @@ namespace DMM_Line.Views
                 return;
             }
 
+            (bool shouldStart, IAcquisitionTestSession? testSession) = await PromptForTestSessionAsync(vm);
+            if (!shouldStart)
+            {
+                return;
+            }
+
+            if (_testSession is not null)
+            {
+                await _testSession.DisposeAsync();
+                _testSession = null;
+            }
+
+            _testSession = testSession;
+
             _acquisitionCts?.Cancel();
             _acquisitionCts = new CancellationTokenSource();
             _acquisitionStopwatch = Stopwatch.StartNew();
@@ -119,27 +152,19 @@ namespace DMM_Line.Views
             _hantekYs.Clear();
             _hpXs.Clear();
             _hpYs.Clear();
+            _hasRenderedSamples = false;
 
             vm.ResetAcquisitionData();
             vm.BeginAcquisition();
-            ConfigureSignalPlot();
+            ConfigureSignalPlot(vm);
 
-            _acquisitionTask = RunAcquisitionLoopAsync(vm, channels, configuredDuration, _acquisitionCts.Token);
-
-            try
-            {
-                await _acquisitionTask;
-            }
-            catch (OperationCanceledException)
-            {
-            }
-            finally
-            {
-                _acquisitionStopwatch?.Stop();
-                _acquisitionCts?.Dispose();
-                _acquisitionCts = null;
-                _acquisitionTask = null;
-            }
+            CancellationTokenSource currentCts = _acquisitionCts;
+            Task[] channelTasks = channels
+                .Select(channel => Task.Run(() => RunChannelLoopAsync(vm, channel, configuredDuration, currentCts.Token), currentCts.Token))
+                .ToArray();
+            Task supervisorTask = Task.Run(() => RunAcquisitionSupervisorAsync(vm, configuredDuration, currentCts.Token), currentCts.Token);
+            _acquisitionTask = Task.WhenAll(channelTasks.Append(supervisorTask));
+            _ = MonitorAcquisitionCompletionAsync(vm, currentCts, _acquisitionTask);
         }
 
         private void Btn_PauseAcquisition_Click(object sender, RoutedEventArgs e)
@@ -154,7 +179,7 @@ namespace DMM_Line.Views
             vm.PauseAcquisition();
         }
 
-        private async void Btn_StopAcquisition_Click(object sender, RoutedEventArgs e)
+        private void Btn_StopAcquisition_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is not AcquisitionViewModel vm)
             {
@@ -163,24 +188,12 @@ namespace DMM_Line.Views
 
             _isPaused = false;
             _acquisitionCts?.Cancel();
-
-            if (_acquisitionTask is not null)
-            {
-                try
-                {
-                    await _acquisitionTask;
-                }
-                catch (OperationCanceledException)
-                {
-                }
-            }
-
             vm.StopAcquisition();
         }
 
-        private async Task RunAcquisitionLoopAsync(
+        private async Task RunChannelLoopAsync(
             AcquisitionViewModel vm,
-            List<AcquisitionChannel> channels,
+            AcquisitionChannel channel,
             TimeSpan configuredDuration,
             CancellationToken cancellationToken)
         {
@@ -195,60 +208,77 @@ namespace DMM_Line.Views
                     }
 
                     TimeSpan elapsed = _acquisitionStopwatch?.Elapsed ?? TimeSpan.Zero;
-                    vm.UpdateElapsed(elapsed);
-
                     if (elapsed >= configuredDuration)
                     {
-                        vm.CompleteAcquisition();
                         break;
                     }
 
-                    bool hasRenderedSample = false;
-
-                    foreach (AcquisitionChannel channel in channels)
+                    if (elapsed < channel.NextSampleAt)
                     {
-                        while (elapsed >= channel.NextSampleAt)
+                        TimeSpan waitTime = channel.NextSampleAt - elapsed;
+                        int delayMilliseconds = (int)Math.Clamp(waitTime.TotalMilliseconds, 10, 250);
+                        await Task.Delay(delayMilliseconds, cancellationToken);
+                        continue;
+                    }
+
+                    while (elapsed >= channel.NextSampleAt && !cancellationToken.IsCancellationRequested)
+                    {
+                        TimeSpan sampleStart = _acquisitionStopwatch?.Elapsed ?? elapsed;
+
+                        if (await CaptureSampleAsync(vm, channel, sampleStart, cancellationToken))
                         {
-                            if (await CaptureSampleAsync(vm, channel, elapsed, cancellationToken))
-                            {
-                                hasRenderedSample = true;
-                            }
-
-                            channel.NextSampleAt += channel.Interval;
-                            elapsed = _acquisitionStopwatch?.Elapsed ?? elapsed;
+                            _plotDirty = true;
                         }
+
+                        TimeSpan sampleEnd = _acquisitionStopwatch?.Elapsed ?? sampleStart;
+                        channel.NextSampleAt = sampleEnd + channel.Interval;
+                        elapsed = sampleEnd;
                     }
-
-                    if (hasRenderedSample)
-                    {
-                        RenderSignalPlot(vm);
-                    }
-
-                    TimeSpan remaining = configuredDuration - (_acquisitionStopwatch?.Elapsed ?? TimeSpan.Zero);
-                    if (remaining <= TimeSpan.Zero)
-                    {
-                        vm.CompleteAcquisition();
-                        break;
-                    }
-
-                    TimeSpan nextDue = channels
-                        .Select(channel => channel.NextSampleAt - (_acquisitionStopwatch?.Elapsed ?? TimeSpan.Zero))
-                        .Where(delay => delay > TimeSpan.Zero)
-                        .DefaultIfEmpty(TimeSpan.FromMilliseconds(50))
-                        .Min();
-
-                    int delayMilliseconds = (int)Math.Clamp(nextDue.TotalMilliseconds, 10, 250);
-                    await Task.Delay(delayMilliseconds, cancellationToken);
                 }
             }
             catch (OperationCanceledException)
             {
-                if (vm.IsAcquisitionRunning || vm.IsAcquisitionPaused)
-                {
-                    vm.StopAcquisition();
-                }
-
                 throw;
+            }
+        }
+
+        private async Task RunAcquisitionSupervisorAsync(
+            AcquisitionViewModel vm,
+            TimeSpan configuredDuration,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                while (!cancellationToken.IsCancellationRequested)
+                {
+                    TimeSpan elapsed = _acquisitionStopwatch?.Elapsed ?? TimeSpan.Zero;
+                    await Dispatcher.InvokeAsync(() => vm.UpdateElapsed(elapsed), DispatcherPriority.Background);
+
+                    if (elapsed >= configuredDuration)
+                    {
+                        await Dispatcher.InvokeAsync(vm.CompleteAcquisition, DispatcherPriority.Background);
+                        _acquisitionCts?.Cancel();
+                        break;
+                    }
+
+                    if (_plotDirty)
+                    {
+                        await Dispatcher.InvokeAsync(() =>
+                        {
+                            FlushPendingSamples(vm);
+                            RefreshSignalPlot(vm);
+                        }, DispatcherPriority.Background);
+                    }
+                    else if (HasPendingSamples())
+                    {
+                        await Dispatcher.InvokeAsync(() => FlushPendingSamples(vm), DispatcherPriority.Background);
+                    }
+
+                    await Task.Delay(100, cancellationToken);
+                }
+            }
+            catch (OperationCanceledException)
+            {
             }
         }
 
@@ -280,21 +310,54 @@ namespace DMM_Line.Views
                 return false;
             }
 
-            double? numericValue = vm.RegisterMeasurement(channel.Kind, rawMeasurement, DateTime.Now);
-            if (!numericValue.HasValue)
+            if (!TryParseMeasurement(rawMeasurement, out double numericValue))
             {
+                vm.SetInstrumentConfigurationError(channel.Kind, $"Leitura inválida: {rawMeasurement}");
                 return false;
             }
 
-            if (channel.Kind == InstrumentKind.HantekHdm3065)
+            DateTime sampleTime = DateTime.Now;
+            double sampleSeconds = (_acquisitionStopwatch?.Elapsed ?? elapsed).TotalSeconds;
+
+            lock (_plotLock)
             {
-                _hantekXs.Add(elapsed.TotalSeconds);
-                _hantekYs.Add(numericValue.Value);
+                if (channel.Kind == InstrumentKind.HantekHdm3065)
+                {
+                    _hantekXs.Add(sampleSeconds);
+                    _hantekYs.Add(numericValue);
+                }
+                else
+                {
+                    _hpXs.Add(sampleSeconds);
+                    _hpYs.Add(numericValue);
+                }
             }
-            else
+
+            lock (_pendingSamplesLock)
             {
-                _hpXs.Add(elapsed.TotalSeconds);
-                _hpYs.Add(numericValue.Value);
+                _pendingSamples.Add(new PendingSample(channel.Kind, rawMeasurement, sampleTime));
+            }
+
+            if (_testSession is not null)
+            {
+                try
+                {
+                    await _testSession.AppendMeasurementAsync(
+                        channel.Kind,
+                        new AcquisitionTestMeasurement(
+                            sampleTime,
+                            sampleSeconds,
+                            rawMeasurement,
+                            numericValue,
+                            vm.GetMeasurementUnit(channel.Kind)),
+                        cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    vm.SetInstrumentConfigurationError(channel.Kind, $"Falha ao salvar o ensaio: {ex.Message}");
+                    _acquisitionCts?.Cancel();
+                    return false;
+                }
             }
 
             return true;
@@ -340,7 +403,8 @@ namespace DMM_Line.Views
 
             if (_plotsInitialized)
             {
-                ConfigureSignalPlot();
+                UpdateSignalPlotLabels(vm);
+                plot_Signal.Refresh();
             }
         }
 
@@ -358,6 +422,11 @@ namespace DMM_Line.Views
             cb_HpMeasurementType.SelectionChanged -= AcquisitionConfiguration_SelectionChanged;
             cb_HpRange.SelectionChanged -= AcquisitionConfiguration_SelectionChanged;
 
+            if (DataContext is AcquisitionViewModel vm)
+            {
+                vm.PropertyChanged -= AcquisitionViewModel_PropertyChanged;
+            }
+
             if (TryGetThemeService(out IAppThemeService? themeService) && themeService is not null)
             {
                 themeService.ThemeChanged -= ThemeService_ThemeChanged;
@@ -368,10 +437,10 @@ namespace DMM_Line.Views
         {
             Dispatcher.Invoke(() =>
             {
-                ConfigureSignalPlot();
+                ConfigureSignalPlot(DataContext as AcquisitionViewModel);
                 if (_hantekYs.Count > 0 || _hpYs.Count > 0)
                 {
-                    RenderSignalPlot(DataContext as AcquisitionViewModel);
+                    RefreshSignalPlot(DataContext as AcquisitionViewModel);
                 }
             });
         }
@@ -397,52 +466,146 @@ namespace DMM_Line.Views
             return false;
         }
 
-        private void ConfigureSignalPlot()
+        private void ConfigureSignalPlot(AcquisitionViewModel? vm)
         {
             bool isDark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
             var figureColor = isDark ? Color.FromHex("#1B2230") : Colors.White;
             var dataColor = isDark ? Color.FromHex("#151B26") : Color.FromHex("#F8FAFD");
             var gridColor = isDark ? Color.FromHex("#344051") : Color.FromHex("#D6E0EA");
             var textColor = isDark ? Color.FromHex("#E8ECF4") : Color.FromHex("#1A237E");
-
-            plot_Signal.Plot.Clear();
-            plot_Signal.Plot.FigureBackground.Color = figureColor;
-            plot_Signal.Plot.DataBackground.Color = dataColor;
-            plot_Signal.Plot.Title(DataContext is AcquisitionViewModel vm ? vm.ChartTitle : "Acquisition chart");
-            plot_Signal.Plot.XLabel("Tempo (s)");
-            plot_Signal.Plot.YLabel(GetYAxisLabel());
-            plot_Signal.Plot.Axes.Color(textColor);
-            plot_Signal.Plot.Axes.Margins(left: 0.08, right: 0.02, bottom: 0.12, top: 0.08);
-            plot_Signal.Plot.Grid.MajorLineColor = gridColor;
-            plot_Signal.Refresh();
-        }
-
-        private void RenderSignalPlot(AcquisitionViewModel? vm)
-        {
-            bool isDark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
             var hantekColor = isDark ? Color.FromHex("#61B2FF") : Color.FromHex("#1D4ED8");
             var hpColor = isDark ? Color.FromHex("#F59E0B") : Color.FromHex("#C2410C");
 
-            ConfigureSignalPlot();
-
-            if (_hantekYs.Count > 0)
+            lock (_plotLock)
             {
-                var hantekSeries = plot_Signal.Plot.Add.Scatter(_hantekXs.ToArray(), _hantekYs.ToArray(), color: hantekColor);
-                hantekSeries.LegendText = vm?.HantekTabTitle ?? "HDM3065";
+                plot_Signal.Plot.Clear();
+                plot_Signal.Plot.FigureBackground.Color = figureColor;
+                plot_Signal.Plot.DataBackground.Color = dataColor;
+                UpdateSignalPlotLabels(vm);
+                plot_Signal.Plot.Axes.Color(textColor);
+                plot_Signal.Plot.Axes.Margins(left: 0.08, right: 0.02, bottom: 0.12, top: 0.08);
+                plot_Signal.Plot.Grid.MajorLineColor = gridColor;
+                plot_Signal.Plot.Axes.ContinuouslyAutoscale = true;
+
+                _hantekScatter = plot_Signal.Plot.Add.Scatter(_hantekXs, _hantekYs, color: hantekColor);
+                _hantekScatter.LegendText = vm?.HantekTabTitle ?? "HDM3065";
+                _hantekScatter.LineWidth = 2.2f;
+                _hantekScatter.MarkerSize = 0;
+
+                _hpScatter = plot_Signal.Plot.Add.Scatter(_hpXs, _hpYs, color: hpColor);
+                _hpScatter.LegendText = vm?.HpTabTitle ?? "HP 3478A";
+                _hpScatter.LineWidth = 2.2f;
+                _hpScatter.MarkerSize = 0;
+
+                if (_hantekYs.Count > 0 || _hpYs.Count > 0)
+                {
+                    plot_Signal.Plot.ShowLegend();
+                    plot_Signal.Plot.Axes.AutoScale();
+                    _hasRenderedSamples = true;
+                }
+
+                plot_Signal.Refresh();
+            }
+        }
+
+        private void RefreshSignalPlot(AcquisitionViewModel? vm)
+        {
+            lock (_plotLock)
+            {
+                UpdateSignalPlotLabels(vm);
+
+                bool hasData = _hantekYs.Count > 0 || _hpYs.Count > 0;
+                if (hasData)
+                {
+                    if (!_hasRenderedSamples)
+                    {
+                        plot_Signal.Plot.Axes.AutoScale();
+                        _hasRenderedSamples = true;
+                    }
+
+                    plot_Signal.Plot.ShowLegend();
+                }
+
+                plot_Signal.Refresh();
+            }
+            _plotDirty = false;
+        }
+
+        private void UpdateSignalPlotLabels(AcquisitionViewModel? vm)
+        {
+            plot_Signal.Plot.Title(vm?.ChartTitle ?? "Acquisition chart");
+            plot_Signal.Plot.XLabel("Tempo (s)");
+            plot_Signal.Plot.YLabel(GetYAxisLabel());
+        }
+
+        private async Task MonitorAcquisitionCompletionAsync(
+            AcquisitionViewModel vm,
+            CancellationTokenSource currentCts,
+            Task acquisitionTask)
+        {
+            try
+            {
+                await acquisitionTask;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                IAcquisitionTestSession? currentTestSession = _testSession;
+                _testSession = null;
+
+                if (currentTestSession is not null)
+                {
+                    try
+                    {
+                        await currentTestSession.CompleteAsync();
+                    }
+                    finally
+                    {
+                        await currentTestSession.DisposeAsync();
+                    }
+                }
+
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    _acquisitionStopwatch?.Stop();
+
+                    if (ReferenceEquals(_acquisitionCts, currentCts))
+                    {
+                        _acquisitionCts?.Dispose();
+                        _acquisitionCts = null;
+                        _acquisitionTask = null;
+                    }
+
+                    if (!vm.IsAcquisitionRunning && !vm.IsAcquisitionPaused)
+                    {
+                        FlushPendingSamples(vm);
+                        RefreshSignalPlot(vm);
+                    }
+                });
+            }
+        }
+
+        private void AcquisitionViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(AcquisitionViewModel.IsHantekConnected) or nameof(AcquisitionViewModel.IsHpConnected))
+            {
+                Dispatcher.Invoke(SyncConnectedTabs);
+            }
+        }
+
+        private void SyncConnectedTabs()
+        {
+            if (DataContext is not AcquisitionViewModel vm)
+            {
+                return;
             }
 
-            if (_hpYs.Count > 0)
-            {
-                var hpSeries = plot_Signal.Plot.Add.Scatter(_hpXs.ToArray(), _hpYs.ToArray(), color: hpColor);
-                hpSeries.LegendText = vm?.HpTabTitle ?? "HP 3478A";
-            }
-
-            if (_hantekYs.Count > 0 || _hpYs.Count > 0)
-            {
-                plot_Signal.Plot.ShowLegend();
-            }
-
-            plot_Signal.Refresh();
+            int selectedIndex = vm.IsHantekConnected ? 0 : vm.IsHpConnected ? 1 : 0;
+            tab_AcquisitionMeterConfiguration.SelectedIndex = selectedIndex;
+            tab_MeterDisplays.SelectedIndex = selectedIndex;
+            tab_SamplesGrids.SelectedIndex = selectedIndex;
         }
 
         private void ApplySampleColumnHeaders()
@@ -474,6 +637,34 @@ namespace DMM_Line.Views
             return hpType ?? hantekType ?? "Measured value";
         }
 
+        private bool HasPendingSamples()
+        {
+            lock (_pendingSamplesLock)
+            {
+                return _pendingSamples.Count > 0;
+            }
+        }
+
+        private void FlushPendingSamples(AcquisitionViewModel vm)
+        {
+            List<PendingSample> samplesToFlush;
+            lock (_pendingSamplesLock)
+            {
+                if (_pendingSamples.Count == 0)
+                {
+                    return;
+                }
+
+                samplesToFlush = [.. _pendingSamples];
+                _pendingSamples.Clear();
+            }
+
+            foreach (PendingSample sample in samplesToFlush)
+            {
+                vm.RegisterMeasurement(sample.Kind, sample.RawMeasurement, sample.SampleTime);
+            }
+        }
+
         private TimeSpan GetSelectedPeriod()
         {
             int hours = ParseComboValue(cb_PeriodHours);
@@ -485,28 +676,37 @@ namespace DMM_Line.Views
         private bool TryCreateChannels(AcquisitionViewModel vm, out List<AcquisitionChannel> channels, out string validationMessage)
         {
             channels = [];
+            List<string> validationMessages = [];
 
             if (vm.IsHantekConnected)
             {
                 if (!TryBuildChannel(InstrumentKind.HantekHdm3065, vm.SelectedHantekMeasurementType, vm.SelectedHantekSampleRate, out AcquisitionChannel? hantekChannel, out validationMessage))
                 {
-                    return false;
+                    vm.SetInstrumentConfigurationError(InstrumentKind.HantekHdm3065, validationMessage);
+                    validationMessages.Add(validationMessage);
                 }
-
-                channels.Add(hantekChannel!);
+                else
+                {
+                    channels.Add(hantekChannel!);
+                }
             }
 
             if (vm.IsHpConnected)
             {
                 if (!TryBuildChannel(InstrumentKind.Hp3478A, vm.SelectedHpMeasurementType, vm.SelectedHpSampleRate, out AcquisitionChannel? hpChannel, out validationMessage))
                 {
-                    return false;
+                    vm.SetInstrumentConfigurationError(InstrumentKind.Hp3478A, validationMessage);
+                    validationMessages.Add(validationMessage);
                 }
-
-                channels.Add(hpChannel!);
+                else
+                {
+                    channels.Add(hpChannel!);
+                }
             }
 
-            validationMessage = string.Empty;
+            validationMessage = validationMessages.Count > 0
+                ? validationMessages[0]
+                : string.Empty;
             return channels.Count > 0;
         }
 
@@ -549,6 +749,20 @@ namespace DMM_Line.Views
             return double.TryParse(token.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out samplesPerSecond);
         }
 
+        private static bool TryParseMeasurement(string rawMeasurement, out double numericValue)
+        {
+            string normalized = rawMeasurement
+                .Trim()
+                .Replace(",", ".", StringComparison.Ordinal)
+                .Replace(" ", string.Empty, StringComparison.Ordinal);
+
+            return double.TryParse(
+                normalized,
+                System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowLeadingSign,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out numericValue);
+        }
+
         private static int ParseComboValue(ComboBox comboBox)
         {
             string? value = GetSelectedContent(comboBox);
@@ -563,6 +777,75 @@ namespace DMM_Line.Views
                 string text => text,
                 _ => null
             };
+        }
+
+        private async Task<(bool ShouldStart, IAcquisitionTestSession? Session)> PromptForTestSessionAsync(AcquisitionViewModel vm)
+        {
+            MessageBoxResult result = MessageBox.Show(
+                "Deseja salvar o ensaio?",
+                "Salvar ensaio",
+                MessageBoxButton.YesNoCancel,
+                MessageBoxImage.Question);
+
+            if (result == MessageBoxResult.Cancel)
+            {
+                return (false, null);
+            }
+
+            if (result == MessageBoxResult.No)
+            {
+                return (true, null);
+            }
+
+            if (vm.AcquisitionTestFileService is null)
+            {
+                MessageBox.Show(
+                    "O serviço de salvamento do ensaio não está disponível.",
+                    "Salvar ensaio",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                return (false, null);
+            }
+
+            string initialDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                "DMM-Line",
+                "Test");
+            Directory.CreateDirectory(initialDirectory);
+
+            SaveFileDialog saveFileDialog = new()
+            {
+                Title = "Salvar ensaio",
+                Filter = "DMM-Line Test (*.dmm)|*.dmm",
+                DefaultExt = ".dmm",
+                AddExtension = true,
+                InitialDirectory = initialDirectory,
+                FileName = $"Ensaio_{DateTime.Now:yyyyMMdd_HHmmss}.dmm",
+                OverwritePrompt = true
+            };
+
+            if (saveFileDialog.ShowDialog() != true)
+            {
+                return (false, null);
+            }
+
+            try
+            {
+                IAcquisitionTestSession session = await vm.AcquisitionTestFileService.CreateSessionAsync(
+                    saveFileDialog.FileName,
+                    vm.CreateHantekTestConfiguration(),
+                    vm.CreateHpTestConfiguration());
+                return (true, session);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Falha ao criar o arquivo do ensaio: {ex.Message}",
+                    "Salvar ensaio",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                return (false, null);
+            }
         }
 
         private sealed class AcquisitionChannel
@@ -580,5 +863,7 @@ namespace DMM_Line.Views
 
             public TimeSpan NextSampleAt { get; set; }
         }
+
+        private sealed record PendingSample(InstrumentKind Kind, string RawMeasurement, DateTime SampleTime);
     }
 }

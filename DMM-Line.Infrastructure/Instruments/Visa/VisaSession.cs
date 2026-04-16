@@ -6,12 +6,15 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
     {
         private readonly int _resourceManagerSession;
         private readonly int _instrumentSession;
+        private readonly bool _usesSocketTransport;
+        private int _timeoutMilliseconds;
         private bool _disposed;
 
-        private VisaSession(int resourceManagerSession, int instrumentSession)
+        private VisaSession(int resourceManagerSession, int instrumentSession, bool usesSocketTransport)
         {
             _resourceManagerSession = resourceManagerSession;
             _instrumentSession = instrumentSession;
+            _usesSocketTransport = usesSocketTransport;
         }
 
         public static VisaSession Open(string resourceName, int timeoutMilliseconds)
@@ -30,7 +33,8 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
 
                 ThrowIfError(status, $"Falha ao abrir a sessão VISA '{resourceName}'.");
 
-                VisaSession session = new(resourceManagerSession, instrumentSession);
+                bool usesSocketTransport = resourceName.Contains("SOCKET", StringComparison.OrdinalIgnoreCase);
+                VisaSession session = new(resourceManagerSession, instrumentSession, usesSocketTransport);
                 session.Configure(timeoutMilliseconds);
                 return session;
             }
@@ -55,16 +59,47 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
         {
             EnsureNotDisposed();
 
-            byte[] buffer = new byte[bufferLength];
-            int status = VisaNative.ViRead(_instrumentSession, buffer, (uint)buffer.Length, out uint readCount);
-            if (status != VisaNative.ViNull &&
-                status != VisaNative.ViSuccessTermChar &&
-                status != VisaNative.ViSuccessMaxCount)
+            List<byte[]> chunks = [];
+
+            while (true)
             {
-                ThrowIfError(status, "Falha ao ler a resposta do instrumento.");
+                byte[] buffer = new byte[bufferLength];
+                int status = VisaNative.ViRead(_instrumentSession, buffer, (uint)buffer.Length, out uint readCount);
+                if (status != VisaNative.ViNull &&
+                    status != VisaNative.ViSuccessTermChar &&
+                    status != VisaNative.ViSuccessMaxCount)
+                {
+                    ThrowIfError(status, "Falha ao ler a resposta do instrumento.");
+                }
+
+                if (readCount > 0)
+                {
+                    byte[] chunk = new byte[readCount];
+                    Array.Copy(buffer, chunk, (int)readCount);
+                    chunks.Add(chunk);
+                }
+
+                if (status == VisaNative.ViNull || status == VisaNative.ViSuccessTermChar)
+                {
+                    break;
+                }
             }
 
-            return VisaNative.DecodeAscii(buffer, readCount).Trim();
+            if (chunks.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            int totalLength = chunks.Sum(chunk => chunk.Length);
+            byte[] allBytes = new byte[totalLength];
+            int offset = 0;
+            foreach (byte[] chunk in chunks)
+            {
+                Array.Copy(chunk, 0, allBytes, offset, chunk.Length);
+                offset += chunk.Length;
+            }
+
+            return VisaNative.DecodeAscii(allBytes, (uint)allBytes.Length).Trim();
         }
 
         public string Query(string command)
@@ -73,9 +108,63 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
             return ReadLine();
         }
 
+        public string Query(string command, int timeoutMilliseconds)
+        {
+            return ExecuteWithTemporaryTimeout(
+                timeoutMilliseconds,
+                () =>
+                {
+                    Write(command);
+                    return ReadLine();
+                });
+        }
+
+        public string QueryBinaryBlock(string command)
+        {
+            Write(command);
+            return ReadBinaryBlock();
+        }
+
         public string Read()
         {
             return ReadLine();
+        }
+
+        public string ReadBinaryBlock()
+        {
+            EnsureNotDisposed();
+
+            string prefix = ReadExactAscii(2);
+            if (prefix.Length < 2 || prefix[0] != '#' || !char.IsDigit(prefix[1]))
+            {
+                return prefix + ReadLine();
+            }
+
+            int digitCount = prefix[1] - '0';
+            string lengthText = ReadExactAscii(digitCount);
+            if (!int.TryParse(lengthText, out int payloadLength) || payloadLength < 0)
+            {
+                throw new VisaException("Cabeçalho de bloco inválido retornado pelo instrumento.", VisaNative.ViNull);
+            }
+
+            string payload = ReadExactAscii(payloadLength);
+
+            try
+            {
+                _ = ReadLine(4);
+            }
+            catch
+            {
+            }
+
+            return payload.Trim();
+        }
+
+        public void AssertTrigger()
+        {
+            EnsureNotDisposed();
+            int status = VisaNative.ViAssertTrigger(_instrumentSession, VisaNative.ViTrigProtDefault);
+            ThrowIfError(status, "Falha ao disparar o trigger VISA do instrumento.");
         }
 
         public void AssertRemote()
@@ -195,16 +284,78 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
 
         private void Configure(int timeoutMilliseconds)
         {
-            SetAttribute(VisaNative.ViAttrTmoValue, (uint)Math.Max(timeoutMilliseconds, 0));
+            SetTimeout(timeoutMilliseconds);
             SetAttribute(VisaNative.ViAttrTermChar, '\n');
-            SetAttribute(VisaNative.ViAttrTermCharEnable, 1);
+            SetAttribute(VisaNative.ViAttrTermCharEnable, _usesSocketTransport ? 1u : 0u);
             SetAttribute(VisaNative.ViAttrSendEndEnable, 1);
+        }
+
+        private T ExecuteWithTemporaryTimeout<T>(int timeoutMilliseconds, Func<T> action)
+        {
+            EnsureNotDisposed();
+
+            int previousTimeout = _timeoutMilliseconds;
+            if (timeoutMilliseconds == previousTimeout)
+            {
+                return action();
+            }
+
+            SetTimeout(timeoutMilliseconds);
+
+            try
+            {
+                return action();
+            }
+            finally
+            {
+                SetTimeout(previousTimeout);
+            }
+        }
+
+        private string ReadExactAscii(int count)
+        {
+            if (count <= 0)
+            {
+                return string.Empty;
+            }
+
+            byte[] buffer = new byte[count];
+            int offset = 0;
+
+            while (offset < count)
+            {
+                byte[] chunk = new byte[count - offset];
+                int status = VisaNative.ViRead(_instrumentSession, chunk, (uint)chunk.Length, out uint readCount);
+                if (status != VisaNative.ViNull &&
+                    status != VisaNative.ViSuccessTermChar &&
+                    status != VisaNative.ViSuccessMaxCount)
+                {
+                    ThrowIfError(status, "Falha ao ler o bloco de dados do instrumento.");
+                }
+
+                if (readCount == 0)
+                {
+                    throw new VisaException("O instrumento retornou um bloco de dados incompleto.", VisaNative.ViNull);
+                }
+
+                Array.Copy(chunk, 0, buffer, offset, (int)readCount);
+                offset += (int)readCount;
+            }
+
+            return VisaNative.DecodeAscii(buffer, (uint)buffer.Length);
         }
 
         private void SetAttribute(uint attribute, uint value)
         {
             int status = VisaNative.ViSetAttribute(_instrumentSession, attribute, value);
             ThrowIfError(status, $"Falha ao configurar o atributo VISA 0x{attribute:X8}.");
+        }
+
+        private void SetTimeout(int timeoutMilliseconds)
+        {
+            int normalizedTimeout = Math.Max(timeoutMilliseconds, 0);
+            SetAttribute(VisaNative.ViAttrTmoValue, (uint)normalizedTimeout);
+            _timeoutMilliseconds = normalizedTimeout;
         }
 
         private void EnsureNotDisposed()

@@ -9,8 +9,8 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:SettingsViewModel, IsDesignTimeCreatable=True}"
              d:Background="#FFF8FAFD"
-             d:DesignHeight="450"
-             d:DesignWidth="800">
+             d:DesignHeight="520"
+             d:DesignWidth="960">
     <Grid x:Name="grid_SettingsLayout"
           Background="{DynamicResource ShellContentBackgroundBrush}"
           d:Background="#FFF8FAFD">
@@ -25,70 +25,151 @@
                    FontSize="30"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                   d:Content="Configuração"
-                   Content="{Binding Title}" />
+                   Content="{Binding Title}"
+                   d:Content="Configurações" />
             <TextBlock x:Name="txt_SettingsSubtitle"
                        Margin="0,8,0,0"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                        Opacity="0.72"
-                       d:Text="Preferências gerais da aplicação, incluindo idioma e comportamento visual."
-                       Text="{Binding Subtitle}" />
+                       Text="{Binding Subtitle}"
+                       d:Text="Preferências gerais da aplicação, incluindo idioma, comportamento visual e parâmetros do HP 3478A." />
         </StackPanel>
 
-        <ui:Card x:Name="card_SettingsPreferences"
-                 Grid.Row="1"
-                 Margin="0,24,0,0"
-                 Padding="24"
-                 d:Background="#FFFFFFFF"
-                 d:BorderBrush="#FFD6E0EA">
-            <StackPanel x:Name="sp_SettingsPreferences">
-                <Label x:Name="txt_LanguageTitle"
-                       Padding="0"
-                       FontSize="18"
-                       FontWeight="SemiBold"
-                       d:Content="Idioma da aplicação"
-                       Content="{Binding LanguageTitle}" />
-                <TextBlock x:Name="txt_LanguageDescription"
-                           Margin="0,10,0,0"
-                           Opacity="0.72"
-                           d:Text="Selecione o idioma que será usado na interface."
-                           Text="{Binding LanguageDescription}" />
-                <ComboBox x:Name="cb_Language"
-                          Margin="0,20,0,0"
-                          HorizontalAlignment="Left"
-                          d:Background="#FFFFFFFF"
-                          d:BorderBrush="#FFB9C6D3"
-                          d:Foreground="#FF1F2937"
-                          DisplayMemberPath="DisplayName"
-                          ItemsSource="{Binding AvailableLanguages}"
-                          MinWidth="280"
-                          SelectedValue="{Binding SelectedLanguage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                          SelectedValuePath="Language" />
+        <Grid Grid.Row="1"
+              Margin="0,24,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="24" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-                <Label x:Name="txt_ThemeTitle"
-                       Margin="0,28,0,0"
-                       Padding="0"
-                       FontSize="18"
-                       FontWeight="SemiBold"
-                       d:Content="Tema da aplicação"
-                       Content="{Binding ThemeTitle}" />
-                <TextBlock x:Name="txt_ThemeDescription"
-                           Margin="0,10,0,0"
-                           Opacity="0.72"
-                           d:Text="Selecione entre tema claro e tema escuro."
-                           Text="{Binding ThemeDescription}" />
-                <ComboBox x:Name="cb_Theme"
-                          Margin="0,20,0,0"
-                          HorizontalAlignment="Left"
-                          d:Background="#FFFFFFFF"
-                          d:BorderBrush="#FFB9C6D3"
-                          d:Foreground="#FF1F2937"
-                          DisplayMemberPath="DisplayName"
-                          ItemsSource="{Binding AvailableThemes}"
-                          MinWidth="280"
-                          SelectedValue="{Binding SelectedTheme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                          SelectedValuePath="Theme" />
-            </StackPanel>
-        </ui:Card>
+            <ui:Card x:Name="card_SettingsPreferences"
+                     Grid.Column="0"
+                     Padding="24"
+                     d:Background="#FFFFFFFF"
+                     d:BorderBrush="#FFD6E0EA">
+                <StackPanel x:Name="sp_SettingsPreferences">
+                    <Label x:Name="txt_LanguageTitle"
+                           Padding="0"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Content="{Binding LanguageTitle}"
+                           d:Content="Idioma da aplicação" />
+                    <TextBlock x:Name="txt_LanguageDescription"
+                               Margin="0,10,0,0"
+                               Opacity="0.72"
+                               Text="{Binding LanguageDescription}"
+                               d:Text="Selecione o idioma que será usado na interface." />
+                    <ComboBox x:Name="cb_Language"
+                              Margin="0,20,0,0"
+                              HorizontalAlignment="Left"
+                              DisplayMemberPath="DisplayName"
+                              ItemsSource="{Binding AvailableLanguages}"
+                              MinWidth="280"
+                              SelectedValue="{Binding SelectedLanguage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                              SelectedValuePath="Language" />
+
+                    <Label x:Name="txt_ThemeTitle"
+                           Margin="0,28,0,0"
+                           Padding="0"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Content="{Binding ThemeTitle}"
+                           d:Content="Tema da aplicação" />
+                    <TextBlock x:Name="txt_ThemeDescription"
+                               Margin="0,10,0,0"
+                               Opacity="0.72"
+                               Text="{Binding ThemeDescription}"
+                               d:Text="Selecione entre tema claro e tema escuro." />
+                    <ComboBox x:Name="cb_Theme"
+                              Margin="0,20,0,0"
+                              HorizontalAlignment="Left"
+                              DisplayMemberPath="DisplayName"
+                              ItemsSource="{Binding AvailableThemes}"
+                              MinWidth="280"
+                              SelectedValue="{Binding SelectedTheme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                              SelectedValuePath="Theme" />
+
+                    <Label x:Name="txt_SimulationModeTitle"
+                           Margin="0,28,0,0"
+                           Padding="0"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Content="{Binding SimulationModeTitle}"
+                           d:Content="Modo de simulação" />
+                    <TextBlock x:Name="txt_SimulationModeDescription"
+                               Margin="0,10,0,0"
+                               Opacity="0.72"
+                               Text="{Binding SimulationModeDescription}"
+                               d:Text="Ative para operar a aplicação sem instrumentos físicos, usando leituras simuladas." />
+                    <CheckBox x:Name="chk_SimulationMode"
+                              Margin="0,20,0,0"
+                              Content="{Binding SimulationModeTitle}"
+                              IsChecked="{Binding IsSimulationModeEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock x:Name="txt_SimulationModeStatus"
+                               Margin="0,10,0,0"
+                               Opacity="0.72"
+                               Text="{Binding SimulationModeStatus}"
+                               d:Text="Simulação desativada." />
+                </StackPanel>
+            </ui:Card>
+
+            <ui:Card x:Name="card_Hp3478ASettings"
+                     Grid.Column="2"
+                     Padding="24"
+                     d:Background="#FFFFFFFF"
+                     d:BorderBrush="#FFD6E0EA">
+                <StackPanel x:Name="sp_Hp3478ASettings">
+                    <Label x:Name="lbl_Hp3478ASettingsTitle"
+                           Padding="0"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Content="{Binding Hp3478ASettingsTitle}"
+                           d:Content="HP 3478A" />
+                    <TextBlock x:Name="txt_Hp3478ASettingsDescription"
+                               Margin="0,10,0,0"
+                               Opacity="0.72"
+                               Text="{Binding Hp3478ASettingsDescription}"
+                               d:Text="Defina a frequência da rede elétrica usada pelo instrumento e execute a calibração remota quando o procedimento de bancada estiver preparado." />
+
+                    <Label x:Name="lbl_HpPowerLineFrequencyTitle"
+                           Margin="0,24,0,0"
+                           Padding="0"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Content="{Binding HpPowerLineFrequencyTitle}"
+                           d:Content="Frequência da rede elétrica" />
+                    <TextBlock x:Name="txt_HpPowerLineFrequencyDescription"
+                               Margin="0,10,0,0"
+                               Opacity="0.72"
+                               Text="{Binding HpPowerLineFrequencyDescription}"
+                               d:Text="Esse valor deve corresponder à seleção física de 50/60 Hz do HP 3478A." />
+                    <ComboBox x:Name="cb_HpPowerLineFrequency"
+                              Margin="0,20,0,0"
+                              HorizontalAlignment="Left"
+                              DisplayMemberPath="DisplayName"
+                              ItemsSource="{Binding AvailableHpPowerLineFrequencies}"
+                              MinWidth="280"
+                              SelectedValue="{Binding SelectedHpPowerLineFrequency, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                              SelectedValuePath="Value" />
+
+                    <Button x:Name="btn_HpCalibration"
+                            Margin="0,28,0,0"
+                            HorizontalAlignment="Left"
+                            Command="{Binding ExecuteHpCalibrationCommand}"
+                            Content="{Binding HpCalibrationButtonText}"
+                            IsEnabled="{Binding IsHpConnected}"
+                            MinWidth="220"
+                            Padding="14,8" />
+
+                    <TextBlock x:Name="txt_HpCalibrationStatus"
+                               Margin="0,14,0,0"
+                               Opacity="0.72"
+                               TextWrapping="Wrap"
+                               Text="{Binding HpCalibrationStatus}"
+                               d:Text="A frequência configurada deve corresponder à chave interna de 50/60 Hz do instrumento." />
+                </StackPanel>
+            </ui:Card>
+        </Grid>
     </Grid>
 </UserControl>

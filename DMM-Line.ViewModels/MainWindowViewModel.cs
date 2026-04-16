@@ -1,8 +1,11 @@
 using CommunityToolkit.Mvvm.Input;
 using DMM_Line.Common.Instruments;
 using DMM_Line.Common.Theming;
+using DMM_Line.Common.Configuration;
+using DMM_Line.Common.Tests;
 using DMM_Line.ViewModels.Localization;
 using DMM_Line.ViewModels.Pages;
+using DMM_Line.ViewModels.Services;
 
 namespace DMM_Line.ViewModels
 {
@@ -19,24 +22,35 @@ namespace DMM_Line.ViewModels
         private ViewModelBase _currentPage;
 
         public MainWindowViewModel()
-            : this(new LocalizationService(), new FallbackThemeService(), instrumentConnectionService: null)
+            : this(
+                new LocalizationService(),
+                new FallbackThemeService(),
+                instrumentConnectionService: null,
+                new Hp3478ASettingsService(),
+                new AppSettingsService(),
+                new SimulationModeService(),
+                acquisitionTestFileService: null)
         {
         }
 
         public MainWindowViewModel(
             LocalizationService localizationService,
             IAppThemeService appThemeService,
-            IInstrumentConnectionService? instrumentConnectionService)
+            IInstrumentConnectionService? instrumentConnectionService,
+            IHp3478ASettingsService hp3478ASettingsService,
+            IAppSettingsService appSettingsService,
+            ISimulationModeService simulationModeService,
+            IAcquisitionTestFileService? acquisitionTestFileService)
             : base(localizationService)
         {
             _appThemeService = appThemeService;
             _instrumentConnectionService = instrumentConnectionService;
             _homeViewModel = new HomeViewModel(localizationService);
             _instrumentsViewModel = new InstrumentsViewModel(localizationService, instrumentConnectionService);
-            _acquisitionViewModel = new AcquisitionViewModel(localizationService, instrumentConnectionService);
+            _acquisitionViewModel = new AcquisitionViewModel(localizationService, instrumentConnectionService, hp3478ASettingsService, acquisitionTestFileService);
             _testsViewModel = new TestsViewModel(localizationService);
             _reportViewModel = new ReportViewModel(localizationService);
-            _settingsViewModel = new SettingsViewModel(localizationService, appThemeService);
+            _settingsViewModel = new SettingsViewModel(localizationService, appThemeService, instrumentConnectionService, hp3478ASettingsService, appSettingsService, simulationModeService);
             _currentPage = _homeViewModel;
 
             ShowHomeCommand = new RelayCommand(() => CurrentPage = _homeViewModel);

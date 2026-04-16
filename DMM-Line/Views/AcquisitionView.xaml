@@ -27,7 +27,7 @@
                    FontSize="30"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                   d:Content="AquisiÃ§Ã£o"
+                   d:Content="Aquisição"
                    Content="{Binding Title}" />
         </StackPanel>
 
@@ -59,7 +59,7 @@
                            FontSize="16"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                           d:Content="Controle da aquisiÃ§Ã£o"
+                           d:Content="Controle da aquisição"
                            Content="{Binding ControlTitle}" />
 
                     <Grid x:Name="grid_AcquisitionScope"
@@ -117,7 +117,7 @@
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Opacity="0.72"
                                                Text="{Binding HantekMeasurementTypeLabel}"
-                                               d:Text="Tipo de mediÃ§Ã£o" />
+                                               d:Text="Tipo de medição" />
                                     <ComboBox x:Name="cb_HantekMeasurementType"
                                               Margin="0,6,0,0"
                                               ItemsSource="{Binding HantekMeasurementTypeOptions}"
@@ -159,7 +159,7 @@
                                 <StackPanel>
                                     <TextBlock Opacity="0.72"
                                                Text="{Binding HpResolutionLabel}"
-                                               d:Text="ResoluÃ§Ã£o" />
+                                               d:Text="Resolução" />
                                     <ComboBox x:Name="cb_HpResolution"
                                               Margin="0,6,0,0"
                                               ItemsSource="{Binding HpResolutionOptions}"
@@ -175,12 +175,18 @@
                                               IsEnabled="{Binding IsHpSampleRateEnabled}"
                                               ItemsSource="{Binding HpSampleRateOptions}"
                                               SelectedItem="{Binding SelectedHpSampleRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               Opacity="0.72"
+                                               TextWrapping="Wrap"
+                                               FontSize="11"
+                                               Text="{Binding HpSampleRateInfo}"
+                                               d:Text="Taxa máxima teórica: 48 rdg/s com Fast Trigger (T5)." />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Opacity="0.72"
                                                Text="{Binding HpMeasurementTypeLabel}"
-                                               d:Text="Tipo de mediÃ§Ã£o" />
+                                               d:Text="Tipo de medição" />
                                     <ComboBox x:Name="cb_HpMeasurementType"
                                               Margin="0,6,0,0"
                                               ItemsSource="{Binding HpMeasurementTypeOptions}"
@@ -218,7 +224,7 @@
                                         VerticalAlignment="Bottom">
                             <TextBlock x:Name="txt_PeriodInlineLabel"
                                        Opacity="0.72"
-                                       d:Text="PerÃ­odo da coleta"
+                                       d:Text="Período da coleta"
                                        Text="{Binding PeriodLabel}" />
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                 <ComboBox x:Name="cb_PeriodHours" Width="80">
@@ -600,7 +606,7 @@
                             <TextBlock x:Name="txt_AcquisitionElapsedLabel"
                                        HorizontalAlignment="Right"
                                        Opacity="0.72"
-                                       d:Text="CronÃ´metro"
+                                       d:Text="Cronômetro"
                                        Text="{Binding ElapsedLabel}" />
                             <Border x:Name="border_AcquisitionElapsedTimer"
                                     Margin="0,6,0,0"
@@ -639,7 +645,7 @@
                            FontSize="18"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                           d:Content="Leitura instantÃ¢nea"
+                           d:Content="Leitura instantânea"
                            Content="{Binding DisplayTitle}" />
 
                     <TabControl x:Name="tab_MeterDisplays"
@@ -728,7 +734,7 @@
                                            VerticalAlignment="Center"
                                            Foreground="#FF78B8EA"
                                            Opacity="0.82"
-                                           d:Text="CronÃƒÂ´metro"
+                                           d:Text="Cronômetro"
                                            Text="{Binding ElapsedLabel}" />
                                 <Border x:Name="border_ElapsedTimer"
                                         Padding="12,8"
@@ -829,7 +835,7 @@
                                            VerticalAlignment="Center"
                                            Foreground="#FF78B8EA"
                                            Opacity="0.82"
-                                           d:Text="CronÃƒÂ´metro"
+                                           d:Text="Cronômetro"
                                            Text="{Binding ElapsedLabel}" />
                                 <Border x:Name="border_ElapsedTimerHp"
                                         Padding="12,8"
@@ -875,7 +881,7 @@
                            FontSize="18"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                           d:Content="AnÃ¡lise grÃ¡fica"
+                           d:Content="Análise gráfica"
                            Content="{Binding ChartTitle}" />
 
                     <StackPanel x:Name="sp_ChartElapsedLegacy"
@@ -885,7 +891,7 @@
                         <TextBlock x:Name="txt_ElapsedLabelChart"
                                    HorizontalAlignment="Right"
                                    Opacity="0.72"
-                                   d:Text="CronÃ´metro"
+                                   d:Text="Cronômetro"
                                    Text="{Binding ElapsedLabel}" />
                         <Border x:Name="border_ElapsedTimerChart"
                                 Margin="0,6,0,0"
@@ -934,7 +940,7 @@
                                    FontSize="16"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                   d:Content="GrÃ¡fico cartesiano"
+                                   d:Content="Gráfico cartesiano"
                                    Content="{Binding SignalTab}" />
 
                             <scottplot:WpfPlot x:Name="plot_Signal"
@@ -964,7 +970,7 @@
                                    FontSize="16"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                   d:Content="MediÃƒÂ§ÃƒÂµes coletadas"
+                                   d:Content="Medições coletadas"
                                    Content="{Binding SamplesGridTitle}" />
                             <TabControl x:Name="tab_SamplesGrids"
                                         Grid.Row="1"

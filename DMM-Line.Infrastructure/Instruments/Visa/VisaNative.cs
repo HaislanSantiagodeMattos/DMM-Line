@@ -40,6 +40,9 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
         [DllImport(LibraryName, EntryPoint = "viRead", CallingConvention = CallingConvention.StdCall)]
         internal static extern int ViRead(int session, byte[] buffer, uint count, out uint returnCount);
 
+        [DllImport(LibraryName, EntryPoint = "viAssertTrigger", CallingConvention = CallingConvention.StdCall)]
+        internal static extern int ViAssertTrigger(int session, short protocol);
+
         [DllImport(LibraryName, EntryPoint = "viFindRsrc", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
         internal static extern int ViFindResource(
             int session,
@@ -57,6 +60,7 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
         internal const short ViGpibRenDeassert = 0;
         internal const short ViGpibRenAssert = 1;
         internal const short ViGpibRenDeassertGtl = 2;
+        internal const short ViTrigProtDefault = 0;
 
         internal static string DecodeAscii(byte[] buffer, uint count)
         {

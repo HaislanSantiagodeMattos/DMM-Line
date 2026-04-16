@@ -39,45 +39,26 @@ namespace DMM_Line.ViewModels.Pages
         }
 
         public string Title => T("InstrumentsTitle");
-
         public string Subtitle => T("InstrumentsSubtitle");
-
         public string CardCommunicationTitle => T("InstrumentsCardCommunicationTitle");
-
         public string CardConnectionTitle => T("InstrumentsCardConnectionTitle");
-
         public string ConnectButton => T("InstrumentsCardConnectButton");
-
         public string DisconnectButton => T("InstrumentsCardDisconnectButton");
-
         public string DetectButton => T("InstrumentsCardDetectButton");
-
         public string HantekSummary => T("InstrumentsHantekSummary");
-
         public string HantekInterfaceLabel => T("InstrumentsHantekInterfaceLabel");
-
         public string HantekAddressLabel => T("InstrumentsHantekAddressLabel");
-
         public string HantekInterfaceValue => T("InstrumentsHantekInterfaceValue");
-
         public string HpSummary => T("InstrumentsHpSummary");
-
         public string HpInterfaceLabel => T("InstrumentsHpInterfaceLabel");
-
         public string HpAddressLabel => T("InstrumentsHpAddressLabel");
-
         public string HpInterfaceValue => T("InstrumentsHpInterfaceValue");
 
         public IAsyncRelayCommand DetectHantekCommand { get; }
-
         public IAsyncRelayCommand ConnectHantekCommand { get; }
-
         public IAsyncRelayCommand DisconnectHantekCommand { get; }
-
         public IAsyncRelayCommand DetectHpCommand { get; }
-
         public IAsyncRelayCommand ConnectHpCommand { get; }
-
         public IAsyncRelayCommand DisconnectHpCommand { get; }
 
         public string HantekAddressValue
@@ -107,19 +88,13 @@ namespace DMM_Line.ViewModels.Pages
         private async Task DetectHantekAsync()
         {
             HantekStatus = IsPtBr ? "Detectando o HDM3065..." : "Detecting the HDM3065...";
-            HantekStatus = await ExecuteAsync(
-                InstrumentKind.HantekHdm3065,
-                HantekAddressValue,
-                detectOnly: true);
+            HantekStatus = await ExecuteAsync(InstrumentKind.HantekHdm3065, HantekAddressValue, detectOnly: true);
         }
 
         private async Task ConnectHantekAsync()
         {
             HantekStatus = IsPtBr ? "Conectando ao HDM3065..." : "Connecting to the HDM3065...";
-            HantekStatus = await ExecuteAsync(
-                InstrumentKind.HantekHdm3065,
-                HantekAddressValue,
-                detectOnly: false);
+            HantekStatus = await ExecuteAsync(InstrumentKind.HantekHdm3065, HantekAddressValue, detectOnly: false);
         }
 
         private async Task DisconnectHantekAsync()
@@ -132,19 +107,13 @@ namespace DMM_Line.ViewModels.Pages
         private async Task DetectHpAsync()
         {
             HpStatus = IsPtBr ? "Detectando o HP 3478A..." : "Detecting the HP 3478A...";
-            HpStatus = await ExecuteAsync(
-                InstrumentKind.Hp3478A,
-                HpAddressValue,
-                detectOnly: true);
+            HpStatus = await ExecuteAsync(InstrumentKind.Hp3478A, HpAddressValue, detectOnly: true);
         }
 
         private async Task ConnectHpAsync()
         {
             HpStatus = IsPtBr ? "Conectando ao HP 3478A..." : "Connecting to the HP 3478A...";
-            HpStatus = await ExecuteAsync(
-                InstrumentKind.Hp3478A,
-                HpAddressValue,
-                detectOnly: false);
+            HpStatus = await ExecuteAsync(InstrumentKind.Hp3478A, HpAddressValue, detectOnly: false);
         }
 
         private async Task DisconnectHpAsync()
@@ -220,7 +189,7 @@ namespace DMM_Line.ViewModels.Pages
             catch (BadImageFormatException)
             {
                 return IsPtBr
-                    ? "A biblioteca VISA instalada não é compatível com a arquitetura do aplicativo."
+                    ? "A biblioteca VISA instalada não é compatível com a arquitetura da aplicação."
                     : "The installed VISA library is not compatible with the application architecture.";
             }
             catch (Exception ex)
@@ -268,28 +237,6 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(HpInterfaceLabel));
             OnPropertyChanged(nameof(HpAddressLabel));
             OnPropertyChanged(nameof(HpInterfaceValue));
-
-            if (string.IsNullOrWhiteSpace(HantekAddressValue))
-            {
-                HantekAddressValue = _detectedHantekResourceName ?? T("InstrumentsHantekAddressValue");
-            }
-
-            if (string.IsNullOrWhiteSpace(HpAddressValue))
-            {
-                HpAddressValue = _detectedHpResourceName ?? T("InstrumentsHpAddressValue");
-            }
-
-            if (_instrumentConnectionService is null ||
-                !_instrumentConnectionService.IsConnected(InstrumentKind.HantekHdm3065))
-            {
-                HantekStatus = T("InstrumentsHantekStatus");
-            }
-
-            if (_instrumentConnectionService is null ||
-                !_instrumentConnectionService.IsConnected(InstrumentKind.Hp3478A))
-            {
-                HpStatus = T("InstrumentsHpStatus");
-            }
         }
     }
 }

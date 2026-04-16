@@ -1,0 +1,298 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using DMM_Line.Common.Instruments;
+
+namespace DMM_Line.Infrastructure.Instruments
+{
+    public sealed class SimulatedInstrumentConnectionService : IInstrumentConnectionService
+    {
+        private readonly ConcurrentDictionary<InstrumentKind, SimulatedInstrumentState> _states = new();
+
+        public event EventHandler<InstrumentConnectionStateChangedEventArgs>? ConnectionStateChanged;
+
+        public Task<InstrumentConnectionResult> DetectAsync(InstrumentConnectionSettings settings, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            InstrumentConnectionResult result = settings.Kind switch
+            {
+                InstrumentKind.HantekHdm3065 => new(
+                    true,
+                    "HDM3065 simulado detectado.",
+                    "Hantek,HDM3065,SIM,1.0",
+                    "SIM::HDM3065"),
+                InstrumentKind.Hp3478A => new(
+                    true,
+                    "HP 3478A simulado detectado.",
+                    "HP3478A,SIM,1.0",
+                    "SIM::HP3478A"),
+                _ => new(false, "Instrumento não suportado.")
+            };
+
+            return Task.FromResult(result);
+        }
+
+        public Task<InstrumentConnectionResult> ConnectAsync(InstrumentConnectionSettings settings, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            SimulatedInstrumentState state = _states.AddOrUpdate(
+                settings.Kind,
+                kind => new SimulatedInstrumentState(kind),
+                (_, existing) =>
+                {
+                    existing.Reset();
+                    return existing;
+                });
+
+            state.ResourceName = settings.Kind == InstrumentKind.HantekHdm3065 ? "SIM::HDM3065" : "SIM::HP3478A";
+            state.IsConnected = true;
+
+            string identity = settings.Kind == InstrumentKind.HantekHdm3065
+                ? "Hantek,HDM3065,SIM,1.0"
+                : "HP3478A,SIM,1.0";
+
+            ConnectionStateChanged?.Invoke(
+                this,
+                new InstrumentConnectionStateChangedEventArgs(settings.Kind, true, state.ResourceName, identity));
+
+            return Task.FromResult(
+                new InstrumentConnectionResult(
+                    true,
+                    settings.Kind == InstrumentKind.HantekHdm3065 ? "HDM3065 simulado conectado." : "HP 3478A simulado conectado.",
+                    identity,
+                    state.ResourceName));
+        }
+
+        public Task DisconnectAsync(InstrumentKind kind, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (_states.TryGetValue(kind, out SimulatedInstrumentState? state) && state.IsConnected)
+            {
+                state.IsConnected = false;
+                ConnectionStateChanged?.Invoke(this, new InstrumentConnectionStateChangedEventArgs(kind, false));
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task<string> QueryAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(ExecuteQuery(GetState(kind), command));
+        }
+
+        public Task<string> QueryWithTimeoutAsync(InstrumentKind kind, string command, int timeoutMilliseconds, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(ExecuteQuery(GetState(kind), command));
+        }
+
+        public Task<string> QueryBinaryBlockAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(ExecuteQuery(GetState(kind), command));
+        }
+
+        public Task<string> ReadAsync(InstrumentKind kind, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(GenerateReading(GetState(kind)));
+        }
+
+        public Task TriggerAsync(InstrumentKind kind, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.CompletedTask;
+        }
+
+        public Task WriteAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ExecuteWrite(GetState(kind), command);
+            return Task.CompletedTask;
+        }
+
+        public bool IsConnected(InstrumentKind kind)
+        {
+            return _states.TryGetValue(kind, out SimulatedInstrumentState? state) && state.IsConnected;
+        }
+
+        public void DisconnectAll()
+        {
+            foreach ((InstrumentKind kind, SimulatedInstrumentState state) in _states)
+            {
+                if (!state.IsConnected)
+                {
+                    continue;
+                }
+
+                state.IsConnected = false;
+                ConnectionStateChanged?.Invoke(this, new InstrumentConnectionStateChangedEventArgs(kind, false));
+            }
+        }
+
+        private static string ExecuteQuery(SimulatedInstrumentState state, string command)
+        {
+            string normalized = command.Trim().ToUpperInvariant();
+
+            if (normalized == "*IDN?")
+            {
+                return state.Kind == InstrumentKind.HantekHdm3065
+                    ? "Hantek,HDM3065,SIM,1.0"
+                    : "HP3478A,SIM,1.0";
+            }
+
+            if (normalized.EndsWith(":NPLC?"))
+            {
+                return state.HantekNplc.ToString("0.##", CultureInfo.InvariantCulture);
+            }
+
+            if (normalized == "READ?")
+            {
+                return GenerateReading(state);
+            }
+
+            return string.Empty;
+        }
+
+        private static void ExecuteWrite(SimulatedInstrumentState state, string command)
+        {
+            string trimmed = command.Trim();
+            string upper = trimmed.ToUpperInvariant();
+
+            if (state.Kind == InstrumentKind.HantekHdm3065)
+            {
+                if (upper.StartsWith("SENS:FUNC"))
+                {
+                    int firstQuote = trimmed.IndexOf('"');
+                    int lastQuote = trimmed.LastIndexOf('"');
+                    if (firstQuote >= 0 && lastQuote > firstQuote)
+                    {
+                        state.MeasurementFunction = trimmed.Substring(firstQuote + 1, lastQuote - firstQuote - 1);
+                    }
+                }
+                else if (upper.Contains(":NPLC "))
+                {
+                    string token = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "1";
+                    if (double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+                    {
+                        state.HantekNplc = value;
+                    }
+                }
+                else if (upper.Contains(":RANG "))
+                {
+                    state.Range = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? state.Range;
+                }
+
+                return;
+            }
+
+            if (state.Kind == InstrumentKind.Hp3478A)
+            {
+                state.LastHpCommand = upper;
+
+                if (upper.Contains("F1")) state.MeasurementFunction = "VDC";
+                else if (upper.Contains("F2")) state.MeasurementFunction = "VAC";
+                else if (upper.Contains("F3")) state.MeasurementFunction = "OHM2W";
+                else if (upper.Contains("F4")) state.MeasurementFunction = "OHM4W";
+                else if (upper.Contains("F5")) state.MeasurementFunction = "IDC";
+                else if (upper.Contains("F6")) state.MeasurementFunction = "IAC";
+            }
+        }
+
+        private static string GenerateReading(SimulatedInstrumentState state)
+        {
+            lock (state.SyncRoot)
+            {
+                state.SampleIndex++;
+                double t = state.SampleIndex / 12d;
+                double value = state.Kind == InstrumentKind.HantekHdm3065
+                    ? GenerateHantekValue(state, t)
+                    : GenerateHpValue(state, t);
+
+                state.LastValue = value;
+                return value.ToString("0.000000", CultureInfo.InvariantCulture);
+            }
+        }
+
+        private static double GenerateHantekValue(SimulatedInstrumentState state, double t)
+        {
+            return state.MeasurementFunction switch
+            {
+                "VOLT:AC" => 127.0 + (Math.Sin(t) * 0.45),
+                "CURR:DC" => 0.125 + (Math.Sin(t * 0.8) * 0.01),
+                "CURR:AC" => 0.087 + (Math.Sin(t) * 0.015),
+                "RES" => 998.0 + (Math.Sin(t * 0.35) * 3.5),
+                "FRES" => 1000.0 + (Math.Sin(t * 0.35) * 1.2),
+                "FREQ" => 60.0 + (Math.Sin(t * 0.2) * 0.03),
+                "CAP" => 0.0000012 + (Math.Sin(t * 0.25) * 0.00000005),
+                "TEMP" => 25.0 + (Math.Sin(t * 0.1) * 0.6),
+                _ => 4.15 - (t * 0.0025) + (Math.Sin(t) * 0.01)
+            };
+        }
+
+        private static double GenerateHpValue(SimulatedInstrumentState state, double t)
+        {
+            return state.MeasurementFunction switch
+            {
+                "VAC" => 126.8 + (Math.Sin(t) * 0.6),
+                "IDC" => 0.118 + (Math.Sin(t * 0.75) * 0.009),
+                "IAC" => 0.084 + (Math.Sin(t) * 0.014),
+                "OHM2W" => 1004.0 + (Math.Sin(t * 0.2) * 4.2),
+                "OHM4W" => 1001.0 + (Math.Sin(t * 0.2) * 1.5),
+                _ => 4.10 - (t * 0.0022) + (Math.Sin(t * 0.9) * 0.012)
+            };
+        }
+
+        private SimulatedInstrumentState GetState(InstrumentKind kind)
+        {
+            if (_states.TryGetValue(kind, out SimulatedInstrumentState? state) && state.IsConnected)
+            {
+                return state;
+            }
+
+            throw new InvalidOperationException($"O instrumento '{kind}' não está conectado.");
+        }
+
+        private sealed class SimulatedInstrumentState
+        {
+            public SimulatedInstrumentState(InstrumentKind kind)
+            {
+                Kind = kind;
+                Reset();
+            }
+
+            public InstrumentKind Kind { get; }
+
+            public object SyncRoot { get; } = new();
+
+            public bool IsConnected { get; set; }
+
+            public string ResourceName { get; set; } = string.Empty;
+
+            public string MeasurementFunction { get; set; } = "VOLT:DC";
+
+            public double HantekNplc { get; set; } = 10d;
+
+            public string Range { get; set; } = "AUTO";
+
+            public string LastHpCommand { get; set; } = string.Empty;
+
+            public int SampleIndex { get; set; }
+
+            public double LastValue { get; set; }
+
+            public void Reset()
+            {
+                MeasurementFunction = Kind == InstrumentKind.Hp3478A ? "VDC" : "VOLT:DC";
+                HantekNplc = 10d;
+                Range = "AUTO";
+                LastHpCommand = string.Empty;
+                SampleIndex = 0;
+                LastValue = 0d;
+            }
+        }
+    }
+}
