@@ -152,6 +152,23 @@ namespace DMM_Line.Infrastructure.Instruments
             }
         }
 
+        public async Task<string?> TryQueryWithTimeoutAsync(InstrumentKind kind, string command, int timeoutMilliseconds, CancellationToken cancellationToken = default)
+        {
+            InstrumentConnectionContext context = GetRequiredContext(kind);
+            await context.SyncRoot.WaitAsync(cancellationToken);
+
+            try
+            {
+                return await Task.Run(
+                    () => ExecuteWithReconnect(context, session => session.TryQuery(command, timeoutMilliseconds), cancellationToken),
+                    cancellationToken);
+            }
+            finally
+            {
+                context.SyncRoot.Release();
+            }
+        }
+
         public async Task<string> QueryBinaryBlockAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)
         {
             InstrumentConnectionContext context = GetRequiredContext(kind);
@@ -466,9 +483,9 @@ namespace DMM_Line.Infrastructure.Instruments
             session.AssertRemote();
         }
 
-        private static string ExecuteWithReconnect(
+        private static T ExecuteWithReconnect<T>(
             InstrumentConnectionContext context,
-            Func<VisaSession, string> operation,
+            Func<VisaSession, T> operation,
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();

@@ -27,6 +27,7 @@ namespace DMM_Line
             Hp3478ASettingsService hp3478ASettingsService = new();
             AppSettingsService appSettingsService = new();
             SqliteAcquisitionTestFileService acquisitionTestFileService = new();
+            SqliteAcquisitionAnalysisService acquisitionAnalysisService = new();
             DataContext = new MainWindowViewModel(
                 localizationService,
                 themeService,
@@ -34,7 +35,8 @@ namespace DMM_Line
                 hp3478ASettingsService,
                 appSettingsService,
                 simulationModeService,
-                acquisitionTestFileService);
+                acquisitionTestFileService,
+                acquisitionAnalysisService);
         }
     }
 }

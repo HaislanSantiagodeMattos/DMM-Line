@@ -89,6 +89,12 @@ namespace DMM_Line.Infrastructure.Instruments
             return Task.FromResult(ExecuteQuery(GetState(kind), command));
         }
 
+        public Task<string?> TryQueryWithTimeoutAsync(InstrumentKind kind, string command, int timeoutMilliseconds, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult<string?>(ExecuteQuery(GetState(kind), command));
+        }
+
         public Task<string> QueryBinaryBlockAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();

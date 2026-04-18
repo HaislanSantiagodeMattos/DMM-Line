@@ -29,7 +29,8 @@ namespace DMM_Line.ViewModels
                 new Hp3478ASettingsService(),
                 new AppSettingsService(),
                 new SimulationModeService(),
-                acquisitionTestFileService: null)
+                acquisitionTestFileService: null,
+                acquisitionAnalysisService: null)
         {
         }
 
@@ -40,7 +41,8 @@ namespace DMM_Line.ViewModels
             IHp3478ASettingsService hp3478ASettingsService,
             IAppSettingsService appSettingsService,
             ISimulationModeService simulationModeService,
-            IAcquisitionTestFileService? acquisitionTestFileService)
+            IAcquisitionTestFileService? acquisitionTestFileService,
+            IAcquisitionAnalysisService? acquisitionAnalysisService)
             : base(localizationService)
         {
             _appThemeService = appThemeService;
@@ -48,7 +50,7 @@ namespace DMM_Line.ViewModels
             _homeViewModel = new HomeViewModel(localizationService);
             _instrumentsViewModel = new InstrumentsViewModel(localizationService, instrumentConnectionService);
             _acquisitionViewModel = new AcquisitionViewModel(localizationService, instrumentConnectionService, hp3478ASettingsService, acquisitionTestFileService);
-            _testsViewModel = new TestsViewModel(localizationService);
+            _testsViewModel = new TestsViewModel(localizationService, acquisitionAnalysisService, _acquisitionViewModel);
             _reportViewModel = new ReportViewModel(localizationService);
             _settingsViewModel = new SettingsViewModel(localizationService, appThemeService, instrumentConnectionService, hp3478ASettingsService, appSettingsService, simulationModeService);
             _currentPage = _homeViewModel;

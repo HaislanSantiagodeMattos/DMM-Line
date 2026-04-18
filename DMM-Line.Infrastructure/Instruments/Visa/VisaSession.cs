@@ -119,6 +119,25 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
                 });
         }
 
+        public string? TryQuery(string command, int timeoutMilliseconds)
+        {
+            return ExecuteWithTemporaryTimeout(
+                timeoutMilliseconds,
+                () =>
+                {
+                    Write(command);
+
+                    try
+                    {
+                        return ReadLine();
+                    }
+                    catch (VisaException ex) when (ex.IsTimeout)
+                    {
+                        return null;
+                    }
+                });
+        }
+
         public string QueryBinaryBlock(string command)
         {
             Write(command);

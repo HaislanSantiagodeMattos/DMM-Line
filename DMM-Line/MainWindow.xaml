@@ -16,7 +16,7 @@
         MinWidth="1180"
         MinHeight="720"
         WindowStartupLocation="CenterScreen"
-        Icon="/Assets/Images/dmm_logo1_48x96.ico">
+        Icon="/Assets/Images/dmm_logo1_48x96.ico" WindowState="Maximized">
     <Window.Resources>
         <DataTemplate DataType="{x:Type pageViewModels:HomeViewModel}">
             <views:HomeView />

@@ -10,6 +10,9 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
 
         public int Status { get; }
 
+        public bool IsTimeout =>
+            Status == unchecked((int)0xBFFF0015);
+
         public bool IsConnectionLost =>
             Status == unchecked((int)0xBFFF00A6) ||
             Status == unchecked((int)0xBFFF003E) ||

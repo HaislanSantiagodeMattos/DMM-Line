@@ -14,6 +14,8 @@ namespace DMM_Line.Common.Instruments
 
         Task<string> QueryWithTimeoutAsync(InstrumentKind kind, string command, int timeoutMilliseconds, CancellationToken cancellationToken = default);
 
+        Task<string?> TryQueryWithTimeoutAsync(InstrumentKind kind, string command, int timeoutMilliseconds, CancellationToken cancellationToken = default);
+
         Task<string> QueryBinaryBlockAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default);
 
         Task<string> ReadAsync(InstrumentKind kind, CancellationToken cancellationToken = default);

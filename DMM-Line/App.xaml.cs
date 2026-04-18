@@ -30,6 +30,7 @@ namespace DMM_Line
             };
             HybridInstrumentConnectionService instrumentConnectionService = new(simulationModeService);
             SqliteAcquisitionTestFileService acquisitionTestFileService = new();
+            SqliteAcquisitionAnalysisService acquisitionAnalysisService = new();
             MainWindowViewModel mainWindowViewModel = new(
                 localizationService,
                 themeService,
@@ -37,7 +38,8 @@ namespace DMM_Line
                 hp3478ASettingsService,
                 appSettingsService,
                 simulationModeService,
-                acquisitionTestFileService);
+                acquisitionTestFileService,
+                acquisitionAnalysisService);
 
             SplashScreenWindow splashScreenWindow = new();
             splashScreenWindow.Show();

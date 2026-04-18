@@ -1,0 +1,173 @@
+using DMM_Line.Common.Instruments;
+using DMM_Line.Common.Tests;
+using Microsoft.Data.Sqlite;
+
+namespace DMM_Line.Infrastructure.Tests
+{
+    public sealed class SqliteAcquisitionAnalysisService : IAcquisitionAnalysisService
+    {
+        public async Task<AcquisitionAnalysisDocument> LoadAsync(string filePath, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(filePath))
+            {
+                throw new ArgumentException("O caminho do arquivo .dmm é obrigatório.", nameof(filePath));
+            }
+
+            if (!File.Exists(filePath))
+            {
+                throw new FileNotFoundException("Arquivo .dmm não encontrado.", filePath);
+            }
+
+            SqliteConnectionStringBuilder builder = new()
+            {
+                DataSource = filePath,
+                Mode = SqliteOpenMode.ReadOnly,
+                Cache = SqliteCacheMode.Shared
+            };
+
+            await using SqliteConnection connection = new(builder.ConnectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            HantekTestConfiguration hantekConfiguration = await ReadHantekConfigurationAsync(connection, cancellationToken);
+            HpTestConfiguration hpConfiguration = await ReadHpConfigurationAsync(connection, cancellationToken);
+            IReadOnlyList<AcquisitionAnalysisSample> hantekSamples =
+                await ReadMeasurementsAsync(connection, "HantekMeasurements", InstrumentKind.HantekHdm3065, cancellationToken);
+            IReadOnlyList<AcquisitionAnalysisSample> hpSamples =
+                await ReadMeasurementsAsync(connection, "HpMeasurements", InstrumentKind.Hp3478A, cancellationToken);
+
+            return new AcquisitionAnalysisDocument(
+                filePath,
+                DateTime.UtcNow,
+                hantekConfiguration,
+                hpConfiguration,
+                hantekSamples,
+                hpSamples);
+        }
+
+        private static async Task<HantekTestConfiguration> ReadHantekConfigurationAsync(
+            SqliteConnection connection,
+            CancellationToken cancellationToken)
+        {
+            if (!await TableExistsAsync(connection, "HantekConfiguration", cancellationToken))
+            {
+                return new HantekTestConfiguration(false, null, null, null, null);
+            }
+
+            await using SqliteCommand command = connection.CreateCommand();
+            command.CommandText =
+                """
+                SELECT IsConnected, MeasurementType, Nplc, SampleRate, RangeValue
+                FROM HantekConfiguration
+                WHERE Id = 1;
+                """;
+
+            await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                return new HantekTestConfiguration(false, null, null, null, null);
+            }
+
+            return new HantekTestConfiguration(
+                ReadBoolean(reader, 0),
+                ReadNullableString(reader, 1),
+                ReadNullableString(reader, 2),
+                ReadNullableString(reader, 3),
+                ReadNullableString(reader, 4));
+        }
+
+        private static async Task<HpTestConfiguration> ReadHpConfigurationAsync(
+            SqliteConnection connection,
+            CancellationToken cancellationToken)
+        {
+            if (!await TableExistsAsync(connection, "HpConfiguration", cancellationToken))
+            {
+                return new HpTestConfiguration(false, null, null, null, null, null);
+            }
+
+            await using SqliteCommand command = connection.CreateCommand();
+            command.CommandText =
+                """
+                SELECT IsConnected, MeasurementType, Resolution, SampleRate, RangeValue, PowerLineFrequency
+                FROM HpConfiguration
+                WHERE Id = 1;
+                """;
+
+            await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                return new HpTestConfiguration(false, null, null, null, null, null);
+            }
+
+            return new HpTestConfiguration(
+                ReadBoolean(reader, 0),
+                ReadNullableString(reader, 1),
+                ReadNullableString(reader, 2),
+                ReadNullableString(reader, 3),
+                ReadNullableString(reader, 4),
+                ReadNullableString(reader, 5));
+        }
+
+        private static async Task<IReadOnlyList<AcquisitionAnalysisSample>> ReadMeasurementsAsync(
+            SqliteConnection connection,
+            string tableName,
+            InstrumentKind kind,
+            CancellationToken cancellationToken)
+        {
+            if (!await TableExistsAsync(connection, tableName, cancellationToken))
+            {
+                return [];
+            }
+
+            List<AcquisitionAnalysisSample> samples = [];
+
+            await using SqliteCommand command = connection.CreateCommand();
+            command.CommandText =
+                $"""
+                SELECT SampleTimestamp, ElapsedSeconds, RawMeasurement, NumericValue, Unit
+                FROM {tableName}
+                ORDER BY SampleTimestamp, Id;
+                """;
+
+            await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                samples.Add(new AcquisitionAnalysisSample(
+                    kind,
+                    DateTime.Parse(reader.GetString(0), null, System.Globalization.DateTimeStyles.RoundtripKind),
+                    reader.GetDouble(1),
+                    reader.GetString(2),
+                    reader.IsDBNull(3) ? null : reader.GetDouble(3),
+                    ReadNullableString(reader, 4)));
+            }
+
+            return samples;
+        }
+
+        private static async Task<bool> TableExistsAsync(
+            SqliteConnection connection,
+            string tableName,
+            CancellationToken cancellationToken)
+        {
+            await using SqliteCommand command = connection.CreateCommand();
+            command.CommandText =
+                """
+                SELECT COUNT(*)
+                FROM sqlite_master
+                WHERE type = 'table' AND name = $name;
+                """;
+            command.Parameters.AddWithValue("$name", tableName);
+            object? result = await command.ExecuteScalarAsync(cancellationToken);
+            return Convert.ToInt32(result) > 0;
+        }
+
+        private static string? ReadNullableString(SqliteDataReader reader, int ordinal)
+        {
+            return reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
+        }
+
+        private static bool ReadBoolean(SqliteDataReader reader, int ordinal)
+        {
+            return !reader.IsDBNull(ordinal) && reader.GetInt64(ordinal) != 0;
+        }
+    }
+}

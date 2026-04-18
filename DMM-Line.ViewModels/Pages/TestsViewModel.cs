@@ -1,27 +1,65 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text;
+using DMM_Line.Common.Instruments;
+using DMM_Line.Common.Tests;
 using DMM_Line.ViewModels.Localization;
 
 namespace DMM_Line.ViewModels.Pages
 {
-    public sealed class TestsViewModel : LocalizedViewModelBase
+    public sealed partial class TestsViewModel : LocalizedViewModelBase
     {
+        private readonly IAcquisitionAnalysisService? _analysisService;
+        private readonly AcquisitionViewModel? _acquisitionViewModel;
+        private AcquisitionAnalysisDocument? _document;
         private AnalysisWindowRow? _selectedWindow;
+        private string? _selectedPeriodFilter;
+        private string? _selectedInstrumentFilter;
+        private string? _selectedStatusFilter;
+        private string _searchFilterText = string.Empty;
+        private string _loadedSessionName = string.Empty;
+        private string _loadedSessionDetails = string.Empty;
+        private string _statusMessage = string.Empty;
+        private string _summaryMaximumValue = "-";
+        private string _summaryMinimumValue = "-";
+        private string _summaryAverageValue = "-";
+        private string _summaryStdDevValue = "-";
+        private string _summaryOutlierValue = "-";
+        private string _summaryExtraTitle = string.Empty;
+        private string _summaryExtraValue = "-";
+        private bool _hasJointAnalysis;
 
         public TestsViewModel()
-            : this(new LocalizationService())
+            : this(new LocalizationService(), analysisService: null, acquisitionViewModel: null)
         {
         }
 
-        public TestsViewModel(LocalizationService localizationService)
+        public TestsViewModel(
+            LocalizationService localizationService,
+            IAcquisitionAnalysisService? analysisService,
+            AcquisitionViewModel? acquisitionViewModel)
             : base(localizationService)
         {
-            AnalysisWindows = new ObservableCollection<AnalysisWindowRow>();
-            LoadSampleData();
-            SelectedWindow = AnalysisWindows.FirstOrDefault();
+            _analysisService = analysisService;
+            _acquisitionViewModel = acquisitionViewModel;
+
+            AnalysisWindows = [];
+            StageSummaries = [];
+            JointMetrics = [];
+            PeriodFilterOptions = [];
+            InstrumentFilterOptions = [];
+            StatusFilterOptions = [];
+
+            RebuildFilterOptions();
+            SetEmptyState();
         }
 
         public ObservableCollection<AnalysisWindowRow> AnalysisWindows { get; }
+        public ObservableCollection<StageSummaryRow> StageSummaries { get; }
+        public ObservableCollection<MetricRow> JointMetrics { get; }
+        public ObservableCollection<string> PeriodFilterOptions { get; }
+        public ObservableCollection<string> InstrumentFilterOptions { get; }
+        public ObservableCollection<string> StatusFilterOptions { get; }
 
         public AnalysisWindowRow? SelectedWindow
         {
@@ -41,94 +79,308 @@ namespace DMM_Line.ViewModels.Pages
             }
         }
 
+        public string? SelectedPeriodFilter
+        {
+            get => _selectedPeriodFilter;
+            set
+            {
+                if (SetProperty(ref _selectedPeriodFilter, value))
+                {
+                    RefreshAnalysis();
+                }
+            }
+        }
+
+        public string? SelectedInstrumentFilter
+        {
+            get => _selectedInstrumentFilter;
+            set
+            {
+                if (SetProperty(ref _selectedInstrumentFilter, value))
+                {
+                    RefreshAnalysis();
+                }
+            }
+        }
+
+        public string? SelectedStatusFilter
+        {
+            get => _selectedStatusFilter;
+            set
+            {
+                if (SetProperty(ref _selectedStatusFilter, value))
+                {
+                    RefreshAnalysis();
+                }
+            }
+        }
+
+        public string SearchFilterText
+        {
+            get => _searchFilterText;
+            set
+            {
+                if (SetProperty(ref _searchFilterText, value))
+                {
+                    RefreshAnalysis();
+                }
+            }
+        }
+
         public string Title => IsPtBr ? "Análise" : "Analysis";
-
         public string Subtitle => IsPtBr
-            ? "Leitura analítica da aquisição com máximos, mínimos, médias e medições entre cursores."
-            : "Analytical reading of the acquisition with maxima, minima, averages, and cursor-to-cursor measurements.";
-
+            ? "Leitura analítica do ensaio com estatísticas, cursores, histogramas, etapas e correlação entre instrumentos."
+            : "Analytical run review with statistics, cursor windows, histograms, stages, and cross-instrument correlation.";
         public string FilterCardTitle => IsPtBr ? "Escopo da análise" : "Analysis scope";
-
         public string PeriodFilterLabel => IsPtBr ? "Período" : "Period";
-
         public string InstrumentFilterLabel => IsPtBr ? "Instrumento" : "Instrument";
-
-        public string StatusFilterLabel => IsPtBr ? "Janela ativa" : "Active window";
-
+        public string StatusFilterLabel => IsPtBr ? "Status da janela" : "Window status";
         public string SearchFilterLabel => IsPtBr ? "Busca rápida" : "Quick search";
-
-        public string SearchFilterPlaceholder => IsPtBr ? "Lote, DUT ou sessão" : "Batch, DUT, or session";
-
-        public string SummaryRunsTitle => IsPtBr ? "Valor máximo" : "Maximum value";
-
-        public string SummaryApprovedTitle => IsPtBr ? "Valor mínimo" : "Minimum value";
-
-        public string SummarySamplesTitle => IsPtBr ? "Valor médio" : "Average value";
-
+        public string SearchFilterPlaceholder => IsPtBr ? "Filtro por nota, função ou instrumento" : "Filter by note, function, or instrument";
+        public string SummaryMaximumTitle => IsPtBr ? "Valor máximo" : "Maximum value";
+        public string SummaryMinimumTitle => IsPtBr ? "Valor mínimo" : "Minimum value";
+        public string SummaryAverageTitle => IsPtBr ? "Valor médio" : "Average value";
+        public string SummaryStdDevTitle => IsPtBr ? "Desvio padrão" : "Standard deviation";
+        public string SummaryOutlierTitle => IsPtBr ? "Pontos rejeitados" : "Rejected points";
         public string GridCardTitle => IsPtBr ? "Janelas de cursores" : "Cursor windows";
-
         public string GridCardSubtitle => IsPtBr
-            ? "Selecione um intervalo para revisar valores médios, delta e dispersão."
-            : "Select an interval to review averages, delta, and dispersion.";
-
+            ? "Janelas calculadas automaticamente a partir do período filtrado."
+            : "Windows computed automatically from the filtered period.";
         public string ColumnCode => IsPtBr ? "Janela" : "Window";
-
         public string ColumnStart => IsPtBr ? "Cursor A" : "Cursor A";
-
         public string ColumnInstrument => IsPtBr ? "Cursor B" : "Cursor B";
-
         public string ColumnProfile => IsPtBr ? "Faixa analisada" : "Analyzed span";
-
         public string ColumnDuration => IsPtBr ? "Média" : "Average";
-
         public string ColumnSamples => IsPtBr ? "Delta" : "Delta";
-
         public string ColumnStatus => IsPtBr ? "Status" : "Status";
-
         public string DetailsCardTitle => IsPtBr ? "Resultado da análise" : "Analysis result";
-
         public string DetailsInstrumentLabel => IsPtBr ? "Cursor inicial" : "Start cursor";
-
         public string DetailsOperatorLabel => IsPtBr ? "Cursor final" : "End cursor";
-
         public string DetailsRangeLabel => IsPtBr ? "Amostras no intervalo" : "Samples in interval";
-
         public string DetailsRateLabel => IsPtBr ? "Valor médio" : "Average value";
-
         public string DetailsNotesLabel => IsPtBr ? "Observações" : "Notes";
-
+        public string LoadedSessionTitle => IsPtBr ? "Ensaio carregado" : "Loaded session";
+        public string LoadedSessionName => _loadedSessionName;
+        public string LoadedSessionDetails => _loadedSessionDetails;
+        public string OverviewTabTitle => IsPtBr ? "Visão geral" : "Overview";
+        public string StagesTabTitle => IsPtBr ? "Etapas" : "Stages";
+        public string JointTabTitle => IsPtBr ? "Análise conjunta" : "Joint analysis";
+        public string PlotCardTitle => IsPtBr ? "Série temporal" : "Time series";
+        public string HistogramCardTitle => IsPtBr ? "Histograma" : "Histogram";
+        public string PlotEmptyMessage => IsPtBr ? "Abra um arquivo .dmm para exibir a série temporal." : "Open a .dmm file to display the time series.";
+        public string StageGridTitle => IsPtBr ? "Consolidação por etapa" : "Stage consolidation";
+        public string JointGridTitle => IsPtBr ? "Métricas sincronizadas e derivadas" : "Synchronized and derived metrics";
+        public string SessionStatusLabel => IsPtBr ? "Resumo" : "Summary";
         public string ReuseButton => IsPtBr ? "Aplicar à aquisição" : "Apply to acquisition";
-
         public string OpenButton => IsPtBr ? "Abrir sessão" : "Open session";
-
         public string ExportButton => IsPtBr ? "Exportar análise" : "Export analysis";
+        public string StatusMessage => _statusMessage;
 
-        public string SummaryRunsValue => $"{AnalysisWindows.Max(x => x.Maximum):0.0000} V";
+        public string SummaryMaximumValue
+        {
+            get => _summaryMaximumValue;
+            private set => SetProperty(ref _summaryMaximumValue, value);
+        }
 
-        public string SummaryApprovedValue => $"{AnalysisWindows.Min(x => x.Minimum):0.0000} V";
+        public string SummaryMinimumValue
+        {
+            get => _summaryMinimumValue;
+            private set => SetProperty(ref _summaryMinimumValue, value);
+        }
 
-        public string SummarySamplesValue => $"{AnalysisWindows.Average(x => x.Average):0.0000} V";
+        public string SummaryAverageValue
+        {
+            get => _summaryAverageValue;
+            private set => SetProperty(ref _summaryAverageValue, value);
+        }
+
+        public string SummaryStdDevValue
+        {
+            get => _summaryStdDevValue;
+            private set => SetProperty(ref _summaryStdDevValue, value);
+        }
+
+        public string SummaryOutlierValue
+        {
+            get => _summaryOutlierValue;
+            private set => SetProperty(ref _summaryOutlierValue, value);
+        }
+
+        public string SummaryExtraTitle
+        {
+            get => _summaryExtraTitle;
+            private set => SetProperty(ref _summaryExtraTitle, value);
+        }
+
+        public string SummaryExtraValue
+        {
+            get => _summaryExtraValue;
+            private set => SetProperty(ref _summaryExtraValue, value);
+        }
 
         public string SelectedWindowTitle => SelectedWindow?.Code ?? "-";
-
         public string SelectedWindowCursorStart => SelectedWindow?.CursorStart ?? "-";
-
         public string SelectedWindowCursorEnd => SelectedWindow?.CursorEnd ?? "-";
-
         public string SelectedWindowSamples => SelectedWindow?.SamplesInRange ?? "-";
-
         public string SelectedWindowAverage => SelectedWindow?.AverageValue ?? "-";
-
         public string SelectedWindowDelta => SelectedWindow?.DeltaValue ?? "-";
-
         public string SelectedWindowNotes => SelectedWindow?.Notes ?? "-";
+        public bool HasDocumentLoaded => _document is not null;
+
+        public bool HasJointAnalysis
+        {
+            get => _hasJointAnalysis;
+            private set => SetProperty(ref _hasJointAnalysis, value);
+        }
+
+        public bool CanApplyLoadedConfiguration => HasDocumentLoaded && _acquisitionViewModel is not null;
 
         private bool IsPtBr => LocalizationService.CurrentLanguage == AppLanguage.PortugueseBrazil;
 
+        public async Task LoadSessionAsync(string filePath, CancellationToken cancellationToken = default)
+        {
+            if (_analysisService is null)
+            {
+                throw new InvalidOperationException("O serviço de análise do ensaio não está disponível.");
+            }
+
+            _document = await _analysisService.LoadAsync(filePath, cancellationToken);
+            _loadedSessionName = Path.GetFileName(filePath);
+            _loadedSessionDetails = BuildSessionDetails(_document);
+            RebuildFilterOptions();
+            RefreshAnalysis();
+            OnPropertyChanged(nameof(LoadedSessionName));
+            OnPropertyChanged(nameof(LoadedSessionDetails));
+            OnPropertyChanged(nameof(HasDocumentLoaded));
+            OnPropertyChanged(nameof(CanApplyLoadedConfiguration));
+        }
+
+        public void ApplyLoadedConfiguration()
+        {
+            if (_document is null || _acquisitionViewModel is null)
+            {
+                return;
+            }
+
+            _acquisitionViewModel.SelectedHantekMeasurementType = _document.HantekConfiguration.MeasurementType;
+            _acquisitionViewModel.SelectedHantekNplc = _document.HantekConfiguration.Nplc;
+            _acquisitionViewModel.SelectedHantekSampleRate = _document.HantekConfiguration.SampleRate;
+            _acquisitionViewModel.SelectedHantekRange = _document.HantekConfiguration.Range;
+            _acquisitionViewModel.SelectedHpMeasurementType = _document.HpConfiguration.MeasurementType;
+            _acquisitionViewModel.SelectedHpResolution = _document.HpConfiguration.Resolution;
+            _acquisitionViewModel.SelectedHpSampleRate = _document.HpConfiguration.SampleRate;
+            _acquisitionViewModel.SelectedHpRange = _document.HpConfiguration.Range;
+
+            _statusMessage = IsPtBr
+                ? "Configuração do ensaio aplicada à tela de aquisição."
+                : "Run configuration applied to the acquisition screen.";
+            OnPropertyChanged(nameof(StatusMessage));
+        }
+
+        public async Task ExportAnalysisAsync(string filePath, CancellationToken cancellationToken = default)
+        {
+            if (_document is null)
+            {
+                throw new InvalidOperationException("Nenhum ensaio foi carregado.");
+            }
+
+            StringBuilder builder = new();
+            builder.AppendLine("Section,Label,Value");
+            AppendCsvLine(builder, "Session", "File", _loadedSessionName);
+            AppendCsvLine(builder, "Session", "Details", _loadedSessionDetails);
+            AppendCsvLine(builder, "Summary", SummaryMaximumTitle, SummaryMaximumValue);
+            AppendCsvLine(builder, "Summary", SummaryMinimumTitle, SummaryMinimumValue);
+            AppendCsvLine(builder, "Summary", SummaryAverageTitle, SummaryAverageValue);
+            AppendCsvLine(builder, "Summary", SummaryStdDevTitle, SummaryStdDevValue);
+            AppendCsvLine(builder, "Summary", SummaryOutlierTitle, SummaryOutlierValue);
+            AppendCsvLine(builder, "Summary", SummaryExtraTitle, SummaryExtraValue);
+
+            foreach (AnalysisWindowRow row in AnalysisWindows)
+            {
+                AppendCsvLine(builder, "Window", row.Code, $"{row.CursorStart} | {row.CursorEnd} | {row.AverageValue} | {row.DeltaValue} | {row.Status}");
+            }
+
+            foreach (StageSummaryRow row in StageSummaries)
+            {
+                AppendCsvLine(builder, "Stage", row.Name, $"{row.SampleCount} | {row.AverageValue} | {row.MinimumValue} | {row.MaximumValue} | {row.StdDevValue} | {row.OutlierCount}");
+            }
+
+            foreach (MetricRow row in JointMetrics)
+            {
+                AppendCsvLine(builder, "Joint", row.Label, row.Value);
+            }
+
+            await File.WriteAllTextAsync(filePath, builder.ToString(), cancellationToken);
+            _statusMessage = IsPtBr
+                ? $"Análise exportada para {Path.GetFileName(filePath)}."
+                : $"Analysis exported to {Path.GetFileName(filePath)}.";
+            OnPropertyChanged(nameof(StatusMessage));
+        }
+
+        public IReadOnlyList<PlotSeriesDefinition> GetVisiblePlotSeries()
+        {
+            if (_document is null)
+            {
+                return [];
+            }
+
+            List<ChannelSeries> scopedSeries = GetScopedSeries();
+            return scopedSeries
+                .Select(series => new PlotSeriesDefinition(
+                    series.DisplayName,
+                    [.. series.NumericSamples.Select(sample => sample.ElapsedSeconds)],
+                    [.. series.NumericSamples.Select(sample => sample.NumericValue)],
+                    series.Unit))
+                .Where(series => series.Xs.Length > 0)
+                .ToArray();
+        }
+
+        public HistogramDefinition GetHistogram()
+        {
+            ChannelSeries? primary = GetPrimarySeries();
+            if (primary is null || primary.NumericSamples.Count == 0)
+            {
+                return new HistogramDefinition(Array.Empty<double>(), Array.Empty<double>(), string.Empty);
+            }
+
+            IReadOnlyList<double> values = primary.NumericSamples.Select(sample => sample.NumericValue).ToArray();
+            if (values.Count == 1)
+            {
+                return new HistogramDefinition([values[0]], [1d], primary.Unit);
+            }
+
+            double min = values.Min();
+            double max = values.Max();
+            if (Math.Abs(max - min) < double.Epsilon)
+            {
+                return new HistogramDefinition([min], [values.Count], primary.Unit);
+            }
+
+            int binCount = Math.Clamp((int)Math.Sqrt(values.Count), 8, 24);
+            double width = (max - min) / binCount;
+            double[] centers = new double[binCount];
+            double[] counts = new double[binCount];
+
+            for (int index = 0; index < binCount; index++)
+            {
+                centers[index] = min + ((index + 0.5d) * width);
+            }
+
+            foreach (double value in values)
+            {
+                int binIndex = Math.Min((int)((value - min) / width), binCount - 1);
+                counts[binIndex]++;
+            }
+
+            return new HistogramDefinition(centers, counts, primary.Unit);
+        }
+
         protected override void OnLanguageChanged()
         {
-            LoadSampleData();
-            SelectedWindow = AnalysisWindows.FirstOrDefault();
+            string? previousPeriod = _selectedPeriodFilter;
+            string? previousInstrument = _selectedInstrumentFilter;
+            string? previousStatus = _selectedStatusFilter;
+            RebuildFilterOptions(previousPeriod, previousInstrument, previousStatus);
 
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(Subtitle));
@@ -138,9 +390,11 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(StatusFilterLabel));
             OnPropertyChanged(nameof(SearchFilterLabel));
             OnPropertyChanged(nameof(SearchFilterPlaceholder));
-            OnPropertyChanged(nameof(SummaryRunsTitle));
-            OnPropertyChanged(nameof(SummaryApprovedTitle));
-            OnPropertyChanged(nameof(SummarySamplesTitle));
+            OnPropertyChanged(nameof(SummaryMaximumTitle));
+            OnPropertyChanged(nameof(SummaryMinimumTitle));
+            OnPropertyChanged(nameof(SummaryAverageTitle));
+            OnPropertyChanged(nameof(SummaryStdDevTitle));
+            OnPropertyChanged(nameof(SummaryOutlierTitle));
             OnPropertyChanged(nameof(GridCardTitle));
             OnPropertyChanged(nameof(GridCardSubtitle));
             OnPropertyChanged(nameof(ColumnCode));
@@ -156,45 +410,792 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(DetailsRangeLabel));
             OnPropertyChanged(nameof(DetailsRateLabel));
             OnPropertyChanged(nameof(DetailsNotesLabel));
+            OnPropertyChanged(nameof(LoadedSessionTitle));
+            OnPropertyChanged(nameof(OverviewTabTitle));
+            OnPropertyChanged(nameof(StagesTabTitle));
+            OnPropertyChanged(nameof(JointTabTitle));
+            OnPropertyChanged(nameof(PlotCardTitle));
+            OnPropertyChanged(nameof(HistogramCardTitle));
+            OnPropertyChanged(nameof(PlotEmptyMessage));
+            OnPropertyChanged(nameof(StageGridTitle));
+            OnPropertyChanged(nameof(JointGridTitle));
+            OnPropertyChanged(nameof(SessionStatusLabel));
             OnPropertyChanged(nameof(ReuseButton));
             OnPropertyChanged(nameof(OpenButton));
             OnPropertyChanged(nameof(ExportButton));
-            OnPropertyChanged(nameof(SummaryRunsValue));
-            OnPropertyChanged(nameof(SummaryApprovedValue));
-            OnPropertyChanged(nameof(SummarySamplesValue));
+            RefreshAnalysis();
         }
 
-        private void LoadSampleData()
+        private void RebuildFilterOptions(
+            string? previousPeriod = null,
+            string? previousInstrument = null,
+            string? previousStatus = null)
         {
-            AnalysisWindows.Clear();
+            string[] periodOptions = IsPtBr
+                ? ["Ensaio completo", "Primeira metade", "Segunda metade", "Último quarto"]
+                : ["Whole run", "First half", "Second half", "Last quarter"];
+            ReplaceOptions(PeriodFilterOptions, periodOptions);
 
-            if (IsPtBr)
+            List<string> instrumentOptions = [];
+            if (_document is null)
             {
-                AnalysisWindows.Add(new AnalysisWindowRow("CUR-01", "00:02:10.000", "00:05:40.000", "03:30", "4,1264 V", "0,0842 V", "Estável", 4.1682, 4.0840, 4.1264, "Faixa principal da descarga com baixa dispersão."));
-                AnalysisWindows.Add(new AnalysisWindowRow("CUR-02", "00:05:40.000", "00:08:00.000", "02:20", "4,0718 V", "0,0584 V", "Estável", 4.1021, 4.0437, 4.0718, "Trecho com menor ripple e menor variação ponto a ponto."));
-                AnalysisWindows.Add(new AnalysisWindowRow("CUR-03", "00:08:00.000", "00:10:30.000", "02:30", "3,9986 V", "0,1315 V", "Atenção", 4.0544, 3.9229, 3.9986, "Intervalo contendo pulsos de transmissão do dispositivo IoT."));
+                instrumentOptions.Add(IsPtBr ? "Canal principal" : "Primary channel");
+            }
+            else
+            {
+                if (_document.HantekSamples.Count > 0)
+                {
+                    instrumentOptions.Add("Hantek HDM3065");
+                }
+
+                if (_document.HpSamples.Count > 0)
+                {
+                    instrumentOptions.Add("HP 3478A");
+                }
+
+                if (instrumentOptions.Count > 1)
+                {
+                    instrumentOptions.Insert(0, IsPtBr ? "Todos os canais" : "All channels");
+                }
+            }
+
+            ReplaceOptions(InstrumentFilterOptions, instrumentOptions);
+
+            string[] statusOptions = IsPtBr
+                ? ["Todos", "Estável", "Atenção", "Crítico"]
+                : ["All", "Stable", "Attention", "Critical"];
+            ReplaceOptions(StatusFilterOptions, statusOptions);
+
+            SelectedPeriodFilter = ResolveOption(PeriodFilterOptions, previousPeriod);
+            SelectedInstrumentFilter = ResolveOption(InstrumentFilterOptions, previousInstrument);
+            SelectedStatusFilter = ResolveOption(StatusFilterOptions, previousStatus);
+        }
+
+        private void RefreshAnalysis()
+        {
+            if (_document is null)
+            {
+                SetEmptyState();
                 return;
             }
 
-            AnalysisWindows.Add(new AnalysisWindowRow("CUR-01", "00:02:10.000", "00:05:40.000", "03:30", "4.1264 V", "0.0842 V", "Stable", 4.1682, 4.0840, 4.1264, "Main discharge region with low dispersion."));
-            AnalysisWindows.Add(new AnalysisWindowRow("CUR-02", "00:05:40.000", "00:08:00.000", "02:20", "4.0718 V", "0.0584 V", "Stable", 4.1021, 4.0437, 4.0718, "Region with lower ripple and smaller point-to-point variation."));
-            AnalysisWindows.Add(new AnalysisWindowRow("CUR-03", "00:08:00.000", "00:10:30.000", "02:30", "3.9986 V", "0.1315 V", "Attention", 4.0544, 3.9229, 3.9986, "Interval containing the IoT device transmission pulses."));
+            List<ChannelSeries> scopedSeries = GetScopedSeries();
+            ChannelSeries? primarySeries = GetPrimarySeries(scopedSeries);
+
+            HasJointAnalysis = scopedSeries.Count >= 2;
+            SummaryMaximumValue = FormatPrimaryMetric(primarySeries, series => series.NumericSamples.Max(sample => sample.NumericValue));
+            SummaryMinimumValue = FormatPrimaryMetric(primarySeries, series => series.NumericSamples.Min(sample => sample.NumericValue));
+            SummaryAverageValue = FormatPrimaryMetric(primarySeries, series => Average(series.NumericSamples.Select(sample => sample.NumericValue)));
+            SummaryStdDevValue = FormatPrimaryMetric(primarySeries, series => StandardDeviation(series.NumericSamples.Select(sample => sample.NumericValue)));
+            SummaryOutlierValue = primarySeries is null
+                ? "-"
+                : $"{CountOutliers(primarySeries.NumericSamples.Select(sample => sample.NumericValue))}/{primarySeries.NumericSamples.Count}";
+
+            if (HasJointAnalysis)
+            {
+                SummaryExtraTitle = IsPtBr ? "Correlação" : "Correlation";
+                SummaryExtraValue = BuildJointCorrelationValue(scopedSeries);
+            }
+            else
+            {
+                SummaryExtraTitle = IsPtBr ? "Duração" : "Duration";
+                SummaryExtraValue = primarySeries is null ? "-" : FormatDuration(primarySeries.DurationSeconds);
+            }
+
+            PopulateWindows(primarySeries);
+            PopulateStages(primarySeries);
+            PopulateJointMetrics(scopedSeries);
+
+            _statusMessage = primarySeries is null
+                ? (IsPtBr ? "Nenhuma amostra numérica disponível para o filtro selecionado." : "No numeric samples available for the selected filter.")
+                : BuildStatus(primarySeries, scopedSeries.Count);
+            OnPropertyChanged(nameof(StatusMessage));
+            OnPropertyChanged(nameof(HasDocumentLoaded));
+            OnPropertyChanged(nameof(CanApplyLoadedConfiguration));
         }
+
+        private void SetEmptyState()
+        {
+            AnalysisWindows.Clear();
+            StageSummaries.Clear();
+            JointMetrics.Clear();
+            SummaryMaximumValue = "-";
+            SummaryMinimumValue = "-";
+            SummaryAverageValue = "-";
+            SummaryStdDevValue = "-";
+            SummaryOutlierValue = "-";
+            SummaryExtraTitle = IsPtBr ? "Duração" : "Duration";
+            SummaryExtraValue = "-";
+            _loadedSessionName = IsPtBr ? "Nenhum ensaio carregado" : "No loaded run";
+            _loadedSessionDetails = IsPtBr
+                ? "Abra um arquivo .dmm para calcular as análises."
+                : "Open a .dmm file to compute the analysis.";
+            _statusMessage = _loadedSessionDetails;
+            SelectedWindow = null;
+            HasJointAnalysis = false;
+            OnPropertyChanged(nameof(LoadedSessionName));
+            OnPropertyChanged(nameof(LoadedSessionDetails));
+            OnPropertyChanged(nameof(StatusMessage));
+        }
+
+        private List<ChannelSeries> GetScopedSeries()
+        {
+            if (_document is null)
+            {
+                return [];
+            }
+
+            List<ChannelSeries> allSeries = [];
+
+            ChannelSeries? hantek = BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekSamples);
+            if (hantek is not null)
+            {
+                allSeries.Add(hantek);
+            }
+
+            ChannelSeries? hp = BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpSamples);
+            if (hp is not null)
+            {
+                allSeries.Add(hp);
+            }
+
+            (double start, double end) = ResolveScope(allSeries);
+            allSeries = allSeries
+                .Select(series => series with
+                {
+                    NumericSamples = series.NumericSamples
+                        .Where(sample => sample.ElapsedSeconds >= start && sample.ElapsedSeconds <= end)
+                        .ToArray()
+                })
+                .Where(series => series.NumericSamples.Count > 0)
+                .ToList();
+
+            if (string.Equals(SelectedInstrumentFilter, "Hantek HDM3065", StringComparison.OrdinalIgnoreCase))
+            {
+                return allSeries.Where(series => series.Kind == InstrumentKind.HantekHdm3065).ToList();
+            }
+
+            if (string.Equals(SelectedInstrumentFilter, "HP 3478A", StringComparison.OrdinalIgnoreCase))
+            {
+                return allSeries.Where(series => series.Kind == InstrumentKind.Hp3478A).ToList();
+            }
+
+            return allSeries;
+        }
+
+        private ChannelSeries? GetPrimarySeries(List<ChannelSeries>? scopedSeries = null)
+        {
+            scopedSeries ??= GetScopedSeries();
+            return scopedSeries.Count == 0 ? null : scopedSeries[0];
+        }
+
+        private void PopulateWindows(ChannelSeries? primarySeries)
+        {
+            AnalysisWindows.Clear();
+            if (primarySeries is null || primarySeries.NumericSamples.Count == 0)
+            {
+                SelectedWindow = null;
+                return;
+            }
+
+            List<AnalysisWindowRow> windows = BuildWindows(primarySeries);
+            string selectedStatus = SelectedStatusFilter ?? string.Empty;
+            string search = SearchFilterText.Trim();
+
+            IEnumerable<AnalysisWindowRow> filtered = windows.Where(window =>
+                (selectedStatus.Length == 0 || selectedStatus == AllStatusLabel || window.Status.Equals(selectedStatus, StringComparison.OrdinalIgnoreCase)) &&
+                (search.Length == 0 || window.SearchIndex.Contains(search, StringComparison.OrdinalIgnoreCase)));
+
+            foreach (AnalysisWindowRow row in filtered)
+            {
+                AnalysisWindows.Add(row);
+            }
+
+            SelectedWindow = AnalysisWindows.FirstOrDefault();
+        }
+
+        private void PopulateStages(ChannelSeries? primarySeries)
+        {
+            StageSummaries.Clear();
+            if (primarySeries is null || primarySeries.NumericSamples.Count == 0)
+            {
+                return;
+            }
+
+            List<NumericSample> samples = primarySeries.NumericSamples.ToList();
+            int stageCount = Math.Min(4, samples.Count);
+            int chunkSize = Math.Max(1, samples.Count / stageCount);
+            for (int stageIndex = 0; stageIndex < stageCount; stageIndex++)
+            {
+                List<NumericSample> chunk = samples
+                    .Skip(stageIndex * chunkSize)
+                    .Take(stageIndex == stageCount - 1 ? int.MaxValue : chunkSize)
+                    .ToList();
+                if (chunk.Count == 0)
+                {
+                    continue;
+                }
+
+                string stageName = IsPtBr ? $"Etapa {stageIndex + 1}" : $"Stage {stageIndex + 1}";
+                StageSummaries.Add(new StageSummaryRow(
+                    stageName,
+                    chunk.Count.ToString(CultureInfo.InvariantCulture),
+                    FormatValue(Average(chunk.Select(sample => sample.NumericValue)), primarySeries.Unit),
+                    FormatValue(chunk.Min(sample => sample.NumericValue), primarySeries.Unit),
+                    FormatValue(chunk.Max(sample => sample.NumericValue), primarySeries.Unit),
+                    FormatValue(StandardDeviation(chunk.Select(sample => sample.NumericValue)), primarySeries.Unit),
+                    CountOutliers(chunk.Select(sample => sample.NumericValue)).ToString(CultureInfo.InvariantCulture)));
+            }
+        }
+
+        private void PopulateJointMetrics(List<ChannelSeries> scopedSeries)
+        {
+            JointMetrics.Clear();
+            if (scopedSeries.Count == 0)
+            {
+                return;
+            }
+
+            ChannelSeries primary = scopedSeries[0];
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Canal principal" : "Primary channel", $"{primary.DisplayName} | {primary.MeasurementType}"));
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Amostras numéricas" : "Numeric samples", primary.NumericSamples.Count.ToString(CultureInfo.InvariantCulture)));
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Duração útil" : "Usable duration", FormatDuration(primary.DurationSeconds)));
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Taxa média estimada" : "Estimated average rate", $"{EstimateSampleRate(primary.NumericSamples):0.###} Sa/s"));
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Dispersão relativa" : "Relative dispersion", $"{ComputeRelativeDispersion(primary.NumericSamples.Select(sample => sample.NumericValue)):0.###}%"));
+
+            if (scopedSeries.Count < 2)
+            {
+                return;
+            }
+
+            List<SynchronizedPair> pairs = Synchronize(scopedSeries[0], scopedSeries[1]);
+            if (pairs.Count == 0)
+            {
+                JointMetrics.Add(new MetricRow(
+                    IsPtBr ? "Sincronização" : "Synchronization",
+                    IsPtBr ? "Sem pares válidos no período filtrado." : "No valid synchronized pairs in the filtered period."));
+                return;
+            }
+
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Pares sincronizados" : "Synchronized pairs", pairs.Count.ToString(CultureInfo.InvariantCulture)));
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Desvio médio de tempo" : "Mean time offset", $"{pairs.Average(pair => Math.Abs(pair.DeltaSeconds)):0.000}s"));
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Correlação linear" : "Linear correlation", FormatNullable(Correlation(pairs.Select(pair => pair.LeftValue), pairs.Select(pair => pair.RightValue)), "0.000")));
+
+            if (string.Equals(scopedSeries[0].Unit, scopedSeries[1].Unit, StringComparison.OrdinalIgnoreCase))
+            {
+                JointMetrics.Add(new MetricRow(
+                    IsPtBr ? "Diferença média entre canais" : "Mean channel difference",
+                    FormatValue(pairs.Average(pair => pair.LeftValue - pair.RightValue), scopedSeries[0].Unit)));
+            }
+
+            MetricRow? powerMetric = BuildPowerMetric(scopedSeries[0], scopedSeries[1], pairs);
+            if (powerMetric is not null)
+            {
+                JointMetrics.Add(powerMetric);
+            }
+
+            MetricRow? resistanceMetric = BuildResistanceMetric(scopedSeries[0], scopedSeries[1], pairs);
+            if (resistanceMetric is not null)
+            {
+                JointMetrics.Add(resistanceMetric);
+            }
+
+            MetricRow? driftMetric = BuildThermalDriftMetric(scopedSeries[0], scopedSeries[1], pairs);
+            if (driftMetric is not null)
+            {
+                JointMetrics.Add(driftMetric);
+            }
+        }
+
+        private static void AppendCsvLine(StringBuilder builder, string section, string label, string value)
+        {
+            builder.AppendLine($"{EscapeCsv(section)},{EscapeCsv(label)},{EscapeCsv(value)}");
+        }
+
+        private static string EscapeCsv(string value)
+        {
+            string sanitized = value.Replace("\"", "\"\"");
+            return $"\"{sanitized}\"";
+        }
+
+        private string BuildSessionDetails(AcquisitionAnalysisDocument document)
+        {
+            List<string> parts = [];
+            if (document.HantekSamples.Count > 0)
+            {
+                parts.Add($"Hantek: {document.HantekConfiguration.MeasurementType ?? "-"} ({document.HantekSamples.Count})");
+            }
+
+            if (document.HpSamples.Count > 0)
+            {
+                parts.Add($"HP: {document.HpConfiguration.MeasurementType ?? "-"} ({document.HpSamples.Count})");
+            }
+
+            parts.Add(IsPtBr
+                ? $"Carregado em {document.LoadedAtUtc.ToLocalTime():dd/MM/yyyy HH:mm:ss}"
+                : $"Loaded at {document.LoadedAtUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss}");
+
+            return string.Join(" | ", parts);
+        }
+
+        private string BuildStatus(ChannelSeries primarySeries, int visibleSeriesCount)
+        {
+            string unit = string.IsNullOrWhiteSpace(primarySeries.Unit) ? string.Empty : $" {NormalizeUnit(primarySeries.Unit)}";
+            string channelText = visibleSeriesCount > 1
+                ? (IsPtBr ? "e comparação conjunta habilitada" : "and joint comparison enabled")
+                : string.Empty;
+            return IsPtBr
+                ? $"{primarySeries.DisplayName}: {primarySeries.NumericSamples.Count} amostras numéricas {channelText}. Unidade base:{unit}"
+                : $"{primarySeries.DisplayName}: {primarySeries.NumericSamples.Count} numeric samples {channelText}. Base unit:{unit}";
+        }
+
+        private string BuildJointCorrelationValue(List<ChannelSeries> scopedSeries)
+        {
+            if (scopedSeries.Count < 2)
+            {
+                return "-";
+            }
+
+            List<SynchronizedPair> pairs = Synchronize(scopedSeries[0], scopedSeries[1]);
+            if (pairs.Count == 0)
+            {
+                return "-";
+            }
+
+            double? correlation = Correlation(pairs.Select(pair => pair.LeftValue), pairs.Select(pair => pair.RightValue));
+            return FormatNullable(correlation, "0.000");
+        }
+
+        private static ChannelSeries? BuildSeries(string displayName, string? measurementType, IReadOnlyList<AcquisitionAnalysisSample> sourceSamples)
+        {
+            List<NumericSample> numericSamples = sourceSamples
+                .Where(sample => sample.NumericValue.HasValue)
+                .Select(sample => new NumericSample(sample.ElapsedSeconds, sample.SampleTimestamp, sample.NumericValue!.Value))
+                .OrderBy(sample => sample.ElapsedSeconds)
+                .ToList();
+
+            if (numericSamples.Count == 0)
+            {
+                return null;
+            }
+
+            return new ChannelSeries(
+                sourceSamples[0].Kind,
+                displayName,
+                measurementType ?? string.Empty,
+                sourceSamples.FirstOrDefault(sample => !string.IsNullOrWhiteSpace(sample.Unit))?.Unit ?? string.Empty,
+                numericSamples);
+        }
+
+        private (double Start, double End) ResolveScope(List<ChannelSeries> series)
+        {
+            if (series.Count == 0)
+            {
+                return (0d, 0d);
+            }
+
+            double globalStart = series.Min(item => item.NumericSamples.Min(sample => sample.ElapsedSeconds));
+            double globalEnd = series.Max(item => item.NumericSamples.Max(sample => sample.ElapsedSeconds));
+            double duration = Math.Max(0d, globalEnd - globalStart);
+
+            return SelectedPeriodFilter switch
+            {
+                var option when option == FirstHalfLabel => (globalStart, globalStart + (duration * 0.5d)),
+                var option when option == SecondHalfLabel => (globalStart + (duration * 0.5d), globalEnd),
+                var option when option == LastQuarterLabel => (globalStart + (duration * 0.75d), globalEnd),
+                _ => (globalStart, globalEnd)
+            };
+        }
+
+        private List<AnalysisWindowRow> BuildWindows(ChannelSeries series)
+        {
+            List<AnalysisWindowRow> rows = [];
+            int windowCount = Math.Clamp(series.NumericSamples.Count / 100, 4, 8);
+            int chunkSize = Math.Max(1, series.NumericSamples.Count / windowCount);
+
+            for (int index = 0; index < windowCount; index++)
+            {
+                List<NumericSample> chunk = series.NumericSamples
+                    .Skip(index * chunkSize)
+                    .Take(index == windowCount - 1 ? int.MaxValue : chunkSize)
+                    .ToList();
+                if (chunk.Count == 0)
+                {
+                    continue;
+                }
+
+                double average = Average(chunk.Select(sample => sample.NumericValue));
+                double delta = chunk.Max(sample => sample.NumericValue) - chunk.Min(sample => sample.NumericValue);
+                int outlierCount = CountOutliers(chunk.Select(sample => sample.NumericValue));
+                double stdDev = StandardDeviation(chunk.Select(sample => sample.NumericValue));
+                string status = ResolveWindowStatus(stdDev, average, outlierCount, chunk.Count);
+                string note = BuildWindowNote(series, average, delta, outlierCount);
+                rows.Add(new AnalysisWindowRow(
+                    $"CUR-{index + 1:00}",
+                    FormatTime(chunk.First().ElapsedSeconds),
+                    FormatTime(chunk.Last().ElapsedSeconds),
+                    IsPtBr ? $"{chunk.Count} amostras" : $"{chunk.Count} samples",
+                    FormatValue(average, series.Unit),
+                    FormatValue(delta, series.Unit),
+                    status,
+                    chunk.Max(sample => sample.NumericValue),
+                    chunk.Min(sample => sample.NumericValue),
+                    average,
+                    note,
+                    $"{series.DisplayName} {series.MeasurementType} {status} {note}"));
+            }
+
+            return rows;
+        }
+
+        private string BuildWindowNote(ChannelSeries series, double average, double delta, int outlierCount)
+        {
+            double relativeDelta = average == 0d ? 0d : Math.Abs(delta / average) * 100d;
+            return IsPtBr
+                ? $"{series.DisplayName} em {series.MeasurementType}. Variação relativa de {relativeDelta:0.###}% e {outlierCount} ponto(s) fora do padrão estatístico."
+                : $"{series.DisplayName} on {series.MeasurementType}. Relative spread {relativeDelta:0.###}% with {outlierCount} point(s) outside the statistical pattern.";
+        }
+
+        private string ResolveWindowStatus(double stdDev, double average, int outlierCount, int sampleCount)
+        {
+            double relativeStdDev = average == 0d ? 0d : Math.Abs(stdDev / average) * 100d;
+            double outlierRate = sampleCount == 0 ? 0d : (outlierCount / (double)sampleCount) * 100d;
+
+            if (relativeStdDev > 5d || outlierRate > 10d)
+            {
+                return IsPtBr ? "Crítico" : "Critical";
+            }
+
+            if (relativeStdDev > 1.5d || outlierRate > 3d)
+            {
+                return IsPtBr ? "Atenção" : "Attention";
+            }
+
+            return IsPtBr ? "Estável" : "Stable";
+        }
+
+        private List<SynchronizedPair> Synchronize(ChannelSeries left, ChannelSeries right)
+        {
+            List<SynchronizedPair> pairs = [];
+            int leftIndex = 0;
+            int rightIndex = 0;
+            double tolerance = ResolveSynchronizationTolerance(left.NumericSamples, right.NumericSamples);
+
+            while (leftIndex < left.NumericSamples.Count && rightIndex < right.NumericSamples.Count)
+            {
+                NumericSample leftSample = left.NumericSamples[leftIndex];
+                NumericSample rightSample = right.NumericSamples[rightIndex];
+                double delta = leftSample.ElapsedSeconds - rightSample.ElapsedSeconds;
+
+                if (Math.Abs(delta) <= tolerance)
+                {
+                    pairs.Add(new SynchronizedPair(leftSample, rightSample, delta));
+                    leftIndex++;
+                    rightIndex++;
+                    continue;
+                }
+
+                if (delta < 0)
+                {
+                    leftIndex++;
+                }
+                else
+                {
+                    rightIndex++;
+                }
+            }
+
+            return pairs;
+        }
+
+        private static double ResolveSynchronizationTolerance(
+            IReadOnlyList<NumericSample> left,
+            IReadOnlyList<NumericSample> right)
+        {
+            double leftRate = EstimateSampleRate(left);
+            double rightRate = EstimateSampleRate(right);
+            double leftInterval = leftRate <= 0 ? 0.25d : 1d / leftRate;
+            double rightInterval = rightRate <= 0 ? 0.25d : 1d / rightRate;
+            return Math.Max(0.05d, Math.Max(leftInterval, rightInterval) * 1.5d);
+        }
+
+        private static MetricRow? BuildPowerMetric(ChannelSeries left, ChannelSeries right, IReadOnlyList<SynchronizedPair> pairs)
+        {
+            bool leftVoltage = string.Equals(left.Unit, "V", StringComparison.OrdinalIgnoreCase);
+            bool rightVoltage = string.Equals(right.Unit, "V", StringComparison.OrdinalIgnoreCase);
+            bool leftCurrent = string.Equals(left.Unit, "A", StringComparison.OrdinalIgnoreCase);
+            bool rightCurrent = string.Equals(right.Unit, "A", StringComparison.OrdinalIgnoreCase);
+            if ((!leftVoltage || !rightCurrent) && (!rightVoltage || !leftCurrent))
+            {
+                return null;
+            }
+
+            IEnumerable<double> values = pairs.Select(pair =>
+                (leftVoltage ? pair.LeftValue : pair.RightValue) *
+                (leftCurrent ? pair.LeftValue : pair.RightValue));
+            return new MetricRow("Power", $"{values.Average():0.####} W");
+        }
+
+        private static MetricRow? BuildResistanceMetric(ChannelSeries left, ChannelSeries right, IReadOnlyList<SynchronizedPair> pairs)
+        {
+            bool leftVoltage = string.Equals(left.Unit, "V", StringComparison.OrdinalIgnoreCase);
+            bool rightVoltage = string.Equals(right.Unit, "V", StringComparison.OrdinalIgnoreCase);
+            bool leftCurrent = string.Equals(left.Unit, "A", StringComparison.OrdinalIgnoreCase);
+            bool rightCurrent = string.Equals(right.Unit, "A", StringComparison.OrdinalIgnoreCase);
+            if ((!leftVoltage || !rightCurrent) && (!rightVoltage || !leftCurrent))
+            {
+                return null;
+            }
+
+            List<double> resistanceValues = pairs
+                .Select(pair =>
+                {
+                    double voltage = leftVoltage ? pair.LeftValue : pair.RightValue;
+                    double current = leftCurrent ? pair.LeftValue : pair.RightValue;
+                    return Math.Abs(current) < 1e-9 ? double.NaN : voltage / current;
+                })
+                .Where(value => !double.IsNaN(value) && !double.IsInfinity(value))
+                .ToList();
+
+            return resistanceValues.Count == 0
+                ? null
+                : new MetricRow("Resistance", $"{resistanceValues.Average():0.####} Ω");
+        }
+
+        private static MetricRow? BuildThermalDriftMetric(ChannelSeries left, ChannelSeries right, IReadOnlyList<SynchronizedPair> pairs)
+        {
+            bool leftTemperature = string.Equals(left.Unit, "°C", StringComparison.OrdinalIgnoreCase) || string.Equals(left.Unit, "Â°C", StringComparison.OrdinalIgnoreCase);
+            bool rightTemperature = string.Equals(right.Unit, "°C", StringComparison.OrdinalIgnoreCase) || string.Equals(right.Unit, "Â°C", StringComparison.OrdinalIgnoreCase);
+            if (leftTemperature == rightTemperature)
+            {
+                return null;
+            }
+
+            IEnumerable<double> temperatures = pairs.Select(pair => leftTemperature ? pair.LeftValue : pair.RightValue);
+            IEnumerable<double> measuredValues = pairs.Select(pair => leftTemperature ? pair.RightValue : pair.LeftValue);
+            double? slope = RegressionSlope(temperatures, measuredValues);
+            if (!slope.HasValue)
+            {
+                return null;
+            }
+
+            string unit = leftTemperature ? right.Unit : left.Unit;
+            return new MetricRow("Thermal drift", $"{slope.Value:0.####} {NormalizeUnit(unit)}/°C");
+        }
+
+        private string FormatPrimaryMetric(ChannelSeries? series, Func<ChannelSeries, double> selector)
+        {
+            if (series is null || series.NumericSamples.Count == 0)
+            {
+                return "-";
+            }
+
+            return FormatValue(selector(series), series.Unit);
+        }
+
+        private string FormatValue(double value, string? unit)
+        {
+            string number = value.ToString("0.####", CultureInfo.InvariantCulture);
+            return string.IsNullOrWhiteSpace(unit) ? number : $"{number} {NormalizeUnit(unit)}";
+        }
+
+        private static string NormalizeUnit(string? unit)
+        {
+            return string.IsNullOrWhiteSpace(unit)
+                ? string.Empty
+                : unit.Replace("Â", string.Empty, StringComparison.Ordinal);
+        }
+
+        private static string FormatNullable(double? value, string format)
+        {
+            return value.HasValue ? value.Value.ToString(format, CultureInfo.InvariantCulture) : "-";
+        }
+
+        private static string FormatDuration(double seconds)
+        {
+            return TimeSpan.FromSeconds(Math.Max(seconds, 0d)).ToString(@"hh\:mm\:ss\.fff", CultureInfo.InvariantCulture);
+        }
+
+        private static string FormatTime(double seconds)
+        {
+            return TimeSpan.FromSeconds(Math.Max(seconds, 0d)).ToString(@"hh\:mm\:ss\.fff", CultureInfo.InvariantCulture);
+        }
+
+        private string ResolveOption(ObservableCollection<string> options, string? preferredValue)
+        {
+            if (!string.IsNullOrWhiteSpace(preferredValue))
+            {
+                string? match = options.FirstOrDefault(option => string.Equals(option, preferredValue, StringComparison.OrdinalIgnoreCase));
+                if (match is not null)
+                {
+                    return match;
+                }
+            }
+
+            return options.FirstOrDefault() ?? string.Empty;
+        }
+
+        private string AllStatusLabel => StatusFilterOptions.FirstOrDefault() ?? string.Empty;
+        private string FirstHalfLabel => PeriodFilterOptions.ElementAtOrDefault(1) ?? string.Empty;
+        private string SecondHalfLabel => PeriodFilterOptions.ElementAtOrDefault(2) ?? string.Empty;
+        private string LastQuarterLabel => PeriodFilterOptions.ElementAtOrDefault(3) ?? string.Empty;
+
+        private static void ReplaceOptions(ObservableCollection<string> target, IEnumerable<string> values)
+        {
+            target.Clear();
+            foreach (string value in values)
+            {
+                target.Add(value);
+            }
+        }
+
+        private static double Average(IEnumerable<double> values)
+        {
+            List<double> materialized = values.ToList();
+            return materialized.Count == 0 ? 0d : materialized.Average();
+        }
+
+        private static double StandardDeviation(IEnumerable<double> values)
+        {
+            List<double> materialized = values.ToList();
+            if (materialized.Count <= 1)
+            {
+                return 0d;
+            }
+
+            double mean = materialized.Average();
+            double variance = materialized.Sum(value => Math.Pow(value - mean, 2d)) / materialized.Count;
+            return Math.Sqrt(variance);
+        }
+
+        private static int CountOutliers(IEnumerable<double> values)
+        {
+            List<double> materialized = values.ToList();
+            if (materialized.Count < 3)
+            {
+                return 0;
+            }
+
+            double mean = materialized.Average();
+            double stdDev = StandardDeviation(materialized);
+            if (stdDev <= double.Epsilon)
+            {
+                return 0;
+            }
+
+            return materialized.Count(value => Math.Abs(value - mean) > stdDev * 3d);
+        }
+
+        private static double? Correlation(IEnumerable<double> leftValues, IEnumerable<double> rightValues)
+        {
+            List<double> left = leftValues.ToList();
+            List<double> right = rightValues.ToList();
+            if (left.Count != right.Count || left.Count < 2)
+            {
+                return null;
+            }
+
+            double leftMean = left.Average();
+            double rightMean = right.Average();
+            double numerator = 0d;
+            double leftDenominator = 0d;
+            double rightDenominator = 0d;
+
+            for (int index = 0; index < left.Count; index++)
+            {
+                double leftDelta = left[index] - leftMean;
+                double rightDelta = right[index] - rightMean;
+                numerator += leftDelta * rightDelta;
+                leftDenominator += leftDelta * leftDelta;
+                rightDenominator += rightDelta * rightDelta;
+            }
+
+            if (leftDenominator <= double.Epsilon || rightDenominator <= double.Epsilon)
+            {
+                return null;
+            }
+
+            return numerator / Math.Sqrt(leftDenominator * rightDenominator);
+        }
+
+        private static double? RegressionSlope(IEnumerable<double> xs, IEnumerable<double> ys)
+        {
+            List<double> xValues = xs.ToList();
+            List<double> yValues = ys.ToList();
+            if (xValues.Count != yValues.Count || xValues.Count < 2)
+            {
+                return null;
+            }
+
+            double meanX = xValues.Average();
+            double meanY = yValues.Average();
+            double numerator = 0d;
+            double denominator = 0d;
+
+            for (int index = 0; index < xValues.Count; index++)
+            {
+                double dx = xValues[index] - meanX;
+                numerator += dx * (yValues[index] - meanY);
+                denominator += dx * dx;
+            }
+
+            return denominator <= double.Epsilon ? null : numerator / denominator;
+        }
+
+        private static double EstimateSampleRate(IReadOnlyList<NumericSample> samples)
+        {
+            if (samples.Count < 2)
+            {
+                return 0d;
+            }
+
+            double duration = samples.Last().ElapsedSeconds - samples.First().ElapsedSeconds;
+            return duration <= 0d ? 0d : (samples.Count - 1) / duration;
+        }
+
+        private static double ComputeRelativeDispersion(IEnumerable<double> values)
+        {
+            List<double> materialized = values.ToList();
+            if (materialized.Count == 0)
+            {
+                return 0d;
+            }
+
+            double mean = materialized.Average();
+            if (Math.Abs(mean) <= double.Epsilon)
+            {
+                return 0d;
+            }
+
+            return (StandardDeviation(materialized) / Math.Abs(mean)) * 100d;
+        }
+
+        private sealed record ChannelSeries(
+            InstrumentKind Kind,
+            string DisplayName,
+            string MeasurementType,
+            string Unit,
+            IReadOnlyList<NumericSample> NumericSamples)
+        {
+            public double DurationSeconds => NumericSamples.Count == 0
+                ? 0d
+                : NumericSamples.Last().ElapsedSeconds - NumericSamples.First().ElapsedSeconds;
+        }
+
+        private sealed record NumericSample(double ElapsedSeconds, DateTime SampleTimestamp, double NumericValue);
+
+        private sealed record SynchronizedPair(NumericSample Left, NumericSample Right, double DeltaSeconds)
+        {
+            public double LeftValue => Left.NumericValue;
+            public double RightValue => Right.NumericValue;
+        }
+
+        public sealed record PlotSeriesDefinition(string Label, double[] Xs, double[] Ys, string Unit);
+        public sealed record HistogramDefinition(double[] Centers, double[] Counts, string Unit);
 
         public sealed class AnalysisWindowRow
         {
-            public AnalysisWindowRow(
-                string code,
-                string cursorStart,
-                string cursorEnd,
-                string samplesInRange,
-                string averageValue,
-                string deltaValue,
-                string status,
-                double maximum,
-                double minimum,
-                double average,
-                string notes)
+            public AnalysisWindowRow(string code, string cursorStart, string cursorEnd, string samplesInRange, string averageValue, string deltaValue, string status, double maximum, double minimum, double average, string notes, string searchIndex)
             {
                 Code = code;
                 CursorStart = cursorStart;
@@ -207,29 +1208,24 @@ namespace DMM_Line.ViewModels.Pages
                 Minimum = minimum;
                 Average = average;
                 Notes = notes;
+                SearchIndex = searchIndex;
             }
 
             public string Code { get; }
-
             public string CursorStart { get; }
-
             public string CursorEnd { get; }
-
             public string SamplesInRange { get; }
-
             public string AverageValue { get; }
-
             public string DeltaValue { get; }
-
             public string Status { get; }
-
             public double Maximum { get; }
-
             public double Minimum { get; }
-
             public double Average { get; }
-
             public string Notes { get; }
+            public string SearchIndex { get; }
         }
+
+        public sealed record StageSummaryRow(string Name, string SampleCount, string AverageValue, string MinimumValue, string MaximumValue, string StdDevValue, string OutlierCount);
+        public sealed record MetricRow(string Label, string Value);
     }
 }
