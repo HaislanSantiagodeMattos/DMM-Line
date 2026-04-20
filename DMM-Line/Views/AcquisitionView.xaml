@@ -12,6 +12,22 @@
              d:Background="#FFF8FAFD"
              d:DesignHeight="860"
              d:DesignWidth="1280">
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="StartButtonBackgroundBrush" Color="#FF2F855A" />
+        <SolidColorBrush x:Key="StartButtonBorderBrush" Color="#FF2F855A" />
+        <SolidColorBrush x:Key="StartButtonHoverBrush" Color="#FF276749" />
+        <SolidColorBrush x:Key="StartButtonPressedBrush" Color="#FF22543D" />
+
+        <SolidColorBrush x:Key="PauseButtonBackgroundBrush" Color="#FF2563EB" />
+        <SolidColorBrush x:Key="PauseButtonBorderBrush" Color="#FF2563EB" />
+        <SolidColorBrush x:Key="PauseButtonHoverBrush" Color="#FF1D4ED8" />
+        <SolidColorBrush x:Key="PauseButtonPressedBrush" Color="#FF1E40AF" />
+
+        <SolidColorBrush x:Key="StopButtonBackgroundBrush" Color="#FFC53030" />
+        <SolidColorBrush x:Key="StopButtonBorderBrush" Color="#FFC53030" />
+        <SolidColorBrush x:Key="StopButtonHoverBrush" Color="#FFB91C1C" />
+        <SolidColorBrush x:Key="StopButtonPressedBrush" Color="#FF991B1B" />
+    </UserControl.Resources>
     <Grid x:Name="grid_AcquisitionLayout"
           Background="{DynamicResource ShellContentBackgroundBrush}"
           d:Background="#FFF8FAFD">
@@ -432,16 +448,14 @@
                                 MinWidth="96"
                                 Padding="10,4"
                                 FontSize="12"
-                                Background="#FF2F855A"
-                                BorderBrush="#FF2F855A"
                                 Foreground="White"
                                 IsEnabled="{Binding CanStartAcquisition}"
                                 VerticalAlignment="Bottom"
                                 Margin="0,22,0,0">
                             <Button.Style>
                                 <Style TargetType="Button">
-                                    <Setter Property="Background" Value="#FF2F855A" />
-                                    <Setter Property="BorderBrush" Value="#FF2F855A" />
+                                    <Setter Property="Background" Value="{DynamicResource StartButtonBackgroundBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource StartButtonBorderBrush}" />
                                     <Setter Property="Foreground" Value="White" />
                                     <Setter Property="BorderThickness" Value="1" />
                                     <Setter Property="Template">
@@ -462,13 +476,13 @@
                                     </Setter>
                                     <Style.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="#FF2F855A" />
-                                            <Setter Property="BorderBrush" Value="#FF2F855A" />
+                                            <Setter Property="Background" Value="{DynamicResource StartButtonHoverBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource StartButtonHoverBrush}" />
                                             <Setter Property="Foreground" Value="White" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter Property="Background" Value="#FF2F855A" />
-                                            <Setter Property="BorderBrush" Value="#FF2F855A" />
+                                            <Setter Property="Background" Value="{DynamicResource StartButtonPressedBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource StartButtonPressedBrush}" />
                                             <Setter Property="Foreground" Value="White" />
                                         </Trigger>
                                     </Style.Triggers>
@@ -486,16 +500,14 @@
                                 MinWidth="96"
                                 Padding="10,4"
                                 FontSize="12"
-                                Background="#FF2563EB"
-                                BorderBrush="#FF2563EB"
                                 Foreground="White"
                                 IsEnabled="{Binding CanPauseAcquisition}"
                                 VerticalAlignment="Bottom"
                                 Margin="12,22,0,0">
                             <Button.Style>
                                 <Style TargetType="Button">
-                                    <Setter Property="Background" Value="#FF2563EB" />
-                                    <Setter Property="BorderBrush" Value="#FF2563EB" />
+                                    <Setter Property="Background" Value="{DynamicResource PauseButtonBackgroundBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource PauseButtonBorderBrush}" />
                                     <Setter Property="Foreground" Value="White" />
                                     <Setter Property="BorderThickness" Value="1" />
                                     <Setter Property="Template">
@@ -516,13 +528,13 @@
                                     </Setter>
                                     <Style.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="#FF2563EB" />
-                                            <Setter Property="BorderBrush" Value="#FF2563EB" />
+                                            <Setter Property="Background" Value="{DynamicResource PauseButtonHoverBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource PauseButtonHoverBrush}" />
                                             <Setter Property="Foreground" Value="White" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter Property="Background" Value="#FF2563EB" />
-                                            <Setter Property="BorderBrush" Value="#FF2563EB" />
+                                            <Setter Property="Background" Value="{DynamicResource PauseButtonPressedBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource PauseButtonPressedBrush}" />
                                             <Setter Property="Foreground" Value="White" />
                                         </Trigger>
                                     </Style.Triggers>
@@ -540,16 +552,14 @@
                                     MinWidth="96"
                                     Padding="10,4"
                                     FontSize="12"
-                                    Background="#FFC53030"
-                                    BorderBrush="#FFC53030"
                                     Foreground="White"
                                     IsEnabled="{Binding CanStopAcquisition}"
                                     VerticalAlignment="Bottom"
                                     Margin="12,22,0,0">
                                 <Button.Style>
                                     <Style TargetType="Button">
-                                        <Setter Property="Background" Value="#FFC53030" />
-                                        <Setter Property="BorderBrush" Value="#FFC53030" />
+                                        <Setter Property="Background" Value="{DynamicResource StopButtonBackgroundBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource StopButtonBorderBrush}" />
                                         <Setter Property="Foreground" Value="White" />
                                         <Setter Property="BorderThickness" Value="1" />
                                         <Setter Property="Template">
@@ -570,13 +580,13 @@
                                         </Setter>
                                         <Style.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter Property="Background" Value="#FFC53030" />
-                                                <Setter Property="BorderBrush" Value="#FFC53030" />
+                                                <Setter Property="Background" Value="{DynamicResource StopButtonHoverBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource StopButtonHoverBrush}" />
                                                 <Setter Property="Foreground" Value="White" />
                                             </Trigger>
                                             <Trigger Property="IsPressed" Value="True">
-                                                <Setter Property="Background" Value="#FFC53030" />
-                                                <Setter Property="BorderBrush" Value="#FFC53030" />
+                                                <Setter Property="Background" Value="{DynamicResource StopButtonPressedBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource StopButtonPressedBrush}" />
                                                 <Setter Property="Foreground" Value="White" />
                                             </Trigger>
                                         </Style.Triggers>

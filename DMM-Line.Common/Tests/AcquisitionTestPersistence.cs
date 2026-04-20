@@ -28,7 +28,8 @@ namespace DMM_Line.Common.Tests
         string? MeasurementType,
         string? Nplc,
         string? SampleRate,
-        string? Range);
+        string? Range,
+        string? ConfirmedRange);
 
     public sealed record HpTestConfiguration(
         bool IsConnected,
@@ -36,6 +37,7 @@ namespace DMM_Line.Common.Tests
         string? Resolution,
         string? SampleRate,
         string? Range,
+        string? ConfirmedRange,
         string? PowerLineFrequency);
 
     public sealed record AcquisitionTestMeasurement(

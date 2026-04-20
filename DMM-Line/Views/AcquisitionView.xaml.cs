@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.ComponentModel;
 using System.IO;
 using Microsoft.Win32;
@@ -11,6 +11,9 @@ using DMM_Line.Common.Tests;
 using DMM_Line.ViewModels.Pages;
 using ScottPlot;
 using Wpf.Ui.Appearance;
+using MediaColor = System.Windows.Media.Color;
+using MediaSolidColorBrush = System.Windows.Media.SolidColorBrush;
+using MediaColorConverter = System.Windows.Media.ColorConverter;
 
 namespace DMM_Line.Views
 {
@@ -23,6 +26,7 @@ namespace DMM_Line.Views
         private readonly List<PendingSample> _pendingSamples = [];
         private readonly object _plotLock = new();
         private readonly object _pendingSamplesLock = new();
+        private readonly SemaphoreSlim _configurationApplyLock = new(1, 1);
         private ScottPlot.Plottables.Scatter? _hantekScatter;
         private ScottPlot.Plottables.Scatter? _hpScatter;
         private bool _plotsInitialized;
@@ -31,6 +35,7 @@ namespace DMM_Line.Views
         private Stopwatch? _acquisitionStopwatch;
         private bool _isPaused;
         private bool _plotDirty;
+        private int _configurationRevision;
         private IAcquisitionTestSession? _testSession;
 
         public AcquisitionView()
@@ -71,6 +76,7 @@ namespace DMM_Line.Views
             cb_HpRange.SelectionChanged += AcquisitionConfiguration_SelectionChanged;
 
             ApplySampleColumnHeaders();
+            ApplyAcquisitionButtonTheme();
             ConfigureSignalPlot(DataContext as AcquisitionViewModel);
             SyncConnectedTabs();
             SubscribeThemeService();
@@ -208,7 +214,7 @@ namespace DMM_Line.Views
 
                 vm.SetInstrumentConfigurationError(
                     InstrumentKind.HantekHdm3065,
-                    "AquisiÃ§Ã£o rapida indisponivel. Alternando para o modo de leitura unitaria.");
+                    "Aquisição rápida indisponível. Alternando para o modo de leitura unitária.");
             }
 
             await RunStandardChannelLoopAsync(vm, channel, configuredDuration, cancellationToken);
@@ -634,7 +640,7 @@ namespace DMM_Line.Views
 
             if (!TryParseMeasurement(rawMeasurement, out double numericValue))
             {
-                vm.SetInstrumentConfigurationError(kind, $"Leitura invÃ¡lida: {rawMeasurement}");
+                vm.SetInstrumentConfigurationError(kind, $"Leitura inválida: {rawMeasurement}");
                 return false;
             }
 
@@ -692,8 +698,16 @@ namespace DMM_Line.Views
                 return;
             }
 
+            int currentRevision = Interlocked.Increment(ref _configurationRevision);
+
             try
             {
+                await _configurationApplyLock.WaitAsync();
+                if (currentRevision != _configurationRevision)
+                {
+                    return;
+                }
+
                 if (sender == cb_HantekNplc || sender == cb_HantekSampleRate || sender == cb_HantekMeasurementType || sender == cb_HantekRange)
                 {
                     await vm.ApplyHantekConfigurationAsync(
@@ -720,6 +734,13 @@ namespace DMM_Line.Views
                 else
                 {
                     vm.SetInstrumentConfigurationError(InstrumentKind.Hp3478A, ex.Message);
+                }
+            }
+            finally
+            {
+                if (_configurationApplyLock.CurrentCount == 0)
+                {
+                    _configurationApplyLock.Release();
                 }
             }
 
@@ -759,6 +780,7 @@ namespace DMM_Line.Views
         {
             Dispatcher.Invoke(() =>
             {
+                ApplyAcquisitionButtonTheme();
                 ConfigureSignalPlot(DataContext as AcquisitionViewModel);
                 if (_hantekYs.Count > 0 || _hpYs.Count > 0)
                 {
@@ -786,6 +808,33 @@ namespace DMM_Line.Views
 
             themeService = null;
             return false;
+        }
+
+        private void ApplyAcquisitionButtonTheme()
+        {
+            bool isDark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
+
+            SetBrushResource("StartButtonHoverBrush", isDark ? "#FF48BB78" : "#FF276749");
+            SetBrushResource("StartButtonPressedBrush", isDark ? "#FF38A169" : "#FF22543D");
+
+            SetBrushResource("PauseButtonHoverBrush", isDark ? "#FF60A5FA" : "#FF1D4ED8");
+            SetBrushResource("PauseButtonPressedBrush", isDark ? "#FF3B82F6" : "#FF1E40AF");
+
+            SetBrushResource("StopButtonHoverBrush", isDark ? "#FFEF4444" : "#FFB91C1C");
+            SetBrushResource("StopButtonPressedBrush", isDark ? "#FFE53E3E" : "#FF991B1B");
+        }
+
+        private void SetBrushResource(string key, string hexColor)
+        {
+            MediaColor color = (MediaColor)MediaColorConverter.ConvertFromString(hexColor)!;
+
+            if (Resources[key] is MediaSolidColorBrush brush)
+            {
+                brush.Color = color;
+                return;
+            }
+
+            Resources[key] = new MediaSolidColorBrush(color);
         }
 
         private void ConfigureSignalPlot(AcquisitionViewModel? vm)
@@ -1185,3 +1234,5 @@ namespace DMM_Line.Views
         private sealed record PendingSample(InstrumentKind Kind, string RawMeasurement, DateTime SampleTime);
     }
 }
+
+

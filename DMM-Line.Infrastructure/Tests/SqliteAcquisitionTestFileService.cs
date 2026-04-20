@@ -49,6 +49,7 @@ namespace DMM_Line.Infrastructure.Tests
                     Nplc TEXT NULL,
                     SampleRate TEXT NULL,
                     RangeValue TEXT NULL,
+                    ConfirmedRangeValue TEXT NULL,
                     SavedAtUtc TEXT NOT NULL
                 );
 
@@ -59,6 +60,7 @@ namespace DMM_Line.Infrastructure.Tests
                     Resolution TEXT NULL,
                     SampleRate TEXT NULL,
                     RangeValue TEXT NULL,
+                    ConfirmedRangeValue TEXT NULL,
                     PowerLineFrequency TEXT NULL,
                     SavedAtUtc TEXT NOT NULL
                 );
@@ -105,6 +107,7 @@ namespace DMM_Line.Infrastructure.Tests
                     Nplc,
                     SampleRate,
                     RangeValue,
+                    ConfirmedRangeValue,
                     SavedAtUtc)
                 VALUES (
                     1,
@@ -113,6 +116,7 @@ namespace DMM_Line.Infrastructure.Tests
                     $nplc,
                     $sampleRate,
                     $rangeValue,
+                    $confirmedRangeValue,
                     $savedAtUtc);
                 """;
             hantekCommand.Parameters.AddWithValue("$isConnected", hantekConfiguration.IsConnected ? 1 : 0);
@@ -120,6 +124,7 @@ namespace DMM_Line.Infrastructure.Tests
             hantekCommand.Parameters.AddWithValue("$nplc", (object?)hantekConfiguration.Nplc ?? DBNull.Value);
             hantekCommand.Parameters.AddWithValue("$sampleRate", (object?)hantekConfiguration.SampleRate ?? DBNull.Value);
             hantekCommand.Parameters.AddWithValue("$rangeValue", (object?)hantekConfiguration.Range ?? DBNull.Value);
+            hantekCommand.Parameters.AddWithValue("$confirmedRangeValue", (object?)hantekConfiguration.ConfirmedRange ?? DBNull.Value);
             hantekCommand.Parameters.AddWithValue("$savedAtUtc", savedAtUtc);
             await hantekCommand.ExecuteNonQueryAsync(cancellationToken);
 
@@ -133,6 +138,7 @@ namespace DMM_Line.Infrastructure.Tests
                     Resolution,
                     SampleRate,
                     RangeValue,
+                    ConfirmedRangeValue,
                     PowerLineFrequency,
                     SavedAtUtc)
                 VALUES (
@@ -142,6 +148,7 @@ namespace DMM_Line.Infrastructure.Tests
                     $resolution,
                     $sampleRate,
                     $rangeValue,
+                    $confirmedRangeValue,
                     $powerLineFrequency,
                     $savedAtUtc);
                 """;
@@ -150,6 +157,7 @@ namespace DMM_Line.Infrastructure.Tests
             hpCommand.Parameters.AddWithValue("$resolution", (object?)hpConfiguration.Resolution ?? DBNull.Value);
             hpCommand.Parameters.AddWithValue("$sampleRate", (object?)hpConfiguration.SampleRate ?? DBNull.Value);
             hpCommand.Parameters.AddWithValue("$rangeValue", (object?)hpConfiguration.Range ?? DBNull.Value);
+            hpCommand.Parameters.AddWithValue("$confirmedRangeValue", (object?)hpConfiguration.ConfirmedRange ?? DBNull.Value);
             hpCommand.Parameters.AddWithValue("$powerLineFrequency", (object?)hpConfiguration.PowerLineFrequency ?? DBNull.Value);
             hpCommand.Parameters.AddWithValue("$savedAtUtc", savedAtUtc);
             await hpCommand.ExecuteNonQueryAsync(cancellationToken);

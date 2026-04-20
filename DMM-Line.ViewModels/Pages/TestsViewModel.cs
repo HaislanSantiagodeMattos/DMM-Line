@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 using DMM_Line.Common.Instruments;
@@ -27,6 +27,7 @@ namespace DMM_Line.ViewModels.Pages
         private string _summaryOutlierValue = "-";
         private string _summaryExtraTitle = string.Empty;
         private string _summaryExtraValue = "-";
+        private string _sessionDescription = string.Empty;
         private bool _hasJointAnalysis;
 
         public TestsViewModel()
@@ -46,6 +47,8 @@ namespace DMM_Line.ViewModels.Pages
             AnalysisWindows = [];
             StageSummaries = [];
             JointMetrics = [];
+            HantekMeasurementRows = [];
+            HpMeasurementRows = [];
             PeriodFilterOptions = [];
             InstrumentFilterOptions = [];
             StatusFilterOptions = [];
@@ -57,6 +60,8 @@ namespace DMM_Line.ViewModels.Pages
         public ObservableCollection<AnalysisWindowRow> AnalysisWindows { get; }
         public ObservableCollection<StageSummaryRow> StageSummaries { get; }
         public ObservableCollection<MetricRow> JointMetrics { get; }
+        public ObservableCollection<MeasurementGridRow> HantekMeasurementRows { get; }
+        public ObservableCollection<MeasurementGridRow> HpMeasurementRows { get; }
         public ObservableCollection<string> PeriodFilterOptions { get; }
         public ObservableCollection<string> InstrumentFilterOptions { get; }
         public ObservableCollection<string> StatusFilterOptions { get; }
@@ -127,6 +132,12 @@ namespace DMM_Line.ViewModels.Pages
             }
         }
 
+        public string SessionDescription
+        {
+            get => _sessionDescription;
+            set => SetProperty(ref _sessionDescription, value);
+        }
+
         public string Title => IsPtBr ? "Análise" : "Analysis";
         public string Subtitle => IsPtBr
             ? "Leitura analítica do ensaio com estatísticas, cursores, histogramas, etapas e correlação entre instrumentos."
@@ -162,6 +173,10 @@ namespace DMM_Line.ViewModels.Pages
         public string LoadedSessionTitle => IsPtBr ? "Ensaio carregado" : "Loaded session";
         public string LoadedSessionName => _loadedSessionName;
         public string LoadedSessionDetails => _loadedSessionDetails;
+        public string LoadedSessionNameTitle => IsPtBr ? "Arquivo .dmm" : ".dmm file";
+        public string SummaryTestDateTitle => IsPtBr ? "Data e hora do teste" : "Test date and time";
+        public string SummaryTestDateValue => BuildTestDateValue();
+        public string TestDescriptionTabTitle => IsPtBr ? "Descrição do ensaio" : "Test description";
         public string OverviewTabTitle => IsPtBr ? "Visão geral" : "Overview";
         public string StagesTabTitle => IsPtBr ? "Etapas" : "Stages";
         public string JointTabTitle => IsPtBr ? "Análise conjunta" : "Joint analysis";
@@ -175,6 +190,17 @@ namespace DMM_Line.ViewModels.Pages
         public string OpenButton => IsPtBr ? "Abrir sessão" : "Open session";
         public string ExportButton => IsPtBr ? "Exportar análise" : "Export analysis";
         public string StatusMessage => _statusMessage;
+        public string TimeSeriesTabTitle => IsPtBr ? "Série temporal" : "Time series";
+        public string HantekHistogramTabTitle => IsPtBr ? "Histograma HDM3065" : "HDM3065 histogram";
+        public string HpHistogramTabTitle => IsPtBr ? "Histograma HP 3478A" : "HP 3478A histogram";
+        public string HantekMeasurementsTabTitle => IsPtBr ? "Medições HDM3065" : "HDM3065 measurements";
+        public string HpMeasurementsTabTitle => IsPtBr ? "Medições HP 3478A" : "HP 3478A measurements";
+        public string MeasurementsGridTitle => IsPtBr ? "Medições carregadas" : "Loaded measurements";
+        public string MeasurementsColumnElapsed => IsPtBr ? "Tempo (s)" : "Time (s)";
+        public string MeasurementsColumnMeasurement => IsPtBr ? "Medição" : "Measurement";
+        public string MeasurementsColumnUnit => IsPtBr ? "Unidade" : "Unit";
+        public string MeasurementsColumnTimestamp => IsPtBr ? "Data e hora" : "Date and time";
+        public string MeasurementsColumnRaw => IsPtBr ? "Leitura bruta" : "Raw reading";
 
         public string SummaryMaximumValue
         {
@@ -233,6 +259,9 @@ namespace DMM_Line.ViewModels.Pages
             private set => SetProperty(ref _hasJointAnalysis, value);
         }
 
+        public bool HasHantekMeasurements => HantekMeasurementRows.Count > 0;
+        public bool HasHpMeasurements => HpMeasurementRows.Count > 0;
+
         public bool CanApplyLoadedConfiguration => HasDocumentLoaded && _acquisitionViewModel is not null;
 
         private bool IsPtBr => LocalizationService.CurrentLanguage == AppLanguage.PortugueseBrazil;
@@ -247,10 +276,12 @@ namespace DMM_Line.ViewModels.Pages
             _document = await _analysisService.LoadAsync(filePath, cancellationToken);
             _loadedSessionName = Path.GetFileName(filePath);
             _loadedSessionDetails = BuildSessionDetails(_document);
+            SessionDescription = _loadedSessionDetails;
             RebuildFilterOptions();
             RefreshAnalysis();
             OnPropertyChanged(nameof(LoadedSessionName));
             OnPropertyChanged(nameof(LoadedSessionDetails));
+            OnPropertyChanged(nameof(SummaryTestDateValue));
             OnPropertyChanged(nameof(HasDocumentLoaded));
             OnPropertyChanged(nameof(CanApplyLoadedConfiguration));
         }
@@ -335,44 +366,57 @@ namespace DMM_Line.ViewModels.Pages
                 .ToArray();
         }
 
-        public HistogramDefinition GetHistogram()
+        public HistogramDefinition GetHistogram(InstrumentKind kind)
         {
-            ChannelSeries? primary = GetPrimarySeries();
+            ChannelSeries? primary = GetSeries(kind);
             if (primary is null || primary.NumericSamples.Count == 0)
             {
-                return new HistogramDefinition(Array.Empty<double>(), Array.Empty<double>(), string.Empty);
+                return new HistogramDefinition(Array.Empty<double>(), string.Empty);
             }
 
-            IReadOnlyList<double> values = primary.NumericSamples.Select(sample => sample.NumericValue).ToArray();
-            if (values.Count == 1)
+            double[] values = [.. primary.NumericSamples.Select(sample => sample.NumericValue)];
+            return new HistogramDefinition(values, primary.Unit);
+        }
+
+        public HistogramSpecificationDefinition? GetHistogramSpecification(InstrumentKind kind)
+        {
+            if (_document is null)
             {
-                return new HistogramDefinition([values[0]], [1d], primary.Unit);
+                return null;
             }
 
-            double min = values.Min();
-            double max = values.Max();
-            if (Math.Abs(max - min) < double.Epsilon)
+            string? measurementType;
+            string? range;
+
+            if (kind == InstrumentKind.HantekHdm3065)
             {
-                return new HistogramDefinition([min], [values.Count], primary.Unit);
+                measurementType = _document.HantekConfiguration.MeasurementType;
+                range = _document.HantekConfiguration.ConfirmedRange ?? _document.HantekConfiguration.Range;
             }
-
-            int binCount = Math.Clamp((int)Math.Sqrt(values.Count), 8, 24);
-            double width = (max - min) / binCount;
-            double[] centers = new double[binCount];
-            double[] counts = new double[binCount];
-
-            for (int index = 0; index < binCount; index++)
+            else
             {
-                centers[index] = min + ((index + 0.5d) * width);
+                measurementType = _document.HpConfiguration.MeasurementType;
+                range = _document.HpConfiguration.ConfirmedRange ?? _document.HpConfiguration.Range;
             }
 
-            foreach (double value in values)
+            if (string.IsNullOrWhiteSpace(measurementType) ||
+                string.IsNullOrWhiteSpace(range) ||
+                !TryParseEngineeringValue(range, out double parsedRange))
             {
-                int binIndex = Math.Min((int)((value - min) / width), binCount - 1);
-                counts[binIndex]++;
+                return null;
             }
 
-            return new HistogramDefinition(centers, counts, primary.Unit);
+            if (IsBipolarMeasurement(measurementType))
+            {
+                return new HistogramSpecificationDefinition(-parsedRange, parsedRange);
+            }
+
+            if (IsNonNegativeMeasurement(measurementType))
+            {
+                return new HistogramSpecificationDefinition(0d, parsedRange);
+            }
+
+            return null;
         }
 
         protected override void OnLanguageChanged()
@@ -411,11 +455,26 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(DetailsRateLabel));
             OnPropertyChanged(nameof(DetailsNotesLabel));
             OnPropertyChanged(nameof(LoadedSessionTitle));
+            OnPropertyChanged(nameof(LoadedSessionNameTitle));
+            OnPropertyChanged(nameof(SummaryTestDateTitle));
+            OnPropertyChanged(nameof(SummaryTestDateValue));
+            OnPropertyChanged(nameof(TestDescriptionTabTitle));
             OnPropertyChanged(nameof(OverviewTabTitle));
             OnPropertyChanged(nameof(StagesTabTitle));
             OnPropertyChanged(nameof(JointTabTitle));
             OnPropertyChanged(nameof(PlotCardTitle));
             OnPropertyChanged(nameof(HistogramCardTitle));
+            OnPropertyChanged(nameof(TimeSeriesTabTitle));
+            OnPropertyChanged(nameof(HantekHistogramTabTitle));
+            OnPropertyChanged(nameof(HpHistogramTabTitle));
+            OnPropertyChanged(nameof(HantekMeasurementsTabTitle));
+            OnPropertyChanged(nameof(HpMeasurementsTabTitle));
+            OnPropertyChanged(nameof(MeasurementsGridTitle));
+            OnPropertyChanged(nameof(MeasurementsColumnElapsed));
+            OnPropertyChanged(nameof(MeasurementsColumnMeasurement));
+            OnPropertyChanged(nameof(MeasurementsColumnUnit));
+            OnPropertyChanged(nameof(MeasurementsColumnTimestamp));
+            OnPropertyChanged(nameof(MeasurementsColumnRaw));
             OnPropertyChanged(nameof(PlotEmptyMessage));
             OnPropertyChanged(nameof(StageGridTitle));
             OnPropertyChanged(nameof(JointGridTitle));
@@ -471,6 +530,24 @@ namespace DMM_Line.ViewModels.Pages
             SelectedStatusFilter = ResolveOption(StatusFilterOptions, previousStatus);
         }
 
+        private string BuildTestDateValue()
+        {
+            if (_document is null)
+            {
+                return "-";
+            }
+
+            DateTime? sampleTimestamp = _document.HantekSamples
+                .Concat(_document.HpSamples)
+                .OrderBy(sample => sample.SampleTimestamp)
+                .Select(sample => (DateTime?)sample.SampleTimestamp)
+                .FirstOrDefault();
+
+            return sampleTimestamp.HasValue
+                ? sampleTimestamp.Value.ToString("dd/MM/yyyy HH:mm:ss")
+                : "-";
+        }
+
         private void RefreshAnalysis()
         {
             if (_document is null)
@@ -478,6 +555,8 @@ namespace DMM_Line.ViewModels.Pages
                 SetEmptyState();
                 return;
             }
+
+            PopulateMeasurementRows();
 
             List<ChannelSeries> scopedSeries = GetScopedSeries();
             ChannelSeries? primarySeries = GetPrimarySeries(scopedSeries);
@@ -519,6 +598,8 @@ namespace DMM_Line.ViewModels.Pages
             AnalysisWindows.Clear();
             StageSummaries.Clear();
             JointMetrics.Clear();
+            HantekMeasurementRows.Clear();
+            HpMeasurementRows.Clear();
             SummaryMaximumValue = "-";
             SummaryMinimumValue = "-";
             SummaryAverageValue = "-";
@@ -533,9 +614,59 @@ namespace DMM_Line.ViewModels.Pages
             _statusMessage = _loadedSessionDetails;
             SelectedWindow = null;
             HasJointAnalysis = false;
+            OnPropertyChanged(nameof(HasHantekMeasurements));
+            OnPropertyChanged(nameof(HasHpMeasurements));
             OnPropertyChanged(nameof(LoadedSessionName));
             OnPropertyChanged(nameof(LoadedSessionDetails));
             OnPropertyChanged(nameof(StatusMessage));
+        }
+
+        private ChannelSeries? GetSeries(InstrumentKind kind)
+        {
+            if (_document is null)
+            {
+                return null;
+            }
+
+            return kind == InstrumentKind.HantekHdm3065
+                ? BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekSamples)
+                : BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpSamples);
+        }
+
+        private void PopulateMeasurementRows()
+        {
+            HantekMeasurementRows.Clear();
+            HpMeasurementRows.Clear();
+
+            if (_document is null)
+            {
+                OnPropertyChanged(nameof(HasHantekMeasurements));
+                OnPropertyChanged(nameof(HasHpMeasurements));
+                return;
+            }
+
+            foreach (AcquisitionAnalysisSample sample in _document.HantekSamples.OrderBy(sample => sample.SampleTimestamp))
+            {
+                HantekMeasurementRows.Add(new MeasurementGridRow(
+                    sample.ElapsedSeconds.ToString("0.000", CultureInfo.InvariantCulture),
+                    sample.NumericValue?.ToString("0.######", CultureInfo.InvariantCulture) ?? sample.RawMeasurement,
+                    NormalizeUnit(sample.Unit),
+                    sample.SampleTimestamp.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture),
+                    sample.RawMeasurement));
+            }
+
+            foreach (AcquisitionAnalysisSample sample in _document.HpSamples.OrderBy(sample => sample.SampleTimestamp))
+            {
+                HpMeasurementRows.Add(new MeasurementGridRow(
+                    sample.ElapsedSeconds.ToString("0.000", CultureInfo.InvariantCulture),
+                    sample.NumericValue?.ToString("0.######", CultureInfo.InvariantCulture) ?? sample.RawMeasurement,
+                    NormalizeUnit(sample.Unit),
+                    sample.SampleTimestamp.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture),
+                    sample.RawMeasurement));
+            }
+
+            OnPropertyChanged(nameof(HasHantekMeasurements));
+            OnPropertyChanged(nameof(HasHpMeasurements));
         }
 
         private List<ChannelSeries> GetScopedSeries()
@@ -787,6 +918,55 @@ namespace DMM_Line.ViewModels.Pages
                 numericSamples);
         }
 
+        private static bool TryParseEngineeringValue(string text, out double value)
+        {
+            value = 0d;
+            string[] tokens = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length == 0 ||
+                !double.TryParse(tokens[0].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double numericValue))
+            {
+                return false;
+            }
+
+            string suffix = tokens.Length > 1 ? tokens[1].ToLowerInvariant() : string.Empty;
+            double multiplier = suffix switch
+            {
+                "uv" => 1e-6,
+                "mv" => 1e-3,
+                "v" => 1d,
+                "ua" => 1e-6,
+                "ma" => 1e-3,
+                "a" => 1d,
+                "ohm" => 1d,
+                "kohm" => 1e3,
+                "mohm" => 1e6,
+                "nf" => 1e-9,
+                "uf" => 1e-6,
+                "hz" => 1d,
+                "khz" => 1e3,
+                "mhz" => 1e6,
+                _ => 1d
+            };
+
+            value = numericValue * multiplier;
+            return true;
+        }
+
+        private static bool IsBipolarMeasurement(string measurementType)
+        {
+            return measurementType.Contains("V DC", StringComparison.OrdinalIgnoreCase) ||
+                   measurementType.Contains("V AC", StringComparison.OrdinalIgnoreCase) ||
+                   measurementType.Contains("A DC", StringComparison.OrdinalIgnoreCase) ||
+                   measurementType.Contains("A AC", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsNonNegativeMeasurement(string measurementType)
+        {
+            return measurementType.Contains("Resistance", StringComparison.OrdinalIgnoreCase) ||
+                   measurementType.Contains("Capacitance", StringComparison.OrdinalIgnoreCase) ||
+                   measurementType.Contains("Frequency", StringComparison.OrdinalIgnoreCase);
+        }
+
         private (double Start, double End) ResolveScope(List<ChannelSeries> series)
         {
             if (series.Count == 0)
@@ -959,7 +1139,7 @@ namespace DMM_Line.ViewModels.Pages
 
             return resistanceValues.Count == 0
                 ? null
-                : new MetricRow("Resistance", $"{resistanceValues.Average():0.####} Ω");
+                : new MetricRow("Resistance", $"{resistanceValues.Average():0.####} Î©");
         }
 
         private static MetricRow? BuildThermalDriftMetric(ChannelSeries left, ChannelSeries right, IReadOnlyList<SynchronizedPair> pairs)
@@ -1191,7 +1371,8 @@ namespace DMM_Line.ViewModels.Pages
         }
 
         public sealed record PlotSeriesDefinition(string Label, double[] Xs, double[] Ys, string Unit);
-        public sealed record HistogramDefinition(double[] Centers, double[] Counts, string Unit);
+        public sealed record HistogramDefinition(double[] Values, string Unit);
+        public sealed record MeasurementGridRow(string ElapsedSeconds, string Measurement, string Unit, string SampleTimestamp, string RawMeasurement);
 
         public sealed class AnalysisWindowRow
         {
@@ -1227,5 +1408,7 @@ namespace DMM_Line.ViewModels.Pages
 
         public sealed record StageSummaryRow(string Name, string SampleCount, string AverageValue, string MinimumValue, string MaximumValue, string StdDevValue, string OutlierCount);
         public sealed record MetricRow(string Label, string Value);
+        public sealed record HistogramSpecificationDefinition(double LowerSpecLimit, double UpperSpecLimit);
     }
 }
+

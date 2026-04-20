@@ -1,4 +1,4 @@
-<UserControl x:Class="DMM_Line.Views.TestsView"
+﻿<UserControl x:Class="DMM_Line.Views.TestsView"
              x:Name="uc_TestsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -11,60 +11,42 @@
              d:DataContext="{d:DesignInstance Type=viewModels:TestsViewModel, IsDesignTimeCreatable=True}"
              d:DesignHeight="900"
              d:DesignWidth="1440">
-    <Grid Background="{DynamicResource ShellContentBackgroundBrush}">
+    <Grid x:Name="grid_TestsLayout"
+          Background="{DynamicResource ShellContentBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" MinHeight="96" />
+            <RowDefinition />
         </Grid.RowDefinitions>
 
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="360" />
-            </Grid.ColumnDefinitions>
-
-            <StackPanel>
-                <Label Padding="0"
+        <Grid x:Name="grid_TestsHeader">
+            <StackPanel x:Name="sp_TestsHeader">
+                <Label x:Name="txt_TestsTitle"
+                       Padding="0"
                        FontSize="30"
                        FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                        Content="{Binding Title}" />
-                <TextBlock Margin="0,8,0,0"
-                           Opacity="0.72"
-                           TextWrapping="Wrap"
-                           Text="{Binding Subtitle}" />
+                <Label x:Name="txt_TestsSubtitle"
+                       Margin="0,8,0,0"
+                       Padding="0"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                    <TextBlock Text="{Binding Subtitle}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </Label>
             </StackPanel>
-
-            <ui:Card Grid.Column="1"
-                     Padding="16">
-                <StackPanel>
-                    <TextBlock FontWeight="SemiBold"
-                               Text="{Binding LoadedSessionTitle}" />
-                    <TextBlock Margin="0,8,0,0"
-                               FontWeight="SemiBold"
-                               TextWrapping="Wrap"
-                               Text="{Binding LoadedSessionName}" />
-                    <TextBlock Margin="0,6,0,0"
-                               Opacity="0.72"
-                               TextWrapping="Wrap"
-                               Text="{Binding LoadedSessionDetails}" />
-                    <TextBlock Margin="0,10,0,0"
-                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                               TextWrapping="Wrap"
-                               Text="{Binding StatusMessage}" />
-                </StackPanel>
-            </ui:Card>
         </Grid>
 
-        <ui:Card Grid.Row="1"
-                 Margin="0,20,0,0"
-                 Padding="20">
-            <Grid>
+        <ui:Card x:Name="card_TestsFilters"
+                 Grid.Row="1"
+                 Padding="16">
+            <Grid x:Name="grid_TestsFilters">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="16" />
-                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="16" />
                     <ColumnDefinition Width="220" />
                     <ColumnDefinition Width="16" />
@@ -72,51 +54,44 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel>
-                    <TextBlock Opacity="0.72"
-                               Text="{Binding PeriodFilterLabel}" />
-                    <ComboBox Margin="0,6,0,0"
-                              ItemsSource="{Binding PeriodFilterOptions}"
-                              SelectedItem="{Binding SelectedPeriodFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Button x:Name="btn_OpenSession"
+                        MinWidth="120"
+                        VerticalAlignment="Bottom"
+                        Click="OpenSession_Click"
+                        Content="{Binding OpenButton}" />
+
+                <StackPanel x:Name="sp_TestsSessionFile"
+                            Grid.Column="2">
+                    <Label x:Name="txt_TestsSessionFileLabel"
+                           Padding="0"
+                           Opacity="0.72"
+                           Content="{Binding LoadedSessionNameTitle}" />
+                    <Label x:Name="txt_TestsSessionFileValue"
+                           Margin="0,6,0,0"
+                           Padding="0"
+                           FontWeight="SemiBold"
+                           Content="{Binding LoadedSessionName}" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="2">
-                    <TextBlock Opacity="0.72"
-                               Text="{Binding InstrumentFilterLabel}" />
-                    <ComboBox Margin="0,6,0,0"
+                <StackPanel x:Name="sp_TestsInstrumentFilter"
+                            Grid.Column="4">
+                    <Label x:Name="txt_TestsInstrumentFilterLabel"
+                           Padding="0"
+                           Opacity="0.72"
+                           Content="{Binding InstrumentFilterLabel}" />
+                    <ComboBox x:Name="cb_TestsInstrumentFilter"
+                              Margin="0,6,0,0"
                               ItemsSource="{Binding InstrumentFilterOptions}"
                               SelectedItem="{Binding SelectedInstrumentFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="4">
-                    <TextBlock Opacity="0.72"
-                               Text="{Binding StatusFilterLabel}" />
-                    <ComboBox Margin="0,6,0,0"
-                              ItemsSource="{Binding StatusFilterOptions}"
-                              SelectedItem="{Binding SelectedStatusFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="6">
-                    <TextBlock Opacity="0.72"
-                               Text="{Binding SearchFilterLabel}" />
-                    <TextBox Margin="0,6,0,0"
-                             Text="{Binding SearchFilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="7"
+                <StackPanel x:Name="sp_TestsActions"
+                            Grid.Column="7"
                             Margin="18,0,0,0"
                             VerticalAlignment="Bottom"
                             Orientation="Horizontal">
-                    <Button MinWidth="120"
-                            Click="OpenSession_Click"
-                            Content="{Binding OpenButton}" />
-                    <Button MinWidth="150"
-                            Margin="12,0,0,0"
-                            Click="ApplyConfiguration_Click"
-                            IsEnabled="{Binding CanApplyLoadedConfiguration}"
-                            Content="{Binding ReuseButton}" />
-                    <Button MinWidth="130"
-                            Margin="12,0,0,0"
+                    <Button x:Name="btn_ExportAnalysis"
+                            MinWidth="130"
                             Click="ExportAnalysis_Click"
                             IsEnabled="{Binding HasDocumentLoaded}"
                             Content="{Binding ExportButton}" />
@@ -124,312 +99,363 @@
             </Grid>
         </ui:Card>
 
-        <UniformGrid Grid.Row="2"
-                     Margin="0,20,0,0"
-                     Rows="2"
-                     Columns="3">
-            <ui:Card Margin="0,0,16,16"
-                     Padding="18">
-                <StackPanel>
-                    <TextBlock Opacity="0.72"
-                               Text="{Binding SummaryMaximumTitle}" />
-                    <TextBlock Margin="0,8,0,0"
-                               FontSize="24"
-                               FontWeight="SemiBold"
-                               Text="{Binding SummaryMaximumValue}" />
+        <UniformGrid x:Name="grid_TestsSummary"
+                     Grid.Row="2"
+                     Margin="0,10,0,6"
+                     Rows="1"
+                     Columns="6">
+            <ui:Card x:Name="card_SummaryMaximum"
+                     Margin="0,0,10,0"
+                     Padding="8">
+                <StackPanel x:Name="sp_SummaryMaximum">
+                    <Label x:Name="txt_SummaryMaximumLabel"
+                           Padding="0"
+                           Opacity="0.72"
+                           Content="{Binding SummaryMaximumTitle}" />
+                    <Label x:Name="txt_SummaryMaximumValue"
+                           Margin="0,4,0,0"
+                           Padding="0"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Content="{Binding SummaryMaximumValue}" />
                 </StackPanel>
             </ui:Card>
-            <ui:Card Margin="0,0,16,16"
-                     Padding="18">
-                <StackPanel>
-                    <TextBlock Opacity="0.72"
-                               Text="{Binding SummaryMinimumTitle}" />
-                    <TextBlock Margin="0,8,0,0"
-                               FontSize="24"
-                               FontWeight="SemiBold"
-                               Text="{Binding SummaryMinimumValue}" />
+            <ui:Card x:Name="card_SummaryMinimum"
+                     Margin="0,0,10,0"
+                     Padding="8">
+                <StackPanel x:Name="sp_SummaryMinimum">
+                    <Label x:Name="txt_SummaryMinimumLabel"
+                           Padding="0"
+                           Opacity="0.72"
+                           Content="{Binding SummaryMinimumTitle}" />
+                    <Label x:Name="txt_SummaryMinimumValue"
+                           Margin="0,4,0,0"
+                           Padding="0"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Content="{Binding SummaryMinimumValue}" />
                 </StackPanel>
             </ui:Card>
-            <ui:Card Margin="0,0,0,16"
-                     Padding="18">
-                <StackPanel>
-                    <TextBlock Opacity="0.72"
-                               Text="{Binding SummaryAverageTitle}" />
-                    <TextBlock Margin="0,8,0,0"
-                               FontSize="24"
-                               FontWeight="SemiBold"
-                               Text="{Binding SummaryAverageValue}" />
+            <ui:Card x:Name="card_SummaryAverage"
+                     Margin="0,0,10,0"
+                     Padding="8">
+                <StackPanel x:Name="sp_SummaryAverage">
+                    <Label x:Name="txt_SummaryAverageLabel"
+                           Padding="0"
+                           Opacity="0.72"
+                           Content="{Binding SummaryAverageTitle}" />
+                    <Label x:Name="txt_SummaryAverageValue"
+                           Margin="0,4,0,0"
+                           Padding="0"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Content="{Binding SummaryAverageValue}" />
                 </StackPanel>
             </ui:Card>
-            <ui:Card Margin="0,0,16,0"
-                     Padding="18">
-                <StackPanel>
-                    <TextBlock Opacity="0.72"
-                               Text="{Binding SummaryStdDevTitle}" />
-                    <TextBlock Margin="0,8,0,0"
-                               FontSize="24"
-                               FontWeight="SemiBold"
-                               Text="{Binding SummaryStdDevValue}" />
+            <ui:Card x:Name="card_SummaryStdDev"
+                     Margin="0,0,10,0"
+                     Padding="8">
+                <StackPanel x:Name="sp_SummaryStdDev">
+                    <Label x:Name="txt_SummaryStdDevLabel"
+                           Padding="0"
+                           Opacity="0.72"
+                           Content="{Binding SummaryStdDevTitle}" />
+                    <Label x:Name="txt_SummaryStdDevValue"
+                           Margin="0,4,0,0"
+                           Padding="0"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Content="{Binding SummaryStdDevValue}" />
                 </StackPanel>
             </ui:Card>
-            <ui:Card Margin="0,0,16,0"
-                     Padding="18">
-                <StackPanel>
-                    <TextBlock Opacity="0.72"
-                               Text="{Binding SummaryOutlierTitle}" />
-                    <TextBlock Margin="0,8,0,0"
-                               FontSize="24"
-                               FontWeight="SemiBold"
-                               Text="{Binding SummaryOutlierValue}" />
+            <ui:Card x:Name="card_SummaryExtra"
+                     Margin="0,0,10,0"
+                     Padding="8">
+                <StackPanel x:Name="sp_SummaryExtra">
+                    <Label x:Name="txt_SummaryExtraLabel"
+                           Padding="0"
+                           Opacity="0.72"
+                           Content="{Binding SummaryExtraTitle}" />
+                    <Label x:Name="txt_SummaryExtraValue"
+                           Margin="0,4,0,0"
+                           Padding="0"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Content="{Binding SummaryExtraValue}" />
                 </StackPanel>
             </ui:Card>
-            <ui:Card Padding="18">
-                <StackPanel>
-                    <TextBlock Opacity="0.72"
-                               Text="{Binding SummaryExtraTitle}" />
-                    <TextBlock Margin="0,8,0,0"
-                               FontSize="24"
-                               FontWeight="SemiBold"
-                               Text="{Binding SummaryExtraValue}" />
+            <ui:Card x:Name="card_SummaryTestDate"
+                     Margin="0"
+                     Padding="8">
+                <StackPanel x:Name="sp_SummaryTestDate">
+                    <Label x:Name="txt_SummaryTestDateLabel"
+                           Padding="0"
+                           Opacity="0.72"
+                           Content="{Binding SummaryTestDateTitle}" />
+                    <Label x:Name="txt_SummaryTestDateValue"
+                           Margin="0,4,0,0"
+                           Padding="0"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Content="{Binding SummaryTestDateValue}" />
                 </StackPanel>
             </ui:Card>
         </UniformGrid>
 
-        <Grid Grid.Row="3"
-              Margin="0,20,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.25*" />
-                <ColumnDefinition Width="20" />
-                <ColumnDefinition Width="1*" />
-            </Grid.ColumnDefinitions>
-
-            <Grid>
+        <Grid x:Name="grid_TestsContent"
+              Grid.Row="3"
+              Margin="0,12,0,0"
+              VerticalAlignment="Stretch">
+            <Grid x:Name="grid_TestsPlotArea">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="16" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <ui:Card Padding="16">
-                    <Grid>
+                <ui:Card x:Name="card_TimeSeriesPlot"
+                         Padding="12"
+                         Margin="0"
+                         HorizontalContentAlignment="Stretch"
+                         VerticalContentAlignment="Stretch"
+                         VerticalAlignment="Stretch">
+                    <Grid x:Name="grid_TimeSeriesHost"
+                          VerticalAlignment="Stretch">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <TextBlock FontWeight="SemiBold"
-                                   Text="{Binding PlotCardTitle}" />
-                        <scottplot:WpfPlot x:Name="plot_TimeSeries"
-                                           Grid.Row="1"
-                                           MinHeight="260"
-                                           Margin="0,12,0,0" />
-                    </Grid>
-                </ui:Card>
-
-                <ui:Card Grid.Row="2"
-                         Padding="16">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <TextBlock FontWeight="SemiBold"
-                                   Text="{Binding HistogramCardTitle}" />
-                        <scottplot:WpfPlot x:Name="plot_Histogram"
-                                           Grid.Row="1"
-                                           MinHeight="260"
-                                           Margin="0,12,0,0" />
+                        <Label x:Name="txt_TimeSeriesPlotTitle"
+                               Padding="0"
+                               FontWeight="SemiBold"
+                               Content="{Binding PlotCardTitle}" />
+                        <TabControl x:Name="tab_AnalysisPlots"
+                                    Grid.Row="1"
+                                    Margin="0,8,0,0"
+                                    HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    Background="Transparent"
+                                    BorderThickness="0">
+                            <TabItem x:Name="tab_TimeSeries"
+                                     Header="{Binding TimeSeriesTabTitle}">
+                                <Grid x:Name="grid_TimeSeriesPlot"
+                                      Margin="0,8,0,0"
+                                      HorizontalAlignment="Stretch"
+                                      VerticalAlignment="Stretch">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <StackPanel x:Name="sp_TimeSeriesCursorInfo"
+                                                Orientation="Horizontal">
+                                        <Label x:Name="txt_Cursor1Info"
+                                               Margin="0,0,18,0"
+                                               Padding="0"
+                                               Opacity="0.78"
+                                               Content="Cursor 1: -" />
+                                        <Label x:Name="txt_Cursor2Info"
+                                               Margin="0,0,18,0"
+                                               Padding="0"
+                                               Opacity="0.78"
+                                               Content="Cursor 2: -" />
+                                        <Label x:Name="txt_CursorDeltaInfo"
+                                               Padding="0"
+                                               Opacity="0.78"
+                                               Content="Delta: -" />
+                                    </StackPanel>
+                                    <scottplot:WpfPlot x:Name="plot_TimeSeries"
+                                                       Grid.Row="1"
+                                                       MinHeight="260"
+                                                       Margin="0,8,0,0"
+                                                       HorizontalAlignment="Stretch"
+                                                       VerticalAlignment="Stretch" />
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="tab_TestDescription"
+                                     Header="{Binding TestDescriptionTabTitle}">
+                                <Grid x:Name="grid_TestDescription"
+                                      Margin="0,8,0,0"
+                                      VerticalAlignment="Stretch">
+                                    <TextBox x:Name="tb_TestDescription"
+                                             AcceptsReturn="True"
+                                             VerticalAlignment="Stretch"
+                                             VerticalScrollBarVisibility="Auto"
+                                             TextWrapping="Wrap"
+                                             Text="{Binding SessionDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="tab_HantekHistogram"
+                                     
+                                     Header="{Binding HantekHistogramTabTitle}">
+                                <Grid x:Name="grid_HantekHistogram"
+                                      Margin="0,8,0,0"
+                                      VerticalAlignment="Stretch">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <scottplot:WpfPlot x:Name="plot_HantekHistogram"
+                                                       MinHeight="260"
+                                                       VerticalAlignment="Stretch" />
+                                    <WrapPanel x:Name="wp_HantekHistogramStats"
+                                               Grid.Row="1"
+                                               Margin="0,12,0,0"
+                                               ItemHeight="24"
+                                               ItemWidth="250">
+                                        <Label x:Name="txt_HantekHistogramMean"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Média aritmética dos valores medidos."
+                                               Content="Média: -" />
+                                        <Label x:Name="txt_HantekHistogramMedian"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Mediana da distribuição, separando 50% inferior e 50% superior."
+                                               Content="Mediana: -" />
+                                        <Label x:Name="txt_HantekHistogramSigma1"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Faixa de um desvio padrão em torno da média."
+                                               Content="-1σ, +1σ: -" />
+                                        <Label x:Name="txt_HantekHistogramSigma2"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Faixa de dois desvios padrão em torno da média."
+                                               Content="-2σ, +2σ: -" />
+                                        <Label x:Name="txt_HantekHistogramLsl"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Lower Specification Limit: limite inferior de especificação."
+                                               Content="LSL: -" />
+                                        <Label x:Name="txt_HantekHistogramUsl"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Upper Specification Limit: limite superior de especificação."
+                                               Content="USL: -" />
+                                    </WrapPanel>
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="tab_HantekMeasurements"
+                                     
+                                     Header="{Binding HantekMeasurementsTabTitle}">
+                                <Grid x:Name="grid_HantekMeasurements"
+                                      Margin="0,8,0,0"
+                                      VerticalAlignment="Stretch">
+                                    <DataGrid x:Name="dg_HantekMeasurements"
+                                              AutoGenerateColumns="False"
+                                              CanUserAddRows="False"
+                                              CanUserDeleteRows="False"
+                                              IsReadOnly="True"
+                                              VerticalAlignment="Stretch"
+                                              ItemsSource="{Binding HantekMeasurementRows}">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnElapsed, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                Binding="{Binding ElapsedSeconds}"
+                                                                Width="0.9*" />
+                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnMeasurement, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                Binding="{Binding Measurement}"
+                                                                Width="1.1*" />
+                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnUnit, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                Binding="{Binding Unit}"
+                                                                Width="0.8*" />
+                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnTimestamp, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                Binding="{Binding SampleTimestamp}"
+                                                                Width="1.6*" />
+                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnRaw, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                Binding="{Binding RawMeasurement}"
+                                                                Width="1.4*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="tab_HpHistogram"
+                                     
+                                     Header="{Binding HpHistogramTabTitle}">
+                                <Grid x:Name="grid_HpHistogram"
+                                      Margin="0,8,0,0"
+                                      VerticalAlignment="Stretch">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <scottplot:WpfPlot x:Name="plot_HpHistogram"
+                                                       MinHeight="260"
+                                                       VerticalAlignment="Stretch" />
+                                    <WrapPanel x:Name="wp_HpHistogramStats"
+                                               Grid.Row="1"
+                                               Margin="0,12,0,0"
+                                               ItemHeight="24"
+                                               ItemWidth="250">
+                                        <Label x:Name="txt_HpHistogramMean"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Média aritmética dos valores medidos."
+                                               Content="Média: -" />
+                                        <Label x:Name="txt_HpHistogramMedian"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Mediana da distribuição, separando 50% inferior e 50% superior."
+                                               Content="Mediana: -" />
+                                        <Label x:Name="txt_HpHistogramSigma1"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Faixa de um desvio padrão em torno da média."
+                                               Content="-1σ, +1σ: -" />
+                                        <Label x:Name="txt_HpHistogramSigma2"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Faixa de dois desvios padrão em torno da média."
+                                               Content="-2σ, +2σ: -" />
+                                        <Label x:Name="txt_HpHistogramLsl"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Lower Specification Limit: limite inferior de especificação."
+                                               Content="LSL: -" />
+                                        <Label x:Name="txt_HpHistogramUsl"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Upper Specification Limit: limite superior de especificação."
+                                               Content="USL: -" />
+                                    </WrapPanel>
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="tab_HpMeasurements"
+                                     
+                                     Header="{Binding HpMeasurementsTabTitle}">
+                                <Grid x:Name="grid_HpMeasurements"
+                                      Margin="0,8,0,0"
+                                      VerticalAlignment="Stretch">
+                                    <DataGrid x:Name="dg_HpMeasurements"
+                                              AutoGenerateColumns="False"
+                                              CanUserAddRows="False"
+                                              CanUserDeleteRows="False"
+                                              IsReadOnly="True"
+                                              VerticalAlignment="Stretch"
+                                              ItemsSource="{Binding HpMeasurementRows}">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnElapsed, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                Binding="{Binding ElapsedSeconds}"
+                                                                Width="0.9*" />
+                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnMeasurement, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                Binding="{Binding Measurement}"
+                                                                Width="1.1*" />
+                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnUnit, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                Binding="{Binding Unit}"
+                                                                Width="0.8*" />
+                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnTimestamp, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                Binding="{Binding SampleTimestamp}"
+                                                                Width="1.6*" />
+                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnRaw, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                Binding="{Binding RawMeasurement}"
+                                                                Width="1.4*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Grid>
+                            </TabItem>
+                        </TabControl>
                     </Grid>
                 </ui:Card>
             </Grid>
-
-            <ui:Card Grid.Column="2"
-                     Padding="16">
-                <TabControl>
-                    <TabItem Header="{Binding OverviewTabTitle}">
-                        <Grid Margin="0,12,0,0">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="1.2*" />
-                                <RowDefinition Height="16" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-                                <StackPanel>
-                                    <TextBlock FontWeight="SemiBold"
-                                               Text="{Binding GridCardTitle}" />
-                                    <TextBlock Margin="0,6,0,0"
-                                               Opacity="0.72"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding GridCardSubtitle}" />
-                                </StackPanel>
-                                <DataGrid Grid.Row="1"
-                                          Margin="0,12,0,0"
-                                          AutoGenerateColumns="False"
-                                          CanUserAddRows="False"
-                                          CanUserDeleteRows="False"
-                                          IsReadOnly="True"
-                                          ItemsSource="{Binding AnalysisWindows}"
-                                          SelectedItem="{Binding SelectedWindow, Mode=TwoWay}">
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="{Binding DataContext.ColumnCode, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                            Binding="{Binding Code}"
-                                                            Width="0.75*" />
-                                        <DataGridTextColumn Header="{Binding DataContext.ColumnStart, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                            Binding="{Binding CursorStart}"
-                                                            Width="1*" />
-                                        <DataGridTextColumn Header="{Binding DataContext.ColumnInstrument, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                            Binding="{Binding CursorEnd}"
-                                                            Width="1*" />
-                                        <DataGridTextColumn Header="{Binding DataContext.ColumnProfile, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                            Binding="{Binding SamplesInRange}"
-                                                            Width="1*" />
-                                        <DataGridTextColumn Header="{Binding DataContext.ColumnDuration, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                            Binding="{Binding AverageValue}"
-                                                            Width="0.9*" />
-                                        <DataGridTextColumn Header="{Binding DataContext.ColumnSamples, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                            Binding="{Binding DeltaValue}"
-                                                            Width="0.9*" />
-                                        <DataGridTextColumn Header="{Binding DataContext.ColumnStatus, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                            Binding="{Binding Status}"
-                                                            Width="0.8*" />
-                                    </DataGrid.Columns>
-                                </DataGrid>
-                            </Grid>
-
-                            <Grid Grid.Row="2">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-
-                                <TextBlock FontWeight="SemiBold"
-                                           Text="{Binding DetailsCardTitle}" />
-                                <TextBlock Grid.Row="1"
-                                           Margin="0,8,0,0"
-                                           Opacity="0.72"
-                                           Text="{Binding DetailsInstrumentLabel}" />
-                                <TextBlock Grid.Row="1"
-                                           Margin="0,28,0,0"
-                                           FontWeight="SemiBold"
-                                           Text="{Binding SelectedWindowCursorStart}" />
-                                <TextBlock Grid.Row="2"
-                                           Margin="0,12,0,0"
-                                           Opacity="0.72"
-                                           Text="{Binding DetailsOperatorLabel}" />
-                                <TextBlock Grid.Row="2"
-                                           Margin="0,32,0,0"
-                                           FontWeight="SemiBold"
-                                           Text="{Binding SelectedWindowCursorEnd}" />
-                                <TextBlock Grid.Row="3"
-                                           Margin="0,12,0,0"
-                                           Opacity="0.72"
-                                           Text="{Binding DetailsRangeLabel}" />
-                                <TextBlock Grid.Row="3"
-                                           Margin="0,32,0,0"
-                                           FontWeight="SemiBold"
-                                           Text="{Binding SelectedWindowSamples}" />
-                                <TextBlock Grid.Row="4"
-                                           Margin="0,12,0,0"
-                                           Opacity="0.72"
-                                           Text="{Binding DetailsRateLabel}" />
-                                <StackPanel Grid.Row="4"
-                                            Margin="0,32,0,0">
-                                    <TextBlock FontWeight="SemiBold"
-                                               Text="{Binding SelectedWindowAverage}" />
-                                    <TextBlock Margin="0,8,0,0"
-                                               FontWeight="SemiBold"
-                                               Text="{Binding SelectedWindowDelta}" />
-                                </StackPanel>
-                                <Border Grid.Row="5"
-                                        Margin="0,16,0,0"
-                                        Padding="12"
-                                        Background="{DynamicResource ShellStatusPanelBackgroundBrush}"
-                                        CornerRadius="10">
-                                    <TextBlock TextWrapping="Wrap"
-                                               Text="{Binding SelectedWindowNotes}" />
-                                </Border>
-                            </Grid>
-                        </Grid>
-                    </TabItem>
-
-                    <TabItem Header="{Binding StagesTabTitle}">
-                        <Grid Margin="0,12,0,0">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <TextBlock FontWeight="SemiBold"
-                                       Text="{Binding StageGridTitle}" />
-                            <DataGrid Grid.Row="1"
-                                      Margin="0,12,0,0"
-                                      AutoGenerateColumns="False"
-                                      CanUserAddRows="False"
-                                      CanUserDeleteRows="False"
-                                      IsReadOnly="True"
-                                      ItemsSource="{Binding StageSummaries}">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Stage"
-                                                        Binding="{Binding Name}"
-                                                        Width="1*" />
-                                    <DataGridTextColumn Header="Samples"
-                                                        Binding="{Binding SampleCount}"
-                                                        Width="0.9*" />
-                                    <DataGridTextColumn Header="Avg"
-                                                        Binding="{Binding AverageValue}"
-                                                        Width="1*" />
-                                    <DataGridTextColumn Header="Min"
-                                                        Binding="{Binding MinimumValue}"
-                                                        Width="1*" />
-                                    <DataGridTextColumn Header="Max"
-                                                        Binding="{Binding MaximumValue}"
-                                                        Width="1*" />
-                                    <DataGridTextColumn Header="StdDev"
-                                                        Binding="{Binding StdDevValue}"
-                                                        Width="1*" />
-                                    <DataGridTextColumn Header="Outliers"
-                                                        Binding="{Binding OutlierCount}"
-                                                        Width="0.9*" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </Grid>
-                    </TabItem>
-
-                    <TabItem Header="{Binding JointTabTitle}">
-                        <Grid Margin="0,12,0,0">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <TextBlock FontWeight="SemiBold"
-                                       Text="{Binding JointGridTitle}" />
-                            <DataGrid Grid.Row="1"
-                                      Margin="0,12,0,0"
-                                      AutoGenerateColumns="False"
-                                      CanUserAddRows="False"
-                                      CanUserDeleteRows="False"
-                                      IsReadOnly="True"
-                                      ItemsSource="{Binding JointMetrics}">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Metric"
-                                                        Binding="{Binding Label}"
-                                                        Width="1.2*" />
-                                    <DataGridTextColumn Header="Value"
-                                                        Binding="{Binding Value}"
-                                                        Width="1.8*" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </Grid>
-                    </TabItem>
-                </TabControl>
-            </ui:Card>
         </Grid>
     </Grid>
 </UserControl>
+

@@ -50,21 +50,28 @@ namespace DMM_Line.Infrastructure.Tests
         {
             if (!await TableExistsAsync(connection, "HantekConfiguration", cancellationToken))
             {
-                return new HantekTestConfiguration(false, null, null, null, null);
+                return new HantekTestConfiguration(false, null, null, null, null, null);
             }
 
+            bool hasConfirmedRange = await ColumnExistsAsync(connection, "HantekConfiguration", "ConfirmedRangeValue", cancellationToken);
+
             await using SqliteCommand command = connection.CreateCommand();
-            command.CommandText =
-                """
-                SELECT IsConnected, MeasurementType, Nplc, SampleRate, RangeValue
-                FROM HantekConfiguration
-                WHERE Id = 1;
-                """;
+            command.CommandText = hasConfirmedRange
+                ? """
+                  SELECT IsConnected, MeasurementType, Nplc, SampleRate, RangeValue, ConfirmedRangeValue
+                  FROM HantekConfiguration
+                  WHERE Id = 1;
+                  """
+                : """
+                  SELECT IsConnected, MeasurementType, Nplc, SampleRate, RangeValue
+                  FROM HantekConfiguration
+                  WHERE Id = 1;
+                  """;
 
             await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
             if (!await reader.ReadAsync(cancellationToken))
             {
-                return new HantekTestConfiguration(false, null, null, null, null);
+                return new HantekTestConfiguration(false, null, null, null, null, null);
             }
 
             return new HantekTestConfiguration(
@@ -72,7 +79,8 @@ namespace DMM_Line.Infrastructure.Tests
                 ReadNullableString(reader, 1),
                 ReadNullableString(reader, 2),
                 ReadNullableString(reader, 3),
-                ReadNullableString(reader, 4));
+                ReadNullableString(reader, 4),
+                hasConfirmedRange ? ReadNullableString(reader, 5) : null);
         }
 
         private static async Task<HpTestConfiguration> ReadHpConfigurationAsync(
@@ -81,21 +89,28 @@ namespace DMM_Line.Infrastructure.Tests
         {
             if (!await TableExistsAsync(connection, "HpConfiguration", cancellationToken))
             {
-                return new HpTestConfiguration(false, null, null, null, null, null);
+                return new HpTestConfiguration(false, null, null, null, null, null, null);
             }
 
+            bool hasConfirmedRange = await ColumnExistsAsync(connection, "HpConfiguration", "ConfirmedRangeValue", cancellationToken);
+
             await using SqliteCommand command = connection.CreateCommand();
-            command.CommandText =
-                """
-                SELECT IsConnected, MeasurementType, Resolution, SampleRate, RangeValue, PowerLineFrequency
-                FROM HpConfiguration
-                WHERE Id = 1;
-                """;
+            command.CommandText = hasConfirmedRange
+                ? """
+                  SELECT IsConnected, MeasurementType, Resolution, SampleRate, RangeValue, ConfirmedRangeValue, PowerLineFrequency
+                  FROM HpConfiguration
+                  WHERE Id = 1;
+                  """
+                : """
+                  SELECT IsConnected, MeasurementType, Resolution, SampleRate, RangeValue, PowerLineFrequency
+                  FROM HpConfiguration
+                  WHERE Id = 1;
+                  """;
 
             await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
             if (!await reader.ReadAsync(cancellationToken))
             {
-                return new HpTestConfiguration(false, null, null, null, null, null);
+                return new HpTestConfiguration(false, null, null, null, null, null, null);
             }
 
             return new HpTestConfiguration(
@@ -104,7 +119,8 @@ namespace DMM_Line.Infrastructure.Tests
                 ReadNullableString(reader, 2),
                 ReadNullableString(reader, 3),
                 ReadNullableString(reader, 4),
-                ReadNullableString(reader, 5));
+                hasConfirmedRange ? ReadNullableString(reader, 5) : null,
+                ReadNullableString(reader, hasConfirmedRange ? 6 : 5));
         }
 
         private static async Task<IReadOnlyList<AcquisitionAnalysisSample>> ReadMeasurementsAsync(
@@ -158,6 +174,26 @@ namespace DMM_Line.Infrastructure.Tests
             command.Parameters.AddWithValue("$name", tableName);
             object? result = await command.ExecuteScalarAsync(cancellationToken);
             return Convert.ToInt32(result) > 0;
+        }
+
+        private static async Task<bool> ColumnExistsAsync(
+            SqliteConnection connection,
+            string tableName,
+            string columnName,
+            CancellationToken cancellationToken)
+        {
+            await using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = $"PRAGMA table_info({tableName});";
+            await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                if (string.Equals(reader.GetString(1), columnName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static string? ReadNullableString(SqliteDataReader reader, int ordinal)

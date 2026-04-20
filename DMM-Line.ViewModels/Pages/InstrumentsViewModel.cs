@@ -11,6 +11,8 @@ namespace DMM_Line.ViewModels.Pages
         private string _hpAddress;
         private string _hantekStatus;
         private string _hpStatus;
+        private string _hantekStatusState;
+        private string _hpStatusState;
         private string? _detectedHantekResourceName;
         private string? _detectedHpResourceName;
 
@@ -29,6 +31,8 @@ namespace DMM_Line.ViewModels.Pages
             _hpAddress = T("InstrumentsHpAddressValue");
             _hantekStatus = T("InstrumentsHantekStatus");
             _hpStatus = T("InstrumentsHpStatus");
+            _hantekStatusState = "Neutral";
+            _hpStatusState = "Neutral";
 
             DetectHantekCommand = new AsyncRelayCommand(DetectHantekAsync);
             ConnectHantekCommand = new AsyncRelayCommand(ConnectHantekAsync);
@@ -85,16 +89,33 @@ namespace DMM_Line.ViewModels.Pages
             private set => SetProperty(ref _hpStatus, value);
         }
 
+        public string HantekStatusState
+        {
+            get => _hantekStatusState;
+            private set => SetProperty(ref _hantekStatusState, value);
+        }
+
+        public string HpStatusState
+        {
+            get => _hpStatusState;
+            private set => SetProperty(ref _hpStatusState, value);
+        }
+
         private async Task DetectHantekAsync()
         {
+            HantekStatusState = "Neutral";
             HantekStatus = IsPtBr ? "Detectando o HDM3065..." : "Detecting the HDM3065...";
             HantekStatus = await ExecuteAsync(InstrumentKind.HantekHdm3065, HantekAddressValue, detectOnly: true);
         }
 
         private async Task ConnectHantekAsync()
         {
+            HantekStatusState = "Neutral";
             HantekStatus = IsPtBr ? "Conectando ao HDM3065..." : "Connecting to the HDM3065...";
             HantekStatus = await ExecuteAsync(InstrumentKind.HantekHdm3065, HantekAddressValue, detectOnly: false);
+            HantekStatusState = _instrumentConnectionService?.IsConnected(InstrumentKind.HantekHdm3065) == true
+                ? "Success"
+                : "Failure";
         }
 
         private async Task DisconnectHantekAsync()
@@ -102,18 +123,26 @@ namespace DMM_Line.ViewModels.Pages
             HantekStatus = await DisconnectAsync(
                 InstrumentKind.HantekHdm3065,
                 IsPtBr ? "HDM3065 desconectado." : "HDM3065 disconnected.");
+            HantekStatusState = _instrumentConnectionService?.IsConnected(InstrumentKind.HantekHdm3065) == true
+                ? "Failure"
+                : "Neutral";
         }
 
         private async Task DetectHpAsync()
         {
+            HpStatusState = "Neutral";
             HpStatus = IsPtBr ? "Detectando o HP 3478A..." : "Detecting the HP 3478A...";
             HpStatus = await ExecuteAsync(InstrumentKind.Hp3478A, HpAddressValue, detectOnly: true);
         }
 
         private async Task ConnectHpAsync()
         {
+            HpStatusState = "Neutral";
             HpStatus = IsPtBr ? "Conectando ao HP 3478A..." : "Connecting to the HP 3478A...";
             HpStatus = await ExecuteAsync(InstrumentKind.Hp3478A, HpAddressValue, detectOnly: false);
+            HpStatusState = _instrumentConnectionService?.IsConnected(InstrumentKind.Hp3478A) == true
+                ? "Success"
+                : "Failure";
         }
 
         private async Task DisconnectHpAsync()
@@ -121,6 +150,9 @@ namespace DMM_Line.ViewModels.Pages
             HpStatus = await DisconnectAsync(
                 InstrumentKind.Hp3478A,
                 IsPtBr ? "HP 3478A desconectado." : "HP 3478A disconnected.");
+            HpStatusState = _instrumentConnectionService?.IsConnected(InstrumentKind.Hp3478A) == true
+                ? "Failure"
+                : "Neutral";
         }
 
         private async Task<string> ExecuteAsync(InstrumentKind kind, string address, bool detectOnly)

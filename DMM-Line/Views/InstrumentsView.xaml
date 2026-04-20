@@ -11,6 +11,110 @@
              d:DesignHeight="920"
              d:DesignWidth="1240">
     <Grid Background="{DynamicResource ShellContentBackgroundBrush}">
+        <Grid.Resources>
+            <Style x:Key="HantekConnectionStatusBorderStyle"
+                   TargetType="Border">
+                <Setter Property="Background"
+                        Value="{DynamicResource ShellStatusPanelBackgroundBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HantekStatusState}"
+                                 Value="Success">
+                        <Setter Property="Background"
+                                Value="#FF388E3C" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding HantekStatusState}"
+                                 Value="Failure">
+                        <Setter Property="Background"
+                                Value="#FFC62828" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="HpConnectionStatusBorderStyle"
+                   TargetType="Border">
+                <Setter Property="Background"
+                        Value="{DynamicResource ShellStatusPanelBackgroundBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HpStatusState}"
+                                 Value="Success">
+                        <Setter Property="Background"
+                                Value="#FF388E3C" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding HpStatusState}"
+                                 Value="Failure">
+                        <Setter Property="Background"
+                                Value="#FFC62828" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="HantekConnectionStatusLabelStyle"
+                   TargetType="Label">
+                <Setter Property="Foreground"
+                        Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HantekStatusState}"
+                                 Value="Success">
+                        <Setter Property="Foreground"
+                                Value="White" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding HantekStatusState}"
+                                 Value="Failure">
+                        <Setter Property="Foreground"
+                                Value="Black" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="HantekConnectionStatusTextStyle"
+                   TargetType="TextBlock">
+                <Setter Property="Foreground"
+                        Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HantekStatusState}"
+                                 Value="Success">
+                        <Setter Property="Foreground"
+                                Value="White" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding HantekStatusState}"
+                                 Value="Failure">
+                        <Setter Property="Foreground"
+                                Value="Black" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="HpConnectionStatusLabelStyle"
+                   TargetType="Label">
+                <Setter Property="Foreground"
+                        Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HpStatusState}"
+                                 Value="Success">
+                        <Setter Property="Foreground"
+                                Value="White" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding HpStatusState}"
+                                 Value="Failure">
+                        <Setter Property="Foreground"
+                                Value="Black" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="HpConnectionStatusTextStyle"
+                   TargetType="TextBlock">
+                <Setter Property="Foreground"
+                        Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HpStatusState}"
+                                 Value="Success">
+                        <Setter Property="Foreground"
+                                Value="White" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding HpStatusState}"
+                                 Value="Failure">
+                        <Setter Property="Foreground"
+                                Value="Black" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -128,20 +232,20 @@
                             Grid.Row="2"
                             Margin="0,20,0,0"
                             Padding="16"
-                            Background="{DynamicResource ShellStatusPanelBackgroundBrush}"
+                            Style="{StaticResource HantekConnectionStatusBorderStyle}"
                             CornerRadius="12">
                         <StackPanel>
                             <Label x:Name="txt_HantekConnectionTitle"
+                                   Style="{StaticResource HantekConnectionStatusLabelStyle}"
                                    Padding="0"
                                    FontSize="14"
                                    FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                    Content="{Binding CardConnectionTitle}" />
                             <TextBlock x:Name="txt_HantekConnectionBody"
+                                       Style="{StaticResource HantekConnectionStatusTextStyle}"
                                        Margin="0,8,0,0"
                                        FontSize="13"
                                        Opacity="0.78"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                        Text="{Binding HantekStatus}"
                                        TextWrapping="Wrap" />
                         </StackPanel>
@@ -237,20 +341,20 @@
                             Grid.Row="2"
                             Margin="0,20,0,0"
                             Padding="16"
-                            Background="{DynamicResource ShellStatusPanelBackgroundBrush}"
+                            Style="{StaticResource HpConnectionStatusBorderStyle}"
                             CornerRadius="12">
                         <StackPanel>
                             <Label x:Name="txt_HPConnectionTitle"
+                                   Style="{StaticResource HpConnectionStatusLabelStyle}"
                                    Padding="0"
                                    FontSize="14"
                                    FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                    Content="{Binding CardConnectionTitle}" />
                             <TextBlock x:Name="txt_HPConnectionBody"
+                                       Style="{StaticResource HpConnectionStatusTextStyle}"
                                        Margin="0,8,0,0"
                                        FontSize="13"
                                        Opacity="0.78"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                        Text="{Binding HpStatus}"
                                        TextWrapping="Wrap" />
                         </StackPanel>
