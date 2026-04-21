@@ -60,16 +60,16 @@ namespace DMM_Line.ViewModels.Pages
             HantekSampleRateOptions = new ObservableCollection<string>();
             HantekMeasurementTypeOptions = new ObservableCollection<string>(
             [
-                "âŽ“ V DC",
-                "âˆ¿ V AC",
-                "âŽ“ A DC",
-                "âˆ¿ A AC",
-                "Î© 2W Resistance",
-                "Î© 4W Resistance",
-                "Æ’ Frequency",
-                "âˆ¥ Capacitance",
-                "â€¢))) Continuity",
-                "â–¶| Diode Test",
+                "⎓ V DC",
+                "∿ V AC",
+                "⎓ A DC",
+                "∿ A AC",
+                "Ω 2W Resistance",
+                "Ω 4W Resistance",
+                "ƒ Frequency",
+                "∥ Capacitance",
+                "•))) Continuity",
+                "▶| Diode Test",
                 "°C Temperature"
             ]);
             HantekRangeOptions = new ObservableCollection<string>();
@@ -78,12 +78,12 @@ namespace DMM_Line.ViewModels.Pages
             HpSampleRateOptions = new ObservableCollection<string>();
             HpMeasurementTypeOptions = new ObservableCollection<string>(
             [
-                "âŽ“ V DC",
-                "âˆ¿ V AC",
-                "âŽ“ A DC",
-                "âˆ¿ A AC",
-                "Î© 2W Resistance",
-                "Î© 4W Resistance"
+                "⎓ V DC",
+                "∿ V AC",
+                "⎓ A DC",
+                "∿ A AC",
+                "Ω 2W Resistance",
+                "Ω 4W Resistance"
             ]);
             HpRangeOptions = new ObservableCollection<string>();
 
@@ -160,7 +160,9 @@ namespace DMM_Line.ViewModels.Pages
         public string StartButton => "Start";
         public string PauseButton => T("AcquisitionPauseButton");
         public string StopButton => "Stop";
-        public string ChartTitle => IsPtBr ? "Grafico de aquisicao" : "Acquisition chart";
+        public string ChartTitle => IsPtBr ? "Gráfico de aquisição" : "Acquisition chart";
+        public string TimeAxisLabel => IsPtBr ? "Tempo (s)" : "Time (s)";
+        public string MeasuredValueAxisLabel => IsPtBr ? "Valor medido" : "Measured value";
         public string SignalTab => T("AcquisitionSignalTab");
         public string SamplesGridTitle => IsPtBr ? "Medições coletadas" : "Collected measurements";
         public string HantekSamplesTab => "HDM3065";
@@ -459,13 +461,13 @@ namespace DMM_Line.ViewModels.Pages
                 "300 V" => "R2",
                 "300 mA" => "R-1",
                 "3 A" => "R0",
-                "30 Î©" => "R1",
-                "300 Î©" => "R2",
-                "3 kÎ©" => "R3",
-                "30 kÎ©" => "R4",
-                "300 kÎ©" => "R5",
-                "3 MÎ©" => "R6",
-                "30 MÎ©" => "R7",
+                "30 Ω" => "R1",
+                "300 Ω" => "R2",
+                "3 kΩ" => "R3",
+                "30 kΩ" => "R4",
+                "300 kΩ" => "R5",
+                "3 MΩ" => "R6",
+                "30 MΩ" => "R7",
                 _ => "RA"
             };
 
@@ -744,12 +746,12 @@ namespace DMM_Line.ViewModels.Pages
             if (string.IsNullOrWhiteSpace(nplc))
             {
                 return IsPtBr
-                    ? "Selecione o NPLC para ver as taxas suportadas no modo estavel atual."
+                    ? "Selecione o NPLC para ver as taxas suportadas no modo estável atual."
                     : "Select the NPLC to view the supported rates for the current stable mode.";
             }
 
             return IsPtBr
-                ? "Taxas acima de 5 Sa/s usam aquisicao rapida em lote via memoria interna. Para maior chance de atingir a taxa configurada, prefira range fixo em vez de Auto."
+                ? "Taxas acima de 5 Sa/s usam aquisição rápida em lote via memória interna. Para aumentar a chance de atingir a taxa configurada, prefira faixa fixa em vez de Auto."
                 : "Rates above 5 Sa/s use fast batch acquisition through the instrument memory. To improve the chance of reaching the configured rate, prefer a fixed range instead of Auto.";
         }
 
@@ -782,10 +784,10 @@ namespace DMM_Line.ViewModels.Pages
             {
                 var text when IsText(text, "V DC") => ["100 mV", "1 V", "10 V", "100 V", "1000 V"],
                 var text when IsText(text, "V AC") => ["100 mV", "1 V", "10 V", "100 V", "750 V"],
-                var text when IsText(text, "A DC") || IsText(text, "A AC") => ["Auto", "100 Î¼A", "1 mA", "10 mA", "100 mA", "1 A", "3 A"],
-                var text when IsText(text, "2W Resistance") || IsText(text, "4W Resistance") => ["Auto", "100 Î©", "1 kÎ©", "10 kÎ©", "100 kÎ©", "1 MÎ©", "10 MÎ©", "100 MÎ©"],
+                var text when IsText(text, "A DC") || IsText(text, "A AC") => ["Auto", "100 μA", "1 mA", "10 mA", "100 mA", "1 A", "3 A"],
+                var text when IsText(text, "2W Resistance") || IsText(text, "4W Resistance") => ["Auto", "100 Ω", "1 kΩ", "10 kΩ", "100 kΩ", "1 MΩ", "10 MΩ", "100 MΩ"],
                 var text when IsText(text, "Frequency") => ["Auto", "100 Hz", "1 kHz", "10 kHz", "100 kHz", "1 MHz"],
-                var text when IsText(text, "Capacitance") => ["Auto", "1 nF", "10 nF", "100 nF", "1 Î¼F", "10 Î¼F", "100 Î¼F"],
+                var text when IsText(text, "Capacitance") => ["Auto", "1 nF", "10 nF", "100 nF", "1 μF", "10 μF", "100 μF"],
                 var text when IsText(text, "Continuity") => ["Auto"],
                 var text when IsText(text, "Diode Test") => ["Auto"],
                 var text when IsText(text, "Temperature") => ["Auto"],
@@ -809,7 +811,7 @@ namespace DMM_Line.ViewModels.Pages
                 var text when IsText(text, "V DC") => ["Auto", "30 mV", "300 mV", "3 V", "30 V", "300 V"],
                 var text when IsText(text, "V AC") => ["Auto", "300 mV", "3 V", "30 V", "300 V"],
                 var text when IsText(text, "A DC") || IsText(text, "A AC") => ["Auto", "300 mA", "3 A"],
-                var text when IsText(text, "2W Resistance") || IsText(text, "4W Resistance") => ["Auto", "30 Î©", "300 Î©", "3 kÎ©", "30 kÎ©", "300 kÎ©", "3 MÎ©", "30 MÎ©"],
+                var text when IsText(text, "2W Resistance") || IsText(text, "4W Resistance") => ["Auto", "30 Ω", "300 Ω", "3 kΩ", "30 kΩ", "300 kΩ", "3 MΩ", "30 MΩ"],
                 _ => []
             };
 
@@ -828,10 +830,10 @@ namespace DMM_Line.ViewModels.Pages
             {
                 var text when IsText(text, "V DC") => ["100 mV", "1 V", "10 V", "100 V", "1000 V"],
                 var text when IsText(text, "V AC") => ["100 mV", "1 V", "10 V", "100 V", "750 V"],
-                var text when IsText(text, "A DC") || IsText(text, "A AC") => ["100 uA", "1 mA", "10 mA", "100 mA", "1 A", "3 A", "10 A"],
-                var text when IsText(text, "2W Resistance") || IsText(text, "4W Resistance") => ["100 ohm", "1 kohm", "10 kohm", "100 kohm", "1 Mohm", "10 Mohm", "100 Mohm"],
+                var text when IsText(text, "A DC") || IsText(text, "A AC") => ["100 μA", "1 mA", "10 mA", "100 mA", "1 A", "3 A", "10 A"],
+                var text when IsText(text, "2W Resistance") || IsText(text, "4W Resistance") => ["100 Ω", "1 kΩ", "10 kΩ", "100 kΩ", "1 MΩ", "10 MΩ", "100 MΩ"],
                 var text when IsText(text, "Frequency") => ["100 mV", "1 V", "10 V", "100 V", "750 V"],
-                var text when IsText(text, "Capacitance") => ["1 nF", "10 nF", "100 nF", "1 uF", "10 uF", "100 uF"],
+                var text when IsText(text, "Capacitance") => ["1 nF", "10 nF", "100 nF", "1 μF", "10 μF", "100 μF"],
                 var text when IsText(text, "Continuity") => [],
                 var text when IsText(text, "Diode Test") => [],
                 var text when IsText(text, "Temperature") => [],
@@ -851,7 +853,7 @@ namespace DMM_Line.ViewModels.Pages
             {
                 var text when IsText(text, "V ") => "V",
                 var text when IsText(text, "A ") => "A",
-                var text when IsText(text, "Resistance") || IsText(text, "Î©") => "Î©",
+                var text when IsText(text, "Resistance") || IsText(text, "Ω") => "Ω",
                 var text when IsText(text, "Frequency") => "Hz",
                 var text when IsText(text, "Capacitance") => "F",
                 var text when IsText(text, "Temperature") => "°C",
@@ -872,8 +874,8 @@ namespace DMM_Line.ViewModels.Pages
             bool isAcMeasurement = IsText(measurementType, "V AC") || IsText(measurementType, "A AC");
             bool isHighOhmsRange =
                 IsText(measurementType, "Resistance") &&
-                (string.Equals(range, "3 MÎ©", StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(range, "30 MÎ©", StringComparison.OrdinalIgnoreCase));
+                (string.Equals(range, "3 MΩ", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(range, "30 MΩ", StringComparison.OrdinalIgnoreCase));
 
             // Single Trigger on AC and high-ohms is slower because the 3478A inserts extra delays.
             // If the app later chooses Fast Trigger (T5), these delays are omitted again.
@@ -891,8 +893,8 @@ namespace DMM_Line.ViewModels.Pages
                    IsText(measurementType, "A AC") ||
                    IsText(measurementType, "Resistance") ||
                    (IsText(measurementType, "Resistance") &&
-                    (string.Equals(range, "3 MÎ©", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(range, "30 MÎ©", StringComparison.OrdinalIgnoreCase) ||
+                    (string.Equals(range, "3 MΩ", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(range, "30 MΩ", StringComparison.OrdinalIgnoreCase) ||
                      string.Equals(range, "Auto", StringComparison.OrdinalIgnoreCase)));
         }
 
@@ -1141,16 +1143,22 @@ namespace DMM_Line.ViewModels.Pages
             double multiplier = tokens.Length > 1 ? tokens[1].ToLowerInvariant() switch
             {
                 "uv" => 1e-6,
+                "μv" => 1e-6,
                 "mv" => 1e-3,
                 "v" => 1d,
                 "ua" => 1e-6,
+                "μa" => 1e-6,
                 "ma" => 1e-3,
                 "a" => 1d,
                 "ohm" => 1d,
+                "ω" => 1d,
                 "kohm" => 1e3,
+                "kω" => 1e3,
                 "mohm" => 1e6,
+                "mω" => 1e6,
                 "nf" => 1e-9,
                 "uf" => 1e-6,
+                "μf" => 1e-6,
                 _ => 1d
             } : 1d;
 
@@ -1169,26 +1177,26 @@ namespace DMM_Line.ViewModels.Pages
                 "100 V" => "100 V",
                 "750 V" => "750 V",
                 "1000 V" => "1000 V",
-                "100 uA" => "100 uA",
+                "100 μA" => "100 uA",
                 "1 mA" => "1 mA",
                 "10 mA" => "10 mA",
                 "100 mA" => "100 mA",
                 "1 A" => "1 A",
                 "3 A" => "3 A",
                 "10 A" => "10 A",
-                "100 ohm" => "100 OHM",
-                "1 kohm" => "1 KOHM",
-                "10 kohm" => "10 KOHM",
-                "100 kohm" => "100 KOHM",
-                "1 Mohm" => "1 MOHM",
-                "10 Mohm" => "10 MOHM",
-                "100 Mohm" => "100 MOHM",
+                "100 Ω" => "100 OHM",
+                "1 kΩ" => "1 KOHM",
+                "10 kΩ" => "10 KOHM",
+                "100 kΩ" => "100 KOHM",
+                "1 MΩ" => "1 MOHM",
+                "10 MΩ" => "10 MOHM",
+                "100 MΩ" => "100 MOHM",
                 "1 nF" => "1 nF",
                 "10 nF" => "10 nF",
                 "100 nF" => "100 nF",
-                "1 uF" => "1 uF",
-                "10 uF" => "10 uF",
-                "100 uF" => "100 uF",
+                "1 μF" => "1 uF",
+                "10 μF" => "10 uF",
+                "100 μF" => "100 uF",
                 _ => string.Empty
             };
 
@@ -1201,9 +1209,9 @@ namespace DMM_Line.ViewModels.Pages
             {
                 "VOLT:DC" => MatchConfirmedRange(confirmedRange, ["100 mV", "1 V", "10 V", "100 V", "1000 V"]),
                 "VOLT:AC" => MatchConfirmedRange(confirmedRange, ["100 mV", "1 V", "10 V", "100 V", "750 V"]),
-                "CURR:DC" or "CURR:AC" => MatchConfirmedRange(confirmedRange, ["100 uA", "1 mA", "10 mA", "100 mA", "1 A", "3 A", "10 A"]),
-                "RES" or "FRES" => MatchConfirmedRange(confirmedRange, ["100 ohm", "1 kohm", "10 kohm", "100 kohm", "1 Mohm", "10 Mohm", "100 Mohm"]),
-                "CAP" => MatchConfirmedRange(confirmedRange, ["1 nF", "10 nF", "100 nF", "1 uF", "10 uF", "100 uF"]),
+                "CURR:DC" or "CURR:AC" => MatchConfirmedRange(confirmedRange, ["100 μA", "1 mA", "10 mA", "100 mA", "1 A", "3 A", "10 A"]),
+                "RES" or "FRES" => MatchConfirmedRange(confirmedRange, ["100 Ω", "1 kΩ", "10 kΩ", "100 kΩ", "1 MΩ", "10 MΩ", "100 MΩ"]),
+                "CAP" => MatchConfirmedRange(confirmedRange, ["1 nF", "10 nF", "100 nF", "1 μF", "10 μF", "100 μF"]),
                 "FREQ" => MatchConfirmedRange(confirmedRange, ["100 mV", "1 V", "10 V", "100 V", "750 V"]),
                 _ => null
             };
@@ -1235,7 +1243,7 @@ namespace DMM_Line.ViewModels.Pages
             if (measurementType.Contains("A DC", StringComparison.OrdinalIgnoreCase)) return "CURR:DC";
             if (measurementType.Contains("A AC", StringComparison.OrdinalIgnoreCase)) return "CURR:AC";
             if (measurementType.Contains("4W", StringComparison.OrdinalIgnoreCase)) return "FRES";
-            if (measurementType.Contains("Resistance", StringComparison.OrdinalIgnoreCase) || measurementType.Contains("Î©", StringComparison.OrdinalIgnoreCase)) return "RES";
+            if (measurementType.Contains("Resistance", StringComparison.OrdinalIgnoreCase) || measurementType.Contains("Ω", StringComparison.OrdinalIgnoreCase)) return "RES";
             if (measurementType.Contains("Frequency", StringComparison.OrdinalIgnoreCase)) return "FREQ";
             if (measurementType.Contains("Capacitance", StringComparison.OrdinalIgnoreCase)) return "CAP";
             if (measurementType.Contains("Continuity", StringComparison.OrdinalIgnoreCase)) return "CONT";

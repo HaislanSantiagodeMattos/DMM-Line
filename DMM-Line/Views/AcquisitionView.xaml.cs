@@ -29,6 +29,8 @@ namespace DMM_Line.Views
         private readonly SemaphoreSlim _configurationApplyLock = new(1, 1);
         private ScottPlot.Plottables.Scatter? _hantekScatter;
         private ScottPlot.Plottables.Scatter? _hpScatter;
+        private IYAxis? _signalLeftAxis;
+        private IYAxis? _signalRightAxis;
         private bool _plotsInitialized;
         private CancellationTokenSource? _acquisitionCts;
         private Task? _acquisitionTask;
@@ -746,7 +748,7 @@ namespace DMM_Line.Views
 
             if (_plotsInitialized)
             {
-                UpdateSignalPlotLabels(vm);
+                UpdateSignalPlotLabels(vm, _hantekYs.Count > 0 || vm?.IsHantekConnected == true, _hpYs.Count > 0 || vm?.IsHpConnected == true);
                 plot_Signal.Refresh();
             }
         }
@@ -852,28 +854,50 @@ namespace DMM_Line.Views
                 plot_Signal.UserInputProcessor.Enable();
                 plot_Signal.UserInputProcessor.Reset();
                 plot_Signal.Plot.Clear();
-                plot_Signal.Plot.Layout.Fixed(new PixelPadding(72, 18, 54, 44));
+                plot_Signal.Plot.Layout.Fixed(new PixelPadding(72, 86, 54, 44));
                 plot_Signal.Plot.FigureBackground.Color = figureColor;
                 plot_Signal.Plot.DataBackground.Color = dataColor;
-                UpdateSignalPlotLabels(vm);
                 plot_Signal.Plot.Axes.ContinuouslyAutoscale = true;
                 plot_Signal.Plot.Axes.Color(textColor);
-                plot_Signal.Plot.Axes.Margins(left: 0.08, right: 0.02, bottom: 0.12, top: 0.08);
+                plot_Signal.Plot.Axes.Margins(left: 0.08, right: 0.08, bottom: 0.12, top: 0.08);
                 plot_Signal.Plot.Grid.MajorLineColor = gridColor;
+                _signalLeftAxis = plot_Signal.Plot.Axes.Left;
+                bool showHantek = _hantekYs.Count > 0 || vm?.IsHantekConnected == true;
+                bool showHp = _hpYs.Count > 0 || vm?.IsHpConnected == true;
+                _signalRightAxis = showHantek && showHp
+                    ? plot_Signal.Plot.Axes.AddRightAxis()
+                    : null;
+
                 _hantekScatter = plot_Signal.Plot.Add.Scatter(_hantekXs, _hantekYs, color: hantekColor);
                 _hantekScatter.LegendText = vm?.HantekTabTitle ?? "HDM3065";
-                _hantekScatter.LineWidth = 2.2f;
+                _hantekScatter.LineWidth = 2.8f;
                 _hantekScatter.MarkerSize = 4;
+                _hantekScatter.Axes.XAxis = plot_Signal.Plot.Axes.Bottom;
+                _hantekScatter.Axes.YAxis = _signalLeftAxis;
 
                 _hpScatter = plot_Signal.Plot.Add.Scatter(_hpXs, _hpYs, color: hpColor);
                 _hpScatter.LegendText = vm?.HpTabTitle ?? "HP 3478A";
-                _hpScatter.LineWidth = 2.2f;
+                _hpScatter.LineWidth = 2.8f;
                 _hpScatter.MarkerSize = 4;
+                _hpScatter.Axes.XAxis = plot_Signal.Plot.Axes.Bottom;
+                _hpScatter.Axes.YAxis = showHantek && showHp ? _signalRightAxis! : _signalLeftAxis;
+
+                ConfigureSignalAxes(vm, hantekColor, hpColor, showHantek, showHp);
+                UpdateSignalPlotLabels(vm, showHantek, showHp);
 
                 if (_hantekYs.Count > 0 || _hpYs.Count > 0)
                 {
                     plot_Signal.Plot.ShowLegend();
-                    plot_Signal.Plot.Axes.AutoScale();
+                    plot_Signal.Plot.Axes.AutoScaleX(plot_Signal.Plot.Axes.Bottom);
+                    if (showHantek)
+                    {
+                        plot_Signal.Plot.Axes.AutoScaleY(_signalLeftAxis!);
+                    }
+
+                    if (showHp)
+                    {
+                        plot_Signal.Plot.Axes.AutoScaleY((showHantek && _signalRightAxis is not null ? _signalRightAxis : _signalLeftAxis)!);
+                    }
                 }
 
                 plot_Signal.Refresh();
@@ -884,12 +908,25 @@ namespace DMM_Line.Views
         {
             lock (_plotLock)
             {
-                UpdateSignalPlotLabels(vm);
+                bool showHantek = _hantekYs.Count > 0 || vm?.IsHantekConnected == true;
+                bool showHp = _hpYs.Count > 0 || vm?.IsHpConnected == true;
+                UpdateSignalPlotLabels(vm, showHantek, showHp);
 
                 bool hasData = _hantekYs.Count > 0 || _hpYs.Count > 0;
                 if (hasData)
                 {
-                    plot_Signal.Plot.Axes.AutoScale();
+                    plot_Signal.Plot.Axes.AutoScaleX(plot_Signal.Plot.Axes.Bottom);
+                    if (showHantek && _signalLeftAxis is not null)
+                    {
+                        plot_Signal.Plot.Axes.AutoScaleY(_signalLeftAxis);
+                    }
+
+                    IYAxis? hpAxis = showHantek && showHp ? _signalRightAxis : _signalLeftAxis;
+                    if (showHp && hpAxis is not null)
+                    {
+                        plot_Signal.Plot.Axes.AutoScaleY(hpAxis);
+                    }
+
                     plot_Signal.Plot.ShowLegend();
                 }
 
@@ -898,11 +935,132 @@ namespace DMM_Line.Views
             _plotDirty = false;
         }
 
-        private void UpdateSignalPlotLabels(AcquisitionViewModel? vm)
+        private void UpdateSignalPlotLabels(AcquisitionViewModel? vm, bool showHantek, bool showHp)
         {
             plot_Signal.Plot.Title(vm?.ChartTitle ?? "Acquisition chart");
-            plot_Signal.Plot.XLabel("Tempo (s)");
-            plot_Signal.Plot.YLabel(GetYAxisLabel());
+            plot_Signal.Plot.XLabel(vm?.TimeAxisLabel ?? "Time (s)");
+            if (_signalLeftAxis is not null)
+            {
+                _signalLeftAxis.Label.Text = showHantek
+                    ? GetInstrumentAxisLabel(vm, InstrumentKind.HantekHdm3065)
+                    : (showHp ? GetInstrumentAxisLabel(vm, InstrumentKind.Hp3478A) : string.Empty);
+            }
+
+            if (_signalRightAxis is not null)
+            {
+                _signalRightAxis.Label.Text = showHantek && showHp
+                    ? GetInstrumentAxisLabel(vm, InstrumentKind.Hp3478A)
+                    : string.Empty;
+            }
+        }
+
+        private void ConfigureSignalAxes(AcquisitionViewModel? vm, Color hantekColor, Color hpColor, bool showHantek, bool showHp)
+        {
+            if (_signalLeftAxis is null)
+            {
+                return;
+            }
+
+            ConfigureSignalAxisAppearance(
+                _signalLeftAxis,
+                showHantek ? hantekColor : hpColor,
+                showHantek || !showHp,
+                showHantek
+                    ? GetInstrumentAxisLabel(vm, InstrumentKind.HantekHdm3065)
+                    : (showHp ? GetInstrumentAxisLabel(vm, InstrumentKind.Hp3478A) : string.Empty));
+
+            if (_signalRightAxis is not null)
+            {
+                ConfigureSignalAxisAppearance(
+                    _signalRightAxis,
+                    hpColor,
+                    showHantek && showHp,
+                    showHantek && showHp
+                        ? GetInstrumentAxisLabel(vm, InstrumentKind.Hp3478A)
+                        : string.Empty);
+            }
+        }
+
+        private void ConfigureSignalAxisAppearance(IYAxis axis, Color color, bool isVisible, string label)
+        {
+            if (axis is ScottPlot.AxisPanels.AxisBase axisBase)
+            {
+                axisBase.IsVisible = isVisible;
+                axisBase.MinimumSize = isVisible ? 82 : 0;
+            }
+
+            axis.Label.Text = label;
+            plot_Signal.Plot.Axes.Color(axis, color);
+        }
+
+        private string GetInstrumentAxisLabel(AcquisitionViewModel? vm, InstrumentKind kind)
+        {
+            string? measurementType = kind == InstrumentKind.HantekHdm3065
+                ? GetSelectedContent(cb_HantekMeasurementType)
+                : GetSelectedContent(cb_HpMeasurementType);
+
+            string unit = kind == InstrumentKind.HantekHdm3065
+                ? NormalizeAxisUnit(vm?.HantekDisplayUnit)
+                : NormalizeAxisUnit(vm?.HpDisplayUnit);
+
+            if (string.IsNullOrWhiteSpace(unit))
+            {
+                unit = ResolveAxisUnitFromMeasurementType(measurementType);
+            }
+
+            if (!string.IsNullOrWhiteSpace(unit))
+            {
+                return unit;
+            }
+
+            return vm?.MeasuredValueAxisLabel ?? "Measured value";
+        }
+
+        private static string NormalizeAxisUnit(string? unit)
+        {
+            return string.IsNullOrWhiteSpace(unit)
+                ? string.Empty
+                : unit.Trim().Replace("ohm", "Ω", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string ResolveAxisUnitFromMeasurementType(string? measurementType)
+        {
+            if (string.IsNullOrWhiteSpace(measurementType))
+            {
+                return string.Empty;
+            }
+
+            if (measurementType.Contains("V ", StringComparison.OrdinalIgnoreCase))
+            {
+                return "V";
+            }
+
+            if (measurementType.Contains("A ", StringComparison.OrdinalIgnoreCase))
+            {
+                return "A";
+            }
+
+            if (measurementType.Contains("Resistance", StringComparison.OrdinalIgnoreCase) || measurementType.Contains("Ω", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Ω";
+            }
+
+            if (measurementType.Contains("Frequency", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Hz";
+            }
+
+            if (measurementType.Contains("Capacitance", StringComparison.OrdinalIgnoreCase))
+            {
+                return "F";
+            }
+
+            if (measurementType.Contains("Temperature", StringComparison.OrdinalIgnoreCase))
+            {
+                return "°C";
+            }
+
+            return string.Empty;
         }
 
         private async Task MonitorAcquisitionCompletionAsync(
@@ -989,19 +1147,6 @@ namespace DMM_Line.Views
             col_HpMeasurement.Header = vm.SampleMeasurementColumn;
             col_HpUnit.Header = vm.SampleUnitColumn;
             col_HpDateTime.Header = vm.SampleDateTimeColumn;
-        }
-
-        private string GetYAxisLabel()
-        {
-            string? hantekType = GetSelectedContent(cb_HantekMeasurementType);
-            string? hpType = GetSelectedContent(cb_HpMeasurementType);
-
-            if (!string.IsNullOrWhiteSpace(hantekType) && !string.IsNullOrWhiteSpace(hpType) && !string.Equals(hantekType, hpType, StringComparison.OrdinalIgnoreCase))
-            {
-                return "Valor medido";
-            }
-
-            return hpType ?? hantekType ?? "Measured value";
         }
 
         private bool HasPendingSamples()

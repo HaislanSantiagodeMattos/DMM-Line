@@ -14,13 +14,14 @@
     <Grid x:Name="grid_TestsLayout"
           Background="{DynamicResource ShellContentBackgroundBrush}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" MinHeight="45.48" />
+            <RowDefinition Height="Auto" MinHeight="95" />
             <RowDefinition Height="Auto" MinHeight="96" />
             <RowDefinition />
         </Grid.RowDefinitions>
 
-        <Grid x:Name="grid_TestsHeader">
+        <Grid x:Name="grid_TestsHeader"
+              Margin="0,0,0,10">
             <StackPanel x:Name="sp_TestsHeader">
                 <Label x:Name="txt_TestsTitle"
                        Padding="0"
@@ -31,17 +32,16 @@
                 <Label x:Name="txt_TestsSubtitle"
                        Margin="0,8,0,0"
                        Padding="0"
-                       Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                    <TextBlock Text="{Binding Subtitle}"
-                               TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                </Label>
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Content="{Binding Subtitle}" />
             </StackPanel>
         </Grid>
 
         <ui:Card x:Name="card_TestsFilters"
                  Grid.Row="1"
-                 Padding="16">
+                 Margin="0,6,0,0"
+                 Padding="16"
+                 MinHeight="95">
             <Grid x:Name="grid_TestsFilters">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -56,25 +56,27 @@
 
                 <Button x:Name="btn_OpenSession"
                         MinWidth="120"
-                        VerticalAlignment="Bottom"
+                        VerticalAlignment="Center"
                         Click="OpenSession_Click"
                         Content="{Binding OpenButton}" />
 
                 <StackPanel x:Name="sp_TestsSessionFile"
-                            Grid.Column="2">
+                            Grid.Column="2"
+                            VerticalAlignment="Center">
                     <Label x:Name="txt_TestsSessionFileLabel"
                            Padding="0"
                            Opacity="0.72"
                            Content="{Binding LoadedSessionNameTitle}" />
                     <Label x:Name="txt_TestsSessionFileValue"
-                           Margin="0,6,0,0"
+                           Margin="0,2,0,0"
                            Padding="0"
                            FontWeight="SemiBold"
                            Content="{Binding LoadedSessionName}" />
                 </StackPanel>
 
                 <StackPanel x:Name="sp_TestsInstrumentFilter"
-                            Grid.Column="4">
+                            Grid.Column="4"
+                            VerticalAlignment="Center">
                     <Label x:Name="txt_TestsInstrumentFilterLabel"
                            Padding="0"
                            Opacity="0.72"
@@ -88,7 +90,7 @@
                 <StackPanel x:Name="sp_TestsActions"
                             Grid.Column="7"
                             Margin="18,0,0,0"
-                            VerticalAlignment="Bottom"
+                            VerticalAlignment="Center"
                             Orientation="Horizontal">
                     <Button x:Name="btn_ExportAnalysis"
                             MinWidth="130"
@@ -204,8 +206,7 @@
 
         <Grid x:Name="grid_TestsContent"
               Grid.Row="3"
-              Margin="0,12,0,0"
-              VerticalAlignment="Stretch">
+              Margin="0,12,0,0">
             <Grid x:Name="grid_TestsPlotArea">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
@@ -223,10 +224,24 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <Label x:Name="txt_TimeSeriesPlotTitle"
-                               Padding="0"
-                               FontWeight="SemiBold"
-                               Content="{Binding PlotCardTitle}" />
+                        <Grid x:Name="grid_TimeSeriesHeader">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Label x:Name="txt_TimeSeriesPlotTitle"
+                                   Padding="0"
+                                   VerticalAlignment="Center"
+                                   FontWeight="SemiBold"
+                                   Content="{Binding PlotCardTitle}" />
+                            <Button x:Name="btn_RefreshCursorAnalysis"
+                                    Grid.Column="1"
+                                    Margin="12,0,0,0"
+                                    MinWidth="96"
+                                    VerticalAlignment="Center"
+                                    Click="RefreshCursorAnalysis_Click"
+                                    Content="Atualizar" />
+                        </Grid>
                         <TabControl x:Name="tab_AnalysisPlots"
                                     Grid.Row="1"
                                     Margin="0,8,0,0"
@@ -268,6 +283,24 @@
                                                        Margin="0,8,0,0"
                                                        HorizontalAlignment="Stretch"
                                                        VerticalAlignment="Stretch" />
+                                    <Canvas x:Name="canvas_TimeSeriesCursorOverlay"
+                                            Grid.Row="1"
+                                            Margin="0,8,0,0"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Stretch"
+                                            Panel.ZIndex="10"
+                                            IsHitTestVisible="False">
+                                        <Line x:Name="line_TimeSeriesCursor1"
+                                              Visibility="Collapsed"
+                                              Stroke="#FF7CFC00"
+                                              StrokeThickness="2"
+                                              StrokeDashArray="4,3" />
+                                        <Line x:Name="line_TimeSeriesCursor2"
+                                              Visibility="Collapsed"
+                                              Stroke="#FFFF8C00"
+                                              StrokeThickness="2"
+                                              StrokeDashArray="4,3" />
+                                    </Canvas>
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="tab_TestDescription"
@@ -286,18 +319,55 @@
                             <TabItem x:Name="tab_HantekHistogram"
                                      
                                      Header="{Binding HantekHistogramTabTitle}">
-                                <Grid x:Name="grid_HantekHistogram"
+                                    <Grid x:Name="grid_HantekHistogram"
                                       Margin="0,8,0,0"
                                       VerticalAlignment="Stretch">
                                     <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
+                                    <WrapPanel x:Name="wp_HantekHistogramToggles"
+                                               Margin="0,0,0,10"
+                                               ItemHeight="28"
+                                               ItemWidth="110">
+                                        <CheckBox x:Name="chk_HantekHistogramMeanLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="Média" />
+                                        <CheckBox x:Name="chk_HantekHistogramMedianLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="Mediana" />
+                                        <CheckBox x:Name="chk_HantekHistogramSigma1Line"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="-1σ, +1σ" />
+                                        <CheckBox x:Name="chk_HantekHistogramSigma2Line"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="-2σ, +2σ" />
+                                        <CheckBox x:Name="chk_HantekHistogramLslLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="LSL" />
+                                        <CheckBox x:Name="chk_HantekHistogramUslLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="USL" />
+                                    </WrapPanel>
                                     <scottplot:WpfPlot x:Name="plot_HantekHistogram"
+                                                       Grid.Row="1"
                                                        MinHeight="260"
                                                        VerticalAlignment="Stretch" />
                                     <WrapPanel x:Name="wp_HantekHistogramStats"
-                                               Grid.Row="1"
+                                               Grid.Row="2"
                                                Margin="0,12,0,0"
                                                ItemHeight="24"
                                                ItemWidth="250">
@@ -342,25 +412,26 @@
                                       VerticalAlignment="Stretch">
                                     <DataGrid x:Name="dg_HantekMeasurements"
                                               AutoGenerateColumns="False"
+                                              AlternationCount="2"
                                               CanUserAddRows="False"
                                               CanUserDeleteRows="False"
                                               IsReadOnly="True"
                                               VerticalAlignment="Stretch"
                                               ItemsSource="{Binding HantekMeasurementRows}">
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnElapsed, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            <DataGridTextColumn Header="Tempo (s)"
                                                                 Binding="{Binding ElapsedSeconds}"
                                                                 Width="0.9*" />
-                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnMeasurement, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            <DataGridTextColumn Header="Medição"
                                                                 Binding="{Binding Measurement}"
                                                                 Width="1.1*" />
-                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnUnit, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            <DataGridTextColumn Header="Unidade"
                                                                 Binding="{Binding Unit}"
                                                                 Width="0.8*" />
-                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnTimestamp, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            <DataGridTextColumn Header="Data e hora"
                                                                 Binding="{Binding SampleTimestamp}"
                                                                 Width="1.6*" />
-                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnRaw, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            <DataGridTextColumn Header="Leitura bruta"
                                                                 Binding="{Binding RawMeasurement}"
                                                                 Width="1.4*" />
                                         </DataGrid.Columns>
@@ -374,14 +445,51 @@
                                       Margin="0,8,0,0"
                                       VerticalAlignment="Stretch">
                                     <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
+                                    <WrapPanel x:Name="wp_HpHistogramToggles"
+                                               Margin="0,0,0,10"
+                                               ItemHeight="28"
+                                               ItemWidth="110">
+                                        <CheckBox x:Name="chk_HpHistogramMeanLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="Média" />
+                                        <CheckBox x:Name="chk_HpHistogramMedianLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="Mediana" />
+                                        <CheckBox x:Name="chk_HpHistogramSigma1Line"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="-1σ, +1σ" />
+                                        <CheckBox x:Name="chk_HpHistogramSigma2Line"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="-2σ, +2σ" />
+                                        <CheckBox x:Name="chk_HpHistogramLslLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="LSL" />
+                                        <CheckBox x:Name="chk_HpHistogramUslLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="USL" />
+                                    </WrapPanel>
                                     <scottplot:WpfPlot x:Name="plot_HpHistogram"
+                                                       Grid.Row="1"
                                                        MinHeight="260"
                                                        VerticalAlignment="Stretch" />
                                     <WrapPanel x:Name="wp_HpHistogramStats"
-                                               Grid.Row="1"
+                                               Grid.Row="2"
                                                Margin="0,12,0,0"
                                                ItemHeight="24"
                                                ItemWidth="250">
@@ -426,25 +534,26 @@
                                       VerticalAlignment="Stretch">
                                     <DataGrid x:Name="dg_HpMeasurements"
                                               AutoGenerateColumns="False"
+                                              AlternationCount="2"
                                               CanUserAddRows="False"
                                               CanUserDeleteRows="False"
                                               IsReadOnly="True"
                                               VerticalAlignment="Stretch"
                                               ItemsSource="{Binding HpMeasurementRows}">
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnElapsed, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            <DataGridTextColumn Header="Tempo (s)"
                                                                 Binding="{Binding ElapsedSeconds}"
                                                                 Width="0.9*" />
-                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnMeasurement, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            <DataGridTextColumn Header="Medição"
                                                                 Binding="{Binding Measurement}"
                                                                 Width="1.1*" />
-                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnUnit, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            <DataGridTextColumn Header="Unidade"
                                                                 Binding="{Binding Unit}"
                                                                 Width="0.8*" />
-                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnTimestamp, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            <DataGridTextColumn Header="Data e hora"
                                                                 Binding="{Binding SampleTimestamp}"
                                                                 Width="1.6*" />
-                                            <DataGridTextColumn Header="{Binding DataContext.MeasurementsColumnRaw, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            <DataGridTextColumn Header="Leitura bruta"
                                                                 Binding="{Binding RawMeasurement}"
                                                                 Width="1.4*" />
                                         </DataGrid.Columns>

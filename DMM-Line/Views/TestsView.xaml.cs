@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using MediaVisualTreeHelper = System.Windows.Media.VisualTreeHelper;
 using DMM_Line.Common.Instruments;
 using DMM_Line.ViewModels.Pages;
 using Microsoft.Win32;
@@ -17,9 +18,9 @@ namespace DMM_Line.Views
         private TestsViewModel? _viewModel;
         private VerticalLine? _cursor1Line;
         private VerticalLine? _cursor2Line;
-        private ScottPlot.Plottables.Text? _cursor1Label;
-        private ScottPlot.Plottables.Text? _cursor2Label;
-        private int? _activeCursorIndex;
+        private LinePlot? _cursor1VisualLine;
+        private LinePlot? _cursor2VisualLine;
+        private AxisLine? _cursorBeingDragged;
         private double _timeSeriesMinX;
         private double _timeSeriesMaxX;
         private double _timeSeriesMinY;
@@ -41,6 +42,7 @@ namespace DMM_Line.Views
         private void HandleLoaded(object sender, RoutedEventArgs e)
         {
             AttachViewModel(DataContext as TestsViewModel);
+            UpdateMeasurementGridHeaders();
             RefreshPlots();
         }
 
@@ -62,6 +64,7 @@ namespace DMM_Line.Views
         private void HandleDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
             AttachViewModel(e.NewValue as TestsViewModel);
+            UpdateMeasurementGridHeaders();
             RefreshPlots();
         }
 
@@ -88,6 +91,15 @@ namespace DMM_Line.Views
                 nameof(TestsViewModel.LoadedSessionName))
             {
                 Dispatcher.Invoke(RefreshPlots);
+            }
+
+            if (e.PropertyName is nameof(TestsViewModel.MeasurementsColumnElapsed) or
+                nameof(TestsViewModel.MeasurementsColumnMeasurement) or
+                nameof(TestsViewModel.MeasurementsColumnUnit) or
+                nameof(TestsViewModel.MeasurementsColumnTimestamp) or
+                nameof(TestsViewModel.MeasurementsColumnRaw))
+            {
+                Dispatcher.Invoke(UpdateMeasurementGridHeaders);
             }
         }
 
@@ -161,9 +173,59 @@ namespace DMM_Line.Views
         private void RefreshPlots()
         {
             UpdateAnalysisTabsVisibility();
+            UpdateMeasurementGridHeaders();
+            ApplyMeasurementGridStyling();
             ConfigureTimeSeriesPlot();
             ConfigureHistogramPlot(plot_HantekHistogram, InstrumentKind.HantekHdm3065, _viewModel?.HantekHistogramTabTitle ?? "HDM3065 histogram");
             ConfigureHistogramPlot(plot_HpHistogram, InstrumentKind.Hp3478A, _viewModel?.HpHistogramTabTitle ?? "HP 3478A histogram");
+        }
+
+        private void RefreshCursorAnalysis_Click(object sender, RoutedEventArgs e)
+        {
+            if (_viewModel is null || _cursor1Line is null || _cursor2Line is null)
+            {
+                return;
+            }
+
+            _viewModel.ApplyCursorWindow(_cursor1Line.X, _cursor2Line.X);
+            ConfigureHistogramPlot(plot_HantekHistogram, InstrumentKind.HantekHdm3065, _viewModel.HantekHistogramTabTitle);
+            ConfigureHistogramPlot(plot_HpHistogram, InstrumentKind.Hp3478A, _viewModel.HpHistogramTabTitle);
+        }
+
+        private void HistogramLineToggle_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_viewModel is null)
+            {
+                return;
+            }
+
+            ConfigureHistogramPlot(plot_HantekHistogram, InstrumentKind.HantekHdm3065, _viewModel.HantekHistogramTabTitle);
+            ConfigureHistogramPlot(plot_HpHistogram, InstrumentKind.Hp3478A, _viewModel.HpHistogramTabTitle);
+        }
+
+        private void UpdateMeasurementGridHeaders()
+        {
+            if (_viewModel is null)
+            {
+                return;
+            }
+
+            ApplyMeasurementHeaders(dg_HantekMeasurements);
+            ApplyMeasurementHeaders(dg_HpMeasurements);
+        }
+
+        private void ApplyMeasurementHeaders(DataGrid grid)
+        {
+            if (grid.Columns.Count < 5)
+            {
+                return;
+            }
+
+            grid.Columns[0].Header = _viewModel?.MeasurementsColumnElapsed;
+            grid.Columns[1].Header = _viewModel?.MeasurementsColumnMeasurement;
+            grid.Columns[2].Header = _viewModel?.MeasurementsColumnUnit;
+            grid.Columns[3].Header = _viewModel?.MeasurementsColumnTimestamp;
+            grid.Columns[4].Header = _viewModel?.MeasurementsColumnRaw;
         }
 
         private void UpdateAnalysisTabsVisibility()
@@ -181,6 +243,7 @@ namespace DMM_Line.Views
         {
             plot_TimeSeries.Plot.Clear();
             ConfigurePlotSurface(plot_TimeSeries, _viewModel?.PlotCardTitle ?? "Time series");
+            plot_TimeSeries.Plot.Axes.Bottom.MinimumSize = 88;
             ResetCursorReferences();
 
             if (_viewModel is null)
@@ -198,22 +261,59 @@ namespace DMM_Line.Views
             ];
 
             IReadOnlyList<TestsViewModel.PlotSeriesDefinition> seriesList = _viewModel.GetVisiblePlotSeries();
+            bool hasHantekSeries = seriesList.Any(series => series.Kind == InstrumentKind.HantekHdm3065);
+            bool hasHpSeries = seriesList.Any(series => series.Kind == InstrumentKind.Hp3478A);
+            var leftAxis = plot_TimeSeries.Plot.Axes.Left;
+            IYAxis? rightAxis = hasHantekSeries && hasHpSeries
+                ? plot_TimeSeries.Plot.Axes.AddRightAxis()
+                : null;
+
             for (int index = 0; index < seriesList.Count; index++)
             {
                 TestsViewModel.PlotSeriesDefinition series = seriesList[index];
                 var scatter = plot_TimeSeries.Plot.Add.Scatter(series.Xs, series.Ys, color: palette[index % palette.Length]);
                 scatter.LegendText = series.Label;
-                scatter.LineWidth = 2f;
+                scatter.LineWidth = 2.8f;
                 scatter.MarkerSize = 3;
+                scatter.Axes.XAxis = plot_TimeSeries.Plot.Axes.Bottom;
+                scatter.Axes.YAxis = series.Kind == InstrumentKind.Hp3478A && hasHantekSeries
+                    ? rightAxis!
+                    : leftAxis;
             }
 
             plot_TimeSeries.Plot.XLabel("Tempo (s)");
-            plot_TimeSeries.Plot.YLabel(seriesList.FirstOrDefault()?.Unit ?? string.Empty);
+            ConfigureAxisAppearance(
+                plot_TimeSeries,
+                leftAxis,
+                hasHantekSeries
+                    ? seriesList.First(series => series.Kind == InstrumentKind.HantekHdm3065).Unit
+                    : seriesList.FirstOrDefault()?.Unit ?? string.Empty,
+                hasHantekSeries ? ScottPlot.Colors.DodgerBlue : ScottPlot.Colors.OrangeRed,
+                hasHantekSeries || !hasHpSeries);
+
+            if (rightAxis is not null)
+            {
+                ConfigureAxisAppearance(
+                    plot_TimeSeries,
+                    rightAxis,
+                    seriesList.First(series => series.Kind == InstrumentKind.Hp3478A).Unit,
+                    ScottPlot.Colors.OrangeRed,
+                    true);
+            }
 
             if (seriesList.Count > 0)
             {
                 plot_TimeSeries.Plot.ShowLegend();
-                plot_TimeSeries.Plot.Axes.AutoScale();
+                plot_TimeSeries.Plot.Axes.AutoScaleX(plot_TimeSeries.Plot.Axes.Bottom);
+                if (hasHantekSeries || !hasHpSeries)
+                {
+                    plot_TimeSeries.Plot.Axes.AutoScaleY(leftAxis);
+                }
+
+                if (rightAxis is not null)
+                {
+                    plot_TimeSeries.Plot.Axes.AutoScaleY(rightAxis);
+                }
                 UpdateTimeSeriesBounds(seriesList);
                 EnsureCursors();
                 ApplyCursorVisuals();
@@ -224,6 +324,7 @@ namespace DMM_Line.Views
             }
 
             plot_TimeSeries.Refresh();
+            UpdateCursorOverlay();
             UpdateCursorInfo();
         }
 
@@ -367,22 +468,43 @@ namespace DMM_Line.Views
             double? minusSigma2 = standardDeviation > 0d ? mean - (2d * standardDeviation) : null;
             double? plusSigma2 = standardDeviation > 0d ? mean + (2d * standardDeviation) : null;
 
-            AddHistogramVerticalLine(plot, mean, ScottPlot.Color.FromHex("#2E7D32"), 2f, "Média");
-            AddHistogramVerticalLine(plot, median, ScottPlot.Color.FromHex("#6A1B9A"), 2f, "Mediana");
+            if (ShouldShowHistogramLine(kind, HistogramLineKind.Mean))
+            {
+                AddHistogramVerticalLine(plot, mean, ScottPlot.Color.FromHex("#2E7D32"), 2f, "Média");
+            }
+
+            if (ShouldShowHistogramLine(kind, HistogramLineKind.Median))
+            {
+                AddHistogramVerticalLine(plot, median, ScottPlot.Color.FromHex("#6A1B9A"), 2f, "Mediana");
+            }
 
             if (standardDeviation > 0d)
             {
-                AddHistogramVerticalLine(plot, minusSigma1!.Value, ScottPlot.Color.FromHex("#00838F"), 1.5f, "-1σ");
-                AddHistogramVerticalLine(plot, plusSigma1!.Value, ScottPlot.Color.FromHex("#00838F"), 1.5f, "+1σ");
-                AddHistogramVerticalLine(plot, minusSigma2!.Value, ScottPlot.Color.FromHex("#EF6C00"), 1.5f, "-2σ");
-                AddHistogramVerticalLine(plot, plusSigma2!.Value, ScottPlot.Color.FromHex("#EF6C00"), 1.5f, "+2σ");
+                if (ShouldShowHistogramLine(kind, HistogramLineKind.Sigma1))
+                {
+                    AddHistogramVerticalLine(plot, minusSigma1!.Value, ScottPlot.Color.FromHex("#00838F"), 1.5f, "-1σ");
+                    AddHistogramVerticalLine(plot, plusSigma1!.Value, ScottPlot.Color.FromHex("#00838F"), 1.5f, "+1σ");
+                }
+
+                if (ShouldShowHistogramLine(kind, HistogramLineKind.Sigma2))
+                {
+                    AddHistogramVerticalLine(plot, minusSigma2!.Value, ScottPlot.Color.FromHex("#EF6C00"), 1.5f, "-2σ");
+                    AddHistogramVerticalLine(plot, plusSigma2!.Value, ScottPlot.Color.FromHex("#EF6C00"), 1.5f, "+2σ");
+                }
             }
 
             TestsViewModel.HistogramSpecificationDefinition? specification = _viewModel?.GetHistogramSpecification(kind);
             if (specification is not null)
             {
-                AddHistogramVerticalLine(plot, specification.LowerSpecLimit, ScottPlot.Color.FromHex("#C62828"), 2f, "LSL");
-                AddHistogramVerticalLine(plot, specification.UpperSpecLimit, ScottPlot.Color.FromHex("#C62828"), 2f, "USL");
+                if (ShouldShowHistogramLine(kind, HistogramLineKind.Lsl))
+                {
+                    AddHistogramVerticalLine(plot, specification.LowerSpecLimit, ScottPlot.Color.FromHex("#C62828"), 2f, "LSL");
+                }
+
+                if (ShouldShowHistogramLine(kind, HistogramLineKind.Usl))
+                {
+                    AddHistogramVerticalLine(plot, specification.UpperSpecLimit, ScottPlot.Color.FromHex("#C62828"), 2f, "USL");
+                }
             }
 
             plot.Plot.ShowLegend();
@@ -479,7 +601,7 @@ namespace DMM_Line.Views
             plot.UserInputProcessor.Enable();
             plot.UserInputProcessor.Reset();
             plot.Plot.Title(title);
-            plot.Plot.Layout.Fixed(new PixelPadding(68, 18, 50, 40));
+            plot.Plot.Layout.Fixed(new PixelPadding(68, 86, 62, 40));
             plot.Plot.Axes.Margins(left: 0.08, right: 0.03, bottom: 0.12, top: 0.08);
             plot.Plot.Axes.ContinuouslyAutoscale = false;
             plot.Plot.FigureBackground.Color = figureColor;
@@ -488,11 +610,31 @@ namespace DMM_Line.Views
             plot.Plot.Axes.Color(textColor);
         }
 
+        private static void ConfigureAxisAppearance(
+            ScottPlot.WPF.WpfPlot plot,
+            IAxis axis,
+            string label,
+            Color axisColor,
+            bool isVisible)
+        {
+            if (axis is ScottPlot.AxisPanels.AxisBase axisBase)
+            {
+                axisBase.IsVisible = isVisible;
+                axisBase.MinimumSize = isVisible ? 82 : 0;
+            }
+
+            axis.Label.Text = label;
+            plot.Plot.Axes.Color(axis, axisColor);
+        }
+
         private static void AddEmptyState(ScottPlot.WPF.WpfPlot plot, string message)
         {
             var text = plot.Plot.Add.Text(message, 0.5, 0.5);
             text.Alignment = Alignment.MiddleCenter;
             text.LabelFontSize = 16;
+            text.LabelFontColor = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark
+                ? ScottPlot.Color.FromHex("#FFFFFF")
+                : ScottPlot.Color.FromHex("#111827");
             plot.Plot.Axes.SetLimits(0, 1, 0, 1);
         }
 
@@ -525,44 +667,114 @@ namespace DMM_Line.Views
             cursor2X = Math.Clamp(cursor2X, cursor1X, _timeSeriesMaxX);
 
             _cursor1Line = plot_TimeSeries.Plot.Add.VerticalLine(cursor1X);
-            _cursor1Line.Color = ScottPlot.Colors.MediumPurple;
-            _cursor1Line.LineWidth = 2;
+            _cursor1Line.LineColor = ScottPlot.Color.FromHex("#FF7CFC00");
+            _cursor1Line.LineWidth = 4;
+            _cursor1Line.LinePattern = LinePattern.Dashed;
+            _cursor1Line.Text = "1";
+            _cursor1Line.IsDraggable = true;
+            _cursor1Line.IsVisible = true;
+            _cursor1Line.LabelOppositeAxis = false;
+            _cursor1Line.LabelAlignment = Alignment.UpperCenter;
+            _cursor1Line.LabelRotation = 0;
+            _cursor1Line.LabelFontColor = ScottPlot.Color.FromHex("#FF7CFC00");
+            _cursor1VisualLine = CreateCursorVisualLine(cursor1X, ScottPlot.Color.FromHex("#FF7CFC00"));
 
             _cursor2Line = plot_TimeSeries.Plot.Add.VerticalLine(cursor2X);
-            _cursor2Line.Color = ScottPlot.Colors.Orange;
-            _cursor2Line.LineWidth = 2;
-
-            double labelY = _timeSeriesMaxY;
-            _cursor1Label = plot_TimeSeries.Plot.Add.Text("1", cursor1X, labelY);
-            _cursor1Label.Alignment = Alignment.LowerCenter;
-            _cursor1Label.LabelFontSize = 16;
-
-            _cursor2Label = plot_TimeSeries.Plot.Add.Text("2", cursor2X, labelY);
-            _cursor2Label.Alignment = Alignment.LowerCenter;
-            _cursor2Label.LabelFontSize = 16;
+            _cursor2Line.LineColor = ScottPlot.Color.FromHex("#FFFF8C00");
+            _cursor2Line.LineWidth = 4;
+            _cursor2Line.LinePattern = LinePattern.Dashed;
+            _cursor2Line.Text = "2";
+            _cursor2Line.IsDraggable = true;
+            _cursor2Line.IsVisible = true;
+            _cursor2Line.LabelOppositeAxis = false;
+            _cursor2Line.LabelAlignment = Alignment.UpperCenter;
+            _cursor2Line.LabelRotation = 0;
+            _cursor2Line.LabelFontColor = ScottPlot.Color.FromHex("#FFFF8C00");
+            _cursor2VisualLine = CreateCursorVisualLine(cursor2X, ScottPlot.Color.FromHex("#FFFF8C00"));
         }
 
         private void ApplyCursorVisuals()
         {
-            if (_cursor1Line is null || _cursor2Line is null || _cursor1Label is null || _cursor2Label is null)
+            if (_cursor1Line is null || _cursor2Line is null || _cursor1VisualLine is null || _cursor2VisualLine is null)
             {
                 return;
             }
 
-            double labelOffset = (_timeSeriesMaxY - _timeSeriesMinY) * 0.04d;
             _cursor1Line.X = Math.Clamp(_cursor1Line.X, _timeSeriesMinX, _cursor2Line.X);
             _cursor2Line.X = Math.Clamp(_cursor2Line.X, _cursor1Line.X, _timeSeriesMaxX);
-            _cursor1Label.Location = new Coordinates(_cursor1Line.X, _timeSeriesMaxY - labelOffset);
-            _cursor2Label.Location = new Coordinates(_cursor2Line.X, _timeSeriesMaxY - labelOffset);
+            UpdateCursorVisualLine(_cursor1VisualLine, _cursor1Line.X);
+            UpdateCursorVisualLine(_cursor2VisualLine, _cursor2Line.X);
+            _cursor1Line.LabelFontColor = ScottPlot.Color.FromHex("#FF7CFC00");
+            _cursor2Line.LabelFontColor = ScottPlot.Color.FromHex("#FFFF8C00");
+        }
+
+        private static Color GetCursorLabelFontColor()
+        {
+            return ScottPlot.Color.FromHex("#000000");
+        }
+
+        private LinePlot CreateCursorVisualLine(double x, Color color)
+        {
+            var line = plot_TimeSeries.Plot.Add.Line(x, _timeSeriesMinY, x, _timeSeriesMaxY);
+            line.LineColor = color;
+            line.LineWidth = 4;
+            line.LinePattern = LinePattern.Dashed;
+            line.MarkerSize = 0;
+            line.LineOnTop = true;
+            line.IsVisible = true;
+            return line;
+        }
+
+        private void UpdateCursorVisualLine(LinePlot line, double x)
+        {
+            line.Start = new Coordinates(x, _timeSeriesMinY);
+            line.End = new Coordinates(x, _timeSeriesMaxY);
+        }
+
+        private void ApplyMeasurementGridStyling()
+        {
+            bool isDark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
+            var rowBrush = new System.Windows.Media.SolidColorBrush(isDark
+                ? System.Windows.Media.Color.FromRgb(31, 40, 56)
+                : System.Windows.Media.Color.FromRgb(247, 250, 252));
+            var alternatingBrush = new System.Windows.Media.SolidColorBrush(isDark
+                ? System.Windows.Media.Color.FromRgb(24, 32, 46)
+                : System.Windows.Media.Color.FromRgb(228, 236, 246));
+
+            dg_HantekMeasurements.RowBackground = rowBrush;
+            dg_HantekMeasurements.AlternatingRowBackground = alternatingBrush;
+            dg_HpMeasurements.RowBackground = rowBrush;
+            dg_HpMeasurements.AlternatingRowBackground = alternatingBrush;
+        }
+
+        private bool ShouldShowHistogramLine(InstrumentKind kind, HistogramLineKind lineKind)
+        {
+            return (kind, lineKind) switch
+            {
+                (InstrumentKind.HantekHdm3065, HistogramLineKind.Mean) => chk_HantekHistogramMeanLine.IsChecked == true,
+                (InstrumentKind.HantekHdm3065, HistogramLineKind.Median) => chk_HantekHistogramMedianLine.IsChecked == true,
+                (InstrumentKind.HantekHdm3065, HistogramLineKind.Sigma1) => chk_HantekHistogramSigma1Line.IsChecked == true,
+                (InstrumentKind.HantekHdm3065, HistogramLineKind.Sigma2) => chk_HantekHistogramSigma2Line.IsChecked == true,
+                (InstrumentKind.HantekHdm3065, HistogramLineKind.Lsl) => chk_HantekHistogramLslLine.IsChecked == true,
+                (InstrumentKind.HantekHdm3065, HistogramLineKind.Usl) => chk_HantekHistogramUslLine.IsChecked == true,
+                (InstrumentKind.Hp3478A, HistogramLineKind.Mean) => chk_HpHistogramMeanLine.IsChecked == true,
+                (InstrumentKind.Hp3478A, HistogramLineKind.Median) => chk_HpHistogramMedianLine.IsChecked == true,
+                (InstrumentKind.Hp3478A, HistogramLineKind.Sigma1) => chk_HpHistogramSigma1Line.IsChecked == true,
+                (InstrumentKind.Hp3478A, HistogramLineKind.Sigma2) => chk_HpHistogramSigma2Line.IsChecked == true,
+                (InstrumentKind.Hp3478A, HistogramLineKind.Lsl) => chk_HpHistogramLslLine.IsChecked == true,
+                (InstrumentKind.Hp3478A, HistogramLineKind.Usl) => chk_HpHistogramUslLine.IsChecked == true,
+                _ => true
+            };
         }
 
         private void ResetCursorReferences()
         {
             _cursor1Line = null;
             _cursor2Line = null;
-            _cursor1Label = null;
-            _cursor2Label = null;
-            _activeCursorIndex = null;
+            _cursor1VisualLine = null;
+            _cursor2VisualLine = null;
+            _cursorBeingDragged = null;
+            HideCursorOverlay();
         }
 
         private void Plot_TimeSeries_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -572,28 +784,49 @@ namespace DMM_Line.Views
                 return;
             }
 
-            Point position = e.GetPosition(plot_TimeSeries);
-            Coordinates coordinates = plot_TimeSeries.Plot.GetCoordinates((float)position.X, (float)position.Y);
-            _activeCursorIndex = Math.Abs(coordinates.X - _cursor1Line.X) <= Math.Abs(coordinates.X - _cursor2Line.X) ? 1 : 2;
-            plot_TimeSeries.CaptureMouse();
-            MoveActiveCursor(coordinates.X);
-        }
-
-        private void Plot_TimeSeries_MouseMove(object sender, MouseEventArgs e)
-        {
-            if (_activeCursorIndex is null || e.LeftButton != MouseButtonState.Pressed)
+            Pixel mousePixel = plot_TimeSeries.GetPlotPixelPosition(e);
+            AxisLine? lineUnderMouse = GetCursorLineUnderMouse(mousePixel);
+            if (lineUnderMouse is null)
             {
                 return;
             }
 
-            Point position = e.GetPosition(plot_TimeSeries);
-            Coordinates coordinates = plot_TimeSeries.Plot.GetCoordinates((float)position.X, (float)position.Y);
-            MoveActiveCursor(coordinates.X);
+            _cursorBeingDragged = lineUnderMouse;
+            plot_TimeSeries.UserInputProcessor.Disable();
+            plot_TimeSeries.CaptureMouse();
+            e.Handled = true;
+        }
+
+        private void Plot_TimeSeries_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (_cursor1Line is null || _cursor2Line is null)
+            {
+                return;
+            }
+
+            Pixel mousePixel = plot_TimeSeries.GetPlotPixelPosition(e);
+            CoordinateRect rect = plot_TimeSeries.Plot.GetCoordinateRect(
+                mousePixel,
+                radius: 10,
+                plot_TimeSeries.Plot.Axes.Bottom,
+                plot_TimeSeries.Plot.Axes.Left);
+
+            if (_cursorBeingDragged is null)
+            {
+                AxisLine? lineUnderMouse = GetCursorLineUnderMouse(mousePixel);
+                Cursor = lineUnderMouse is null ? Cursors.Arrow : Cursors.SizeWE;
+                return;
+            }
+
+            MoveActiveCursor(rect.HorizontalCenter);
+            e.Handled = true;
         }
 
         private void Plot_TimeSeries_MouseLeftButtonUp(object? sender, RoutedEventArgs e)
         {
-            _activeCursorIndex = null;
+            _cursorBeingDragged = null;
+            plot_TimeSeries.UserInputProcessor.Enable();
+            Cursor = Cursors.Arrow;
             plot_TimeSeries.ReleaseMouseCapture();
         }
 
@@ -606,18 +839,38 @@ namespace DMM_Line.Views
 
             double minimumGap = Math.Max((_timeSeriesMaxX - _timeSeriesMinX) * 0.001d, 0.000001d);
 
-            if (_activeCursorIndex == 1)
+            if (ReferenceEquals(_cursorBeingDragged, _cursor1Line))
             {
                 _cursor1Line.X = Math.Clamp(targetX, _timeSeriesMinX, _cursor2Line.X - minimumGap);
             }
-            else if (_activeCursorIndex == 2)
+            else if (ReferenceEquals(_cursorBeingDragged, _cursor2Line))
             {
                 _cursor2Line.X = Math.Clamp(targetX, _cursor1Line.X + minimumGap, _timeSeriesMaxX);
             }
 
             ApplyCursorVisuals();
             plot_TimeSeries.Refresh();
+            UpdateCursorOverlay();
             UpdateCursorInfo();
+        }
+
+        private AxisLine? GetCursorLineUnderMouse(Pixel mousePixel)
+        {
+            CoordinateRect rect = plot_TimeSeries.Plot.GetCoordinateRect(
+                mousePixel,
+                radius: 10,
+                plot_TimeSeries.Plot.Axes.Bottom,
+                plot_TimeSeries.Plot.Axes.Left);
+
+            foreach (AxisLine line in plot_TimeSeries.Plot.GetPlottables<AxisLine>().Reverse())
+            {
+                if ((ReferenceEquals(line, _cursor1Line) || ReferenceEquals(line, _cursor2Line)) && line.IsUnderMouse(rect))
+                {
+                    return line;
+                }
+            }
+
+            return null;
         }
 
         private void UpdateCursorInfo()
@@ -631,6 +884,42 @@ namespace DMM_Line.Views
             txt_CursorDeltaInfo.Content = _cursor1Line is null || _cursor2Line is null
                 ? "Delta: -"
                 : $"Delta: {Math.Abs(_cursor2Line.X - _cursor1Line.X):0.000} s";
+        }
+
+        private void UpdateCursorOverlay()
+        {
+            if (_cursor1Line is null || _cursor2Line is null)
+            {
+                HideCursorOverlay();
+                return;
+            }
+
+            PixelRect dataRect = plot_TimeSeries.Plot.LastRender.DataRect;
+            DpiScale dpi = MediaVisualTreeHelper.GetDpi(plot_TimeSeries);
+            double scaleX = dpi.DpiScaleX <= 0 ? 1d : dpi.DpiScaleX;
+            double scaleY = dpi.DpiScaleY <= 0 ? 1d : dpi.DpiScaleY;
+            double cursor1X = plot_TimeSeries.Plot.Axes.Bottom.GetPixel(_cursor1Line.X, dataRect) / scaleX;
+            double cursor2X = plot_TimeSeries.Plot.Axes.Bottom.GetPixel(_cursor2Line.X, dataRect) / scaleX;
+            double topY = dataRect.TopLeft.Y / scaleY;
+            double bottomY = dataRect.BottomLeft.Y / scaleY;
+
+            line_TimeSeriesCursor1.X1 = cursor1X;
+            line_TimeSeriesCursor1.X2 = cursor1X;
+            line_TimeSeriesCursor1.Y1 = topY;
+            line_TimeSeriesCursor1.Y2 = bottomY;
+            line_TimeSeriesCursor1.Visibility = Visibility.Visible;
+
+            line_TimeSeriesCursor2.X1 = cursor2X;
+            line_TimeSeriesCursor2.X2 = cursor2X;
+            line_TimeSeriesCursor2.Y1 = topY;
+            line_TimeSeriesCursor2.Y2 = bottomY;
+            line_TimeSeriesCursor2.Visibility = Visibility.Visible;
+        }
+
+        private void HideCursorOverlay()
+        {
+            line_TimeSeriesCursor1.Visibility = Visibility.Collapsed;
+            line_TimeSeriesCursor2.Visibility = Visibility.Collapsed;
         }
 
         private void SelectFirstAvailableTab()
@@ -664,6 +953,16 @@ namespace DMM_Line.Views
             double? UpperSpecLimit)
         {
             public static HistogramStatisticsSummary Empty { get; } = new(0d, 0d, null, null, null, null, null, null);
+        }
+
+        private enum HistogramLineKind
+        {
+            Mean,
+            Median,
+            Sigma1,
+            Sigma2,
+            Lsl,
+            Usl
         }
     }
 }

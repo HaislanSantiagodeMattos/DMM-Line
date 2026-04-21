@@ -29,6 +29,8 @@ namespace DMM_Line.ViewModels.Pages
         private string _summaryExtraValue = "-";
         private string _sessionDescription = string.Empty;
         private bool _hasJointAnalysis;
+        private double? _manualScopeStart;
+        private double? _manualScopeEnd;
 
         public TestsViewModel()
             : this(new LocalizationService(), analysisService: null, acquisitionViewModel: null)
@@ -171,7 +173,7 @@ namespace DMM_Line.ViewModels.Pages
         public string DetailsRateLabel => IsPtBr ? "Valor médio" : "Average value";
         public string DetailsNotesLabel => IsPtBr ? "Observações" : "Notes";
         public string LoadedSessionTitle => IsPtBr ? "Ensaio carregado" : "Loaded session";
-        public string LoadedSessionName => _loadedSessionName;
+        public string LoadedSessionName => FormatLoadedSessionName(_loadedSessionName);
         public string LoadedSessionDetails => _loadedSessionDetails;
         public string LoadedSessionNameTitle => IsPtBr ? "Arquivo .dmm" : ".dmm file";
         public string SummaryTestDateTitle => IsPtBr ? "Data e hora do teste" : "Test date and time";
@@ -274,6 +276,8 @@ namespace DMM_Line.ViewModels.Pages
             }
 
             _document = await _analysisService.LoadAsync(filePath, cancellationToken);
+            _manualScopeStart = null;
+            _manualScopeEnd = null;
             _loadedSessionName = Path.GetFileName(filePath);
             _loadedSessionDetails = BuildSessionDetails(_document);
             SessionDescription = _loadedSessionDetails;
@@ -284,6 +288,18 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(SummaryTestDateValue));
             OnPropertyChanged(nameof(HasDocumentLoaded));
             OnPropertyChanged(nameof(CanApplyLoadedConfiguration));
+        }
+
+        public void ApplyCursorWindow(double start, double end)
+        {
+            if (_document is null)
+            {
+                return;
+            }
+
+            _manualScopeStart = Math.Min(start, end);
+            _manualScopeEnd = Math.Max(start, end);
+            RefreshAnalysis();
         }
 
         public void ApplyLoadedConfiguration()
@@ -358,6 +374,7 @@ namespace DMM_Line.ViewModels.Pages
             List<ChannelSeries> scopedSeries = GetScopedSeries();
             return scopedSeries
                 .Select(series => new PlotSeriesDefinition(
+                    series.Kind,
                     series.DisplayName,
                     [.. series.NumericSamples.Select(sample => sample.ElapsedSeconds)],
                     [.. series.NumericSamples.Select(sample => sample.NumericValue)],
@@ -368,7 +385,8 @@ namespace DMM_Line.ViewModels.Pages
 
         public HistogramDefinition GetHistogram(InstrumentKind kind)
         {
-            ChannelSeries? primary = GetSeries(kind);
+            ChannelSeries? primary = GetScopedSeries()
+                .FirstOrDefault(series => series.Kind == kind);
             if (primary is null || primary.NumericSamples.Count == 0)
             {
                 return new HistogramDefinition(Array.Empty<double>(), string.Empty);
@@ -614,6 +632,8 @@ namespace DMM_Line.ViewModels.Pages
             _statusMessage = _loadedSessionDetails;
             SelectedWindow = null;
             HasJointAnalysis = false;
+            _manualScopeStart = null;
+            _manualScopeEnd = null;
             OnPropertyChanged(nameof(HasHantekMeasurements));
             OnPropertyChanged(nameof(HasHpMeasurements));
             OnPropertyChanged(nameof(LoadedSessionName));
@@ -869,6 +889,24 @@ namespace DMM_Line.ViewModels.Pages
             return string.Join(" | ", parts);
         }
 
+        private static string FormatLoadedSessionName(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+
+            if (value.StartsWith("Ensaio", StringComparison.OrdinalIgnoreCase) &&
+                value.Length > "Ensaio".Length &&
+                !char.IsWhiteSpace(value["Ensaio".Length]) &&
+                value["Ensaio".Length] != '_')
+            {
+                return value.Insert("Ensaio".Length, " ");
+            }
+
+            return value;
+        }
+
         private string BuildStatus(ChannelSeries primarySeries, int visibleSeriesCount)
         {
             string unit = string.IsNullOrWhiteSpace(primarySeries.Unit) ? string.Empty : $" {NormalizeUnit(primarySeries.Unit)}";
@@ -978,13 +1016,26 @@ namespace DMM_Line.ViewModels.Pages
             double globalEnd = series.Max(item => item.NumericSamples.Max(sample => sample.ElapsedSeconds));
             double duration = Math.Max(0d, globalEnd - globalStart);
 
-            return SelectedPeriodFilter switch
+            (double start, double end) = SelectedPeriodFilter switch
             {
                 var option when option == FirstHalfLabel => (globalStart, globalStart + (duration * 0.5d)),
                 var option when option == SecondHalfLabel => (globalStart + (duration * 0.5d), globalEnd),
                 var option when option == LastQuarterLabel => (globalStart + (duration * 0.75d), globalEnd),
                 _ => (globalStart, globalEnd)
             };
+
+            if (_manualScopeStart.HasValue && _manualScopeEnd.HasValue)
+            {
+                start = Math.Max(start, _manualScopeStart.Value);
+                end = Math.Min(end, _manualScopeEnd.Value);
+            }
+
+            if (end < start)
+            {
+                end = start;
+            }
+
+            return (start, end);
         }
 
         private List<AnalysisWindowRow> BuildWindows(ChannelSeries series)
@@ -1370,7 +1421,7 @@ namespace DMM_Line.ViewModels.Pages
             public double RightValue => Right.NumericValue;
         }
 
-        public sealed record PlotSeriesDefinition(string Label, double[] Xs, double[] Ys, string Unit);
+        public sealed record PlotSeriesDefinition(InstrumentKind Kind, string Label, double[] Xs, double[] Ys, string Unit);
         public sealed record HistogramDefinition(double[] Values, string Unit);
         public sealed record MeasurementGridRow(string ElapsedSeconds, string Measurement, string Unit, string SampleTimestamp, string RawMeasurement);
 
