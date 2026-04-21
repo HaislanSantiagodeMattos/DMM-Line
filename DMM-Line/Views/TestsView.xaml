@@ -300,6 +300,38 @@
                                               Stroke="#FFFF8C00"
                                               StrokeThickness="2"
                                               StrokeDashArray="4,3" />
+                                        <Border x:Name="border_TimeSeriesCursor1Label"
+                                                Visibility="Collapsed"
+                                                Width="16"
+                                                Height="16"
+                                                CornerRadius="2"
+                                                Background="#FF7CFC00"
+                                                BorderBrush="#FF7CFC00"
+                                                BorderThickness="1">
+                                            <TextBlock x:Name="txt_TimeSeriesCursor1Overlay"
+                                                       Text="1"
+                                                       FontSize="11"
+                                                       FontWeight="Bold"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       TextAlignment="Center" />
+                                        </Border>
+                                        <Border x:Name="border_TimeSeriesCursor2Label"
+                                                Visibility="Collapsed"
+                                                Width="16"
+                                                Height="16"
+                                                CornerRadius="2"
+                                                Background="#FFFF8C00"
+                                                BorderBrush="#FFFF8C00"
+                                                BorderThickness="1">
+                                            <TextBlock x:Name="txt_TimeSeriesCursor2Overlay"
+                                                       Text="2"
+                                                       FontSize="11"
+                                                       FontWeight="Bold"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       TextAlignment="Center" />
+                                        </Border>
                                     </Canvas>
                                 </Grid>
                             </TabItem>

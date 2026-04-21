@@ -18,8 +18,6 @@ namespace DMM_Line.Views
         private TestsViewModel? _viewModel;
         private VerticalLine? _cursor1Line;
         private VerticalLine? _cursor2Line;
-        private LinePlot? _cursor1VisualLine;
-        private LinePlot? _cursor2VisualLine;
         private AxisLine? _cursorBeingDragged;
         private double _timeSeriesMinX;
         private double _timeSeriesMaxX;
@@ -243,7 +241,7 @@ namespace DMM_Line.Views
         {
             plot_TimeSeries.Plot.Clear();
             ConfigurePlotSurface(plot_TimeSeries, _viewModel?.PlotCardTitle ?? "Time series");
-            plot_TimeSeries.Plot.Axes.Bottom.MinimumSize = 88;
+            plot_TimeSeries.Plot.Axes.Bottom.MinimumSize = 64;
             ResetCursorReferences();
 
             if (_viewModel is null)
@@ -265,7 +263,7 @@ namespace DMM_Line.Views
             bool hasHpSeries = seriesList.Any(series => series.Kind == InstrumentKind.Hp3478A);
             var leftAxis = plot_TimeSeries.Plot.Axes.Left;
             IYAxis? rightAxis = hasHantekSeries && hasHpSeries
-                ? plot_TimeSeries.Plot.Axes.AddRightAxis()
+                ? plot_TimeSeries.Plot.Axes.Right
                 : null;
 
             for (int index = 0; index < seriesList.Count; index++)
@@ -281,7 +279,7 @@ namespace DMM_Line.Views
                     : leftAxis;
             }
 
-            plot_TimeSeries.Plot.XLabel("Tempo (s)");
+            plot_TimeSeries.Plot.XLabel(_viewModel?.MeasurementsColumnTimestamp ?? "Date and time");
             ConfigureAxisAppearance(
                 plot_TimeSeries,
                 leftAxis,
@@ -315,12 +313,13 @@ namespace DMM_Line.Views
                     plot_TimeSeries.Plot.Axes.AutoScaleY(rightAxis);
                 }
                 UpdateTimeSeriesBounds(seriesList);
+                ConfigureTimeSeriesXAxis();
                 EnsureCursors();
                 ApplyCursorVisuals();
             }
             else
             {
-                AddEmptyState(plot_TimeSeries, _viewModel.PlotEmptyMessage);
+                AddEmptyState(plot_TimeSeries, _viewModel?.PlotEmptyMessage ?? "Open a .dmm file to display the time series.");
             }
 
             plot_TimeSeries.Refresh();
@@ -601,8 +600,8 @@ namespace DMM_Line.Views
             plot.UserInputProcessor.Enable();
             plot.UserInputProcessor.Reset();
             plot.Plot.Title(title);
-            plot.Plot.Layout.Fixed(new PixelPadding(68, 86, 62, 40));
-            plot.Plot.Axes.Margins(left: 0.08, right: 0.03, bottom: 0.12, top: 0.08);
+            plot.Plot.Layout.Fixed(new PixelPadding(54, 86, 40, 40));
+            plot.Plot.Axes.Margins(left: 0.04, right: 0.02, bottom: 0.04, top: 0.06);
             plot.Plot.Axes.ContinuouslyAutoscale = false;
             plot.Plot.FigureBackground.Color = figureColor;
             plot.Plot.DataBackground.Color = dataColor;
@@ -620,11 +619,92 @@ namespace DMM_Line.Views
             if (axis is ScottPlot.AxisPanels.AxisBase axisBase)
             {
                 axisBase.IsVisible = isVisible;
-                axisBase.MinimumSize = isVisible ? 82 : 0;
+                axisBase.MinimumSize = isVisible
+                    ? ReferenceEquals(axis, plot.Plot.Axes.Left) ? 58 : 64
+                    : 0;
             }
 
             axis.Label.Text = label;
             plot.Plot.Axes.Color(axis, axisColor);
+        }
+
+        private void ConfigureTimeSeriesXAxis()
+        {
+            if (_viewModel is null)
+            {
+                return;
+            }
+
+            DateTime? startTimestamp = _viewModel.GetTimeSeriesStartTimestamp();
+            if (!startTimestamp.HasValue)
+            {
+                return;
+            }
+
+            double visibleMin = Math.Max(0d, Math.Floor(_timeSeriesMinX));
+            double visibleMax = Math.Ceiling(_timeSeriesMaxX);
+            double span = Math.Max(visibleMax - visibleMin, 1d);
+            int stepSeconds = GetTimeAxisStepSeconds(span);
+
+            List<double> positions = [];
+            List<string> labels = [];
+
+            if (visibleMin <= 0d && visibleMax >= 0d)
+            {
+                positions.Add(0d);
+                labels.Add($"{startTimestamp.Value:dd/MM/yyyy}\n{startTimestamp.Value:HH:mm:ss}");
+            }
+
+            double firstTick = Math.Ceiling(visibleMin / stepSeconds) * stepSeconds;
+            for (double second = firstTick; second <= visibleMax; second += stepSeconds)
+            {
+                if (Math.Abs(second) < 0.000001d)
+                {
+                    continue;
+                }
+
+                positions.Add(second);
+                labels.Add(FormatTimeAxisTickLabel(startTimestamp.Value, second));
+            }
+
+            plot_TimeSeries.Plot.Axes.Bottom.SetTicks([.. positions], [.. labels]);
+        }
+
+        private static int GetTimeAxisStepSeconds(double spanSeconds)
+        {
+            if (spanSeconds <= 20d)
+            {
+                return 1;
+            }
+
+            if (spanSeconds <= 45d)
+            {
+                return 2;
+            }
+
+            if (spanSeconds <= 120d)
+            {
+                return 5;
+            }
+
+            if (spanSeconds <= 300d)
+            {
+                return 10;
+            }
+
+            return 30;
+        }
+
+        private static string FormatTimeAxisTickLabel(DateTime startTimestamp, double elapsedSeconds)
+        {
+            DateTime tickTimestamp = startTimestamp.AddSeconds(Math.Max(0d, elapsedSeconds));
+
+            if (tickTimestamp.Second == 0)
+            {
+                return $"{tickTimestamp:HH:mm}\n00 s";
+            }
+
+            return $"{tickTimestamp:ss} s";
         }
 
         private static void AddEmptyState(ScottPlot.WPF.WpfPlot plot, string message)
@@ -659,6 +739,9 @@ namespace DMM_Line.Views
                 return;
             }
 
+            var cursor1Style = GetCursorStyle(1);
+            var cursor2Style = GetCursorStyle(2);
+
             double span = _timeSeriesMaxX - _timeSeriesMinX;
             double cursor1X = _cursor1Line?.X ?? (_timeSeriesMinX + span * 0.25d);
             double cursor2X = _cursor2Line?.X ?? (_timeSeriesMinX + span * 0.75d);
@@ -667,68 +750,69 @@ namespace DMM_Line.Views
             cursor2X = Math.Clamp(cursor2X, cursor1X, _timeSeriesMaxX);
 
             _cursor1Line = plot_TimeSeries.Plot.Add.VerticalLine(cursor1X);
-            _cursor1Line.LineColor = ScottPlot.Color.FromHex("#FF7CFC00");
+            _cursor1Line.LineColor = cursor1Style.ScottColor;
             _cursor1Line.LineWidth = 4;
             _cursor1Line.LinePattern = LinePattern.Dashed;
-            _cursor1Line.Text = "1";
+            _cursor1Line.Text = string.Empty;
             _cursor1Line.IsDraggable = true;
             _cursor1Line.IsVisible = true;
             _cursor1Line.LabelOppositeAxis = false;
             _cursor1Line.LabelAlignment = Alignment.UpperCenter;
             _cursor1Line.LabelRotation = 0;
-            _cursor1Line.LabelFontColor = ScottPlot.Color.FromHex("#FF7CFC00");
-            _cursor1VisualLine = CreateCursorVisualLine(cursor1X, ScottPlot.Color.FromHex("#FF7CFC00"));
-
             _cursor2Line = plot_TimeSeries.Plot.Add.VerticalLine(cursor2X);
-            _cursor2Line.LineColor = ScottPlot.Color.FromHex("#FFFF8C00");
+            _cursor2Line.LineColor = cursor2Style.ScottColor;
             _cursor2Line.LineWidth = 4;
             _cursor2Line.LinePattern = LinePattern.Dashed;
-            _cursor2Line.Text = "2";
+            _cursor2Line.Text = string.Empty;
             _cursor2Line.IsDraggable = true;
             _cursor2Line.IsVisible = true;
             _cursor2Line.LabelOppositeAxis = false;
             _cursor2Line.LabelAlignment = Alignment.UpperCenter;
             _cursor2Line.LabelRotation = 0;
-            _cursor2Line.LabelFontColor = ScottPlot.Color.FromHex("#FFFF8C00");
-            _cursor2VisualLine = CreateCursorVisualLine(cursor2X, ScottPlot.Color.FromHex("#FFFF8C00"));
         }
 
         private void ApplyCursorVisuals()
         {
-            if (_cursor1Line is null || _cursor2Line is null || _cursor1VisualLine is null || _cursor2VisualLine is null)
+            if (_cursor1Line is null || _cursor2Line is null)
             {
                 return;
             }
 
+            var cursor1Style = GetCursorStyle(1);
+            var cursor2Style = GetCursorStyle(2);
+
             _cursor1Line.X = Math.Clamp(_cursor1Line.X, _timeSeriesMinX, _cursor2Line.X);
             _cursor2Line.X = Math.Clamp(_cursor2Line.X, _cursor1Line.X, _timeSeriesMaxX);
-            UpdateCursorVisualLine(_cursor1VisualLine, _cursor1Line.X);
-            UpdateCursorVisualLine(_cursor2VisualLine, _cursor2Line.X);
-            _cursor1Line.LabelFontColor = ScottPlot.Color.FromHex("#FF7CFC00");
-            _cursor2Line.LabelFontColor = ScottPlot.Color.FromHex("#FFFF8C00");
+            _cursor1Line.LineColor = cursor1Style.ScottColor;
+            _cursor2Line.LineColor = cursor2Style.ScottColor;
         }
 
-        private static Color GetCursorLabelFontColor()
+        private static CursorVisualStyle GetCursorStyle(int cursorIndex)
         {
-            return ScottPlot.Color.FromHex("#000000");
-        }
+            bool isDark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
 
-        private LinePlot CreateCursorVisualLine(double x, Color color)
-        {
-            var line = plot_TimeSeries.Plot.Add.Line(x, _timeSeriesMinY, x, _timeSeriesMaxY);
-            line.LineColor = color;
-            line.LineWidth = 4;
-            line.LinePattern = LinePattern.Dashed;
-            line.MarkerSize = 0;
-            line.LineOnTop = true;
-            line.IsVisible = true;
-            return line;
-        }
+            if (isDark)
+            {
+                return cursorIndex == 1
+                    ? new CursorVisualStyle(
+                        ScottPlot.Color.FromHex("#FF7CFC00"),
+                        System.Windows.Media.Color.FromArgb(255, 124, 252, 0),
+                        System.Windows.Media.Brushes.Black)
+                    : new CursorVisualStyle(
+                        ScottPlot.Color.FromHex("#FFFF8C00"),
+                        System.Windows.Media.Color.FromArgb(255, 255, 140, 0),
+                        System.Windows.Media.Brushes.Black);
+            }
 
-        private void UpdateCursorVisualLine(LinePlot line, double x)
-        {
-            line.Start = new Coordinates(x, _timeSeriesMinY);
-            line.End = new Coordinates(x, _timeSeriesMaxY);
+            return cursorIndex == 1
+                ? new CursorVisualStyle(
+                    ScottPlot.Color.FromHex("#FF1E3A5F"),
+                    System.Windows.Media.Color.FromArgb(255, 30, 58, 95),
+                    System.Windows.Media.Brushes.White)
+                : new CursorVisualStyle(
+                    ScottPlot.Color.FromHex("#FFB45309"),
+                    System.Windows.Media.Color.FromArgb(255, 180, 83, 9),
+                    System.Windows.Media.Brushes.White);
         }
 
         private void ApplyMeasurementGridStyling()
@@ -771,8 +855,6 @@ namespace DMM_Line.Views
         {
             _cursor1Line = null;
             _cursor2Line = null;
-            _cursor1VisualLine = null;
-            _cursor2VisualLine = null;
             _cursorBeingDragged = null;
             HideCursorOverlay();
         }
@@ -902,24 +984,57 @@ namespace DMM_Line.Views
             double cursor2X = plot_TimeSeries.Plot.Axes.Bottom.GetPixel(_cursor2Line.X, dataRect) / scaleX;
             double topY = dataRect.TopLeft.Y / scaleY;
             double bottomY = dataRect.BottomLeft.Y / scaleY;
+            var cursor1Style = GetCursorStyle(1);
+            var cursor2Style = GetCursorStyle(2);
+            double labelTop = Math.Min(
+                Math.Max(0d, bottomY + 2d),
+                Math.Max(0d, canvas_TimeSeriesCursorOverlay.ActualHeight - border_TimeSeriesCursor1Label.Height));
+            double label1Left = Math.Clamp(
+                cursor1X - (border_TimeSeriesCursor1Label.Width / 2d),
+                0d,
+                Math.Max(0d, canvas_TimeSeriesCursorOverlay.ActualWidth - border_TimeSeriesCursor1Label.Width));
+            double label2Left = Math.Clamp(
+                cursor2X - (border_TimeSeriesCursor2Label.Width / 2d),
+                0d,
+                Math.Max(0d, canvas_TimeSeriesCursorOverlay.ActualWidth - border_TimeSeriesCursor2Label.Width));
 
             line_TimeSeriesCursor1.X1 = cursor1X;
             line_TimeSeriesCursor1.X2 = cursor1X;
             line_TimeSeriesCursor1.Y1 = topY;
-            line_TimeSeriesCursor1.Y2 = bottomY;
+            line_TimeSeriesCursor1.Y2 = labelTop;
+            line_TimeSeriesCursor1.Stroke = new System.Windows.Media.SolidColorBrush(cursor1Style.WpfColor);
             line_TimeSeriesCursor1.Visibility = Visibility.Visible;
 
             line_TimeSeriesCursor2.X1 = cursor2X;
             line_TimeSeriesCursor2.X2 = cursor2X;
             line_TimeSeriesCursor2.Y1 = topY;
-            line_TimeSeriesCursor2.Y2 = bottomY;
+            line_TimeSeriesCursor2.Y2 = labelTop;
+            line_TimeSeriesCursor2.Stroke = new System.Windows.Media.SolidColorBrush(cursor2Style.WpfColor);
             line_TimeSeriesCursor2.Visibility = Visibility.Visible;
+
+            border_TimeSeriesCursor1Label.Background = new System.Windows.Media.SolidColorBrush(cursor1Style.WpfColor);
+            border_TimeSeriesCursor1Label.BorderBrush = new System.Windows.Media.SolidColorBrush(cursor1Style.WpfColor);
+            txt_TimeSeriesCursor1Overlay.Foreground = cursor1Style.TextBrush;
+            txt_TimeSeriesCursor1Overlay.Text = "1";
+            Canvas.SetLeft(border_TimeSeriesCursor1Label, label1Left);
+            Canvas.SetTop(border_TimeSeriesCursor1Label, labelTop);
+            border_TimeSeriesCursor1Label.Visibility = Visibility.Visible;
+
+            border_TimeSeriesCursor2Label.Background = new System.Windows.Media.SolidColorBrush(cursor2Style.WpfColor);
+            border_TimeSeriesCursor2Label.BorderBrush = new System.Windows.Media.SolidColorBrush(cursor2Style.WpfColor);
+            txt_TimeSeriesCursor2Overlay.Foreground = cursor2Style.TextBrush;
+            txt_TimeSeriesCursor2Overlay.Text = "2";
+            Canvas.SetLeft(border_TimeSeriesCursor2Label, label2Left);
+            Canvas.SetTop(border_TimeSeriesCursor2Label, labelTop);
+            border_TimeSeriesCursor2Label.Visibility = Visibility.Visible;
         }
 
         private void HideCursorOverlay()
         {
             line_TimeSeriesCursor1.Visibility = Visibility.Collapsed;
             line_TimeSeriesCursor2.Visibility = Visibility.Collapsed;
+            border_TimeSeriesCursor1Label.Visibility = Visibility.Collapsed;
+            border_TimeSeriesCursor2Label.Visibility = Visibility.Collapsed;
         }
 
         private void SelectFirstAvailableTab()
@@ -954,6 +1069,11 @@ namespace DMM_Line.Views
         {
             public static HistogramStatisticsSummary Empty { get; } = new(0d, 0d, null, null, null, null, null, null);
         }
+
+        private readonly record struct CursorVisualStyle(
+            Color ScottColor,
+            System.Windows.Media.Color WpfColor,
+            System.Windows.Media.Brush TextBrush);
 
         private enum HistogramLineKind
         {

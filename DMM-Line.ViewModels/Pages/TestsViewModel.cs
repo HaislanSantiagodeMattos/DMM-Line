@@ -437,6 +437,20 @@ namespace DMM_Line.ViewModels.Pages
             return null;
         }
 
+        public DateTime? GetTimeSeriesStartTimestamp()
+        {
+            if (_document is null)
+            {
+                return null;
+            }
+
+            return _document.HantekSamples
+                .Concat(_document.HpSamples)
+                .OrderBy(sample => sample.SampleTimestamp)
+                .Select(sample => (DateTime?)sample.SampleTimestamp)
+                .FirstOrDefault();
+        }
+
         protected override void OnLanguageChanged()
         {
             string? previousPeriod = _selectedPeriodFilter;
