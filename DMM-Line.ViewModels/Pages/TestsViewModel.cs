@@ -105,6 +105,8 @@ namespace DMM_Line.ViewModels.Pages
             {
                 if (SetProperty(ref _selectedInstrumentFilter, value))
                 {
+                    _manualScopeStart = null;
+                    _manualScopeEnd = null;
                     RefreshAnalysis();
                 }
             }
@@ -371,7 +373,7 @@ namespace DMM_Line.ViewModels.Pages
                 return [];
             }
 
-            List<ChannelSeries> scopedSeries = GetScopedSeries();
+            List<ChannelSeries> scopedSeries = GetScopedSeries(applyManualScope: false);
             return scopedSeries
                 .Select(series => new PlotSeriesDefinition(
                     series.Kind,
@@ -385,7 +387,7 @@ namespace DMM_Line.ViewModels.Pages
 
         public HistogramDefinition GetHistogram(InstrumentKind kind)
         {
-            ChannelSeries? primary = GetScopedSeries()
+            ChannelSeries? primary = GetScopedSeries(applyManualScope: true)
                 .FirstOrDefault(series => series.Kind == kind);
             if (primary is null || primary.NumericSamples.Count == 0)
             {
@@ -590,7 +592,7 @@ namespace DMM_Line.ViewModels.Pages
 
             PopulateMeasurementRows();
 
-            List<ChannelSeries> scopedSeries = GetScopedSeries();
+            List<ChannelSeries> scopedSeries = GetScopedSeries(applyManualScope: true);
             ChannelSeries? primarySeries = GetPrimarySeries(scopedSeries);
 
             HasJointAnalysis = scopedSeries.Count >= 2;
@@ -662,9 +664,11 @@ namespace DMM_Line.ViewModels.Pages
                 return null;
             }
 
+            DateTime globalStartTimestamp = GetGlobalStartTimestamp();
+
             return kind == InstrumentKind.HantekHdm3065
-                ? BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekSamples)
-                : BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpSamples);
+                ? BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekSamples, globalStartTimestamp)
+                : BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpSamples, globalStartTimestamp);
         }
 
         private void PopulateMeasurementRows()
@@ -703,7 +707,7 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(HasHpMeasurements));
         }
 
-        private List<ChannelSeries> GetScopedSeries()
+        private List<ChannelSeries> GetScopedSeries(bool applyManualScope)
         {
             if (_document is null)
             {
@@ -711,20 +715,30 @@ namespace DMM_Line.ViewModels.Pages
             }
 
             List<ChannelSeries> allSeries = [];
+            DateTime globalStartTimestamp = GetGlobalStartTimestamp();
 
-            ChannelSeries? hantek = BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekSamples);
+            ChannelSeries? hantek = BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekSamples, globalStartTimestamp);
             if (hantek is not null)
             {
                 allSeries.Add(hantek);
             }
 
-            ChannelSeries? hp = BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpSamples);
+            ChannelSeries? hp = BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpSamples, globalStartTimestamp);
             if (hp is not null)
             {
                 allSeries.Add(hp);
             }
 
-            (double start, double end) = ResolveScope(allSeries);
+            if (string.Equals(SelectedInstrumentFilter, "Hantek HDM3065", StringComparison.OrdinalIgnoreCase))
+            {
+                allSeries = allSeries.Where(series => series.Kind == InstrumentKind.HantekHdm3065).ToList();
+            }
+            else if (string.Equals(SelectedInstrumentFilter, "HP 3478A", StringComparison.OrdinalIgnoreCase))
+            {
+                allSeries = allSeries.Where(series => series.Kind == InstrumentKind.Hp3478A).ToList();
+            }
+
+            (double start, double end) = ResolveScope(allSeries, applyManualScope);
             allSeries = allSeries
                 .Select(series => series with
                 {
@@ -735,22 +749,12 @@ namespace DMM_Line.ViewModels.Pages
                 .Where(series => series.NumericSamples.Count > 0)
                 .ToList();
 
-            if (string.Equals(SelectedInstrumentFilter, "Hantek HDM3065", StringComparison.OrdinalIgnoreCase))
-            {
-                return allSeries.Where(series => series.Kind == InstrumentKind.HantekHdm3065).ToList();
-            }
-
-            if (string.Equals(SelectedInstrumentFilter, "HP 3478A", StringComparison.OrdinalIgnoreCase))
-            {
-                return allSeries.Where(series => series.Kind == InstrumentKind.Hp3478A).ToList();
-            }
-
             return allSeries;
         }
 
         private ChannelSeries? GetPrimarySeries(List<ChannelSeries>? scopedSeries = null)
         {
-            scopedSeries ??= GetScopedSeries();
+            scopedSeries ??= GetScopedSeries(applyManualScope: true);
             return scopedSeries.Count == 0 ? null : scopedSeries[0];
         }
 
@@ -949,12 +953,33 @@ namespace DMM_Line.ViewModels.Pages
             return FormatNullable(correlation, "0.000");
         }
 
-        private static ChannelSeries? BuildSeries(string displayName, string? measurementType, IReadOnlyList<AcquisitionAnalysisSample> sourceSamples)
+        private DateTime GetGlobalStartTimestamp()
+        {
+            if (_document is null)
+            {
+                return DateTime.MinValue;
+            }
+
+            return _document.HantekSamples
+                .Concat(_document.HpSamples)
+                .OrderBy(sample => sample.SampleTimestamp)
+                .Select(sample => (DateTime?)sample.SampleTimestamp)
+                .FirstOrDefault() ?? DateTime.MinValue;
+        }
+
+        private static ChannelSeries? BuildSeries(
+            string displayName,
+            string? measurementType,
+            IReadOnlyList<AcquisitionAnalysisSample> sourceSamples,
+            DateTime globalStartTimestamp)
         {
             List<NumericSample> numericSamples = sourceSamples
                 .Where(sample => sample.NumericValue.HasValue)
-                .Select(sample => new NumericSample(sample.ElapsedSeconds, sample.SampleTimestamp, sample.NumericValue!.Value))
-                .OrderBy(sample => sample.ElapsedSeconds)
+                .OrderBy(sample => sample.SampleTimestamp)
+                .Select(sample => new NumericSample(
+                    Math.Max(0d, (sample.SampleTimestamp - globalStartTimestamp).TotalSeconds),
+                    sample.SampleTimestamp,
+                    sample.NumericValue!.Value))
                 .ToList();
 
             if (numericSamples.Count == 0)
@@ -1019,7 +1044,7 @@ namespace DMM_Line.ViewModels.Pages
                    measurementType.Contains("Frequency", StringComparison.OrdinalIgnoreCase);
         }
 
-        private (double Start, double End) ResolveScope(List<ChannelSeries> series)
+        private (double Start, double End) ResolveScope(List<ChannelSeries> series, bool applyManualScope)
         {
             if (series.Count == 0)
             {
@@ -1038,7 +1063,7 @@ namespace DMM_Line.ViewModels.Pages
                 _ => (globalStart, globalEnd)
             };
 
-            if (_manualScopeStart.HasValue && _manualScopeEnd.HasValue)
+            if (applyManualScope && _manualScopeStart.HasValue && _manualScopeEnd.HasValue)
             {
                 start = Math.Max(start, _manualScopeStart.Value);
                 end = Math.Min(end, _manualScopeEnd.Value);

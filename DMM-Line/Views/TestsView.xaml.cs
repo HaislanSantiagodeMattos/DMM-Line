@@ -35,6 +35,7 @@ namespace DMM_Line.Views
             plot_TimeSeries.MouseMove += Plot_TimeSeries_MouseMove;
             plot_TimeSeries.MouseLeftButtonUp += Plot_TimeSeries_MouseLeftButtonUp;
             plot_TimeSeries.MouseLeave += Plot_TimeSeries_MouseLeftButtonUp;
+            plot_TimeSeries.Plot.RenderManager.RenderFinished += HandleTimeSeriesRenderFinished;
         }
 
         private void HandleLoaded(object sender, RoutedEventArgs e)
@@ -47,6 +48,16 @@ namespace DMM_Line.Views
         private void HandleUnloaded(object sender, RoutedEventArgs e)
         {
             AttachViewModel(null);
+        }
+
+        private void HandleTimeSeriesRenderFinished(object? sender, RenderDetails e)
+        {
+            if (!IsLoaded)
+            {
+                return;
+            }
+
+            Dispatcher.BeginInvoke(UpdateCursorOverlay);
         }
 
         private void HandleSizeChanged(object sender, SizeChangedEventArgs e)
@@ -83,8 +94,7 @@ namespace DMM_Line.Views
 
         private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName is nameof(TestsViewModel.StatusMessage) or
-                nameof(TestsViewModel.SelectedInstrumentFilter) or
+            if (e.PropertyName is nameof(TestsViewModel.SelectedInstrumentFilter) or
                 nameof(TestsViewModel.SearchFilterText) or
                 nameof(TestsViewModel.LoadedSessionName))
             {
@@ -750,7 +760,7 @@ namespace DMM_Line.Views
             cursor2X = Math.Clamp(cursor2X, cursor1X, _timeSeriesMaxX);
 
             _cursor1Line = plot_TimeSeries.Plot.Add.VerticalLine(cursor1X);
-            _cursor1Line.LineColor = cursor1Style.ScottColor;
+            _cursor1Line.LineColor = ScottPlot.Color.FromHex("#00000000");
             _cursor1Line.LineWidth = 4;
             _cursor1Line.LinePattern = LinePattern.Dashed;
             _cursor1Line.Text = string.Empty;
@@ -760,7 +770,7 @@ namespace DMM_Line.Views
             _cursor1Line.LabelAlignment = Alignment.UpperCenter;
             _cursor1Line.LabelRotation = 0;
             _cursor2Line = plot_TimeSeries.Plot.Add.VerticalLine(cursor2X);
-            _cursor2Line.LineColor = cursor2Style.ScottColor;
+            _cursor2Line.LineColor = ScottPlot.Color.FromHex("#00000000");
             _cursor2Line.LineWidth = 4;
             _cursor2Line.LinePattern = LinePattern.Dashed;
             _cursor2Line.Text = string.Empty;
@@ -783,8 +793,8 @@ namespace DMM_Line.Views
 
             _cursor1Line.X = Math.Clamp(_cursor1Line.X, _timeSeriesMinX, _cursor2Line.X);
             _cursor2Line.X = Math.Clamp(_cursor2Line.X, _cursor1Line.X, _timeSeriesMaxX);
-            _cursor1Line.LineColor = cursor1Style.ScottColor;
-            _cursor2Line.LineColor = cursor2Style.ScottColor;
+            _cursor1Line.LineColor = ScottPlot.Color.FromHex("#00000000");
+            _cursor2Line.LineColor = ScottPlot.Color.FromHex("#00000000");
         }
 
         private static CursorVisualStyle GetCursorStyle(int cursorIndex)
