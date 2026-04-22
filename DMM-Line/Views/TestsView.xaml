@@ -178,12 +178,12 @@
                            Padding="0"
                            Opacity="0.72"
                            Content="{Binding SummaryExtraTitle}" />
-                    <Label x:Name="txt_SummaryExtraValue"
-                           Margin="0,4,0,0"
-                           Padding="0"
-                           FontSize="16"
-                           FontWeight="SemiBold"
-                           Content="{Binding SummaryExtraValue}" />
+                    <ComboBox x:Name="cb_DerivedQuantity"
+                              Margin="0,6,0,0"
+                              DisplayMemberPath="Label"
+                              ItemsSource="{Binding DerivedQuantityOptions}"
+                              IsEnabled="{Binding HasDerivedQuantities}"
+                              SelectedItem="{Binding SelectedDerivedQuantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
             </ui:Card>
             <ui:Card x:Name="card_SummaryTestDate"
@@ -346,6 +346,60 @@
                                              VerticalScrollBarVisibility="Auto"
                                              TextWrapping="Wrap"
                                              Text="{Binding SessionDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="tab_DerivedTimeSeries"
+                                     Header="{Binding DerivedTimeSeriesTabTitle}">
+                                <Grid x:Name="grid_DerivedTimeSeries"
+                                      Margin="0,8,0,0"
+                                      VerticalAlignment="Stretch">
+                                    <scottplot:WpfPlot x:Name="plot_DerivedTimeSeries"
+                                                       MinHeight="260"
+                                                       VerticalAlignment="Stretch" />
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="tab_DerivedStatistics"
+                                     Header="{Binding DerivedStatisticsTabTitle}">
+                                <Grid x:Name="grid_DerivedStatistics"
+                                      Margin="0,8,0,0"
+                                      VerticalAlignment="Stretch">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <scottplot:WpfPlot x:Name="plot_DerivedHistogram"
+                                                       MinHeight="260"
+                                                       VerticalAlignment="Stretch" />
+                                    <WrapPanel x:Name="wp_DerivedHistogramStats"
+                                               Grid.Row="1"
+                                               Margin="0,12,0,0"
+                                               ItemHeight="24"
+                                               ItemWidth="250">
+                                        <Label x:Name="txt_DerivedHistogramMean"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               Content="Média: -" />
+                                        <Label x:Name="txt_DerivedHistogramMedian"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               Content="Mediana: -" />
+                                        <Label x:Name="txt_DerivedHistogramSigma1"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               Content="-1σ, +1σ: -" />
+                                        <Label x:Name="txt_DerivedHistogramSigma2"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               Content="-2σ, +2σ: -" />
+                                        <Label x:Name="txt_DerivedHistogramLsl"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               Content="LSL: -" />
+                                        <Label x:Name="txt_DerivedHistogramUsl"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               Content="USL: -" />
+                                    </WrapPanel>
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="tab_HantekHistogram"

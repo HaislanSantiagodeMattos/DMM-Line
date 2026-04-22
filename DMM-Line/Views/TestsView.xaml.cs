@@ -96,7 +96,8 @@ namespace DMM_Line.Views
         {
             if (e.PropertyName is nameof(TestsViewModel.SelectedInstrumentFilter) or
                 nameof(TestsViewModel.SearchFilterText) or
-                nameof(TestsViewModel.LoadedSessionName))
+                nameof(TestsViewModel.LoadedSessionName) or
+                nameof(TestsViewModel.SelectedDerivedQuantity))
             {
                 Dispatcher.Invoke(RefreshPlots);
             }
@@ -184,6 +185,8 @@ namespace DMM_Line.Views
             UpdateMeasurementGridHeaders();
             ApplyMeasurementGridStyling();
             ConfigureTimeSeriesPlot();
+            ConfigureDerivedTimeSeriesPlot();
+            ConfigureDerivedStatisticsPlot();
             ConfigureHistogramPlot(plot_HantekHistogram, InstrumentKind.HantekHdm3065, _viewModel?.HantekHistogramTabTitle ?? "HDM3065 histogram");
             ConfigureHistogramPlot(plot_HpHistogram, InstrumentKind.Hp3478A, _viewModel?.HpHistogramTabTitle ?? "HP 3478A histogram");
         }
@@ -196,6 +199,8 @@ namespace DMM_Line.Views
             }
 
             _viewModel.ApplyCursorWindow(_cursor1Line.X, _cursor2Line.X);
+            ConfigureDerivedTimeSeriesPlot();
+            ConfigureDerivedStatisticsPlot();
             ConfigureHistogramPlot(plot_HantekHistogram, InstrumentKind.HantekHdm3065, _viewModel.HantekHistogramTabTitle);
             ConfigureHistogramPlot(plot_HpHistogram, InstrumentKind.Hp3478A, _viewModel.HpHistogramTabTitle);
         }
@@ -240,11 +245,90 @@ namespace DMM_Line.Views
         {
             bool hasHantek = _viewModel?.HasHantekMeasurements == true;
             bool hasHp = _viewModel?.HasHpMeasurements == true;
+            bool hasDerived = _viewModel?.HasSelectedDerivedQuantity == true;
 
+            tab_DerivedTimeSeries.Visibility = hasDerived ? Visibility.Visible : Visibility.Collapsed;
+            tab_DerivedStatistics.Visibility = hasDerived ? Visibility.Visible : Visibility.Collapsed;
             tab_HantekHistogram.Visibility = hasHantek ? Visibility.Visible : Visibility.Collapsed;
             tab_HantekMeasurements.Visibility = hasHantek ? Visibility.Visible : Visibility.Collapsed;
             tab_HpHistogram.Visibility = hasHp ? Visibility.Visible : Visibility.Collapsed;
             tab_HpMeasurements.Visibility = hasHp ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void ConfigureDerivedTimeSeriesPlot()
+        {
+            plot_DerivedTimeSeries.Plot.Clear();
+            ConfigurePlotSurface(plot_DerivedTimeSeries, _viewModel?.DerivedTimeSeriesTabTitle ?? "Derived time series");
+
+            if (_viewModel is null)
+            {
+                plot_DerivedTimeSeries.Refresh();
+                return;
+            }
+
+            TestsViewModel.DerivedSeriesDefinition? series = _viewModel.GetDerivedPlotSeries();
+            if (series is null || series.Xs.Length == 0)
+            {
+                AddEmptyState(plot_DerivedTimeSeries, _viewModel.PlotEmptyMessage);
+                plot_DerivedTimeSeries.Refresh();
+                return;
+            }
+
+            var scatter = plot_DerivedTimeSeries.Plot.Add.Scatter(series.Xs, series.Ys, ScottPlot.Color.FromHex("#7E57C2"));
+            scatter.LegendText = series.Label;
+            scatter.LineWidth = 2.8f;
+            scatter.MarkerSize = 3;
+            plot_DerivedTimeSeries.Plot.XLabel(_viewModel.MeasurementsColumnElapsed);
+            plot_DerivedTimeSeries.Plot.YLabel(series.Unit);
+            plot_DerivedTimeSeries.Plot.ShowLegend();
+            plot_DerivedTimeSeries.Plot.Axes.AutoScale();
+            plot_DerivedTimeSeries.Refresh();
+        }
+
+        private void ConfigureDerivedStatisticsPlot()
+        {
+            plot_DerivedHistogram.Plot.Clear();
+            ConfigurePlotSurface(plot_DerivedHistogram, _viewModel?.DerivedStatisticsTabTitle ?? "Derived statistics");
+
+            if (_viewModel is null)
+            {
+                ResetDerivedHistogramSummary();
+                plot_DerivedHistogram.Refresh();
+                return;
+            }
+
+            TestsViewModel.HistogramDefinition histogram = _viewModel.GetDerivedHistogram();
+            if (histogram.Values.Length == 0)
+            {
+                ResetDerivedHistogramSummary();
+                AddEmptyState(plot_DerivedHistogram, _viewModel.PlotEmptyMessage);
+                plot_DerivedHistogram.Refresh();
+                return;
+            }
+
+            int binCount = Math.Clamp((int)Math.Sqrt(histogram.Values.Length), 8, 24);
+            double minimum = histogram.Values.Min();
+            double maximum = histogram.Values.Max();
+
+            if (maximum <= minimum)
+            {
+                minimum -= 0.5d;
+                maximum += 0.5d;
+            }
+
+            var statsHistogram = ScottPlot.Statistics.Histogram.WithBinCount(binCount, minimum, maximum);
+            statsHistogram.AddRange(histogram.Values);
+
+            var histogramBars = plot_DerivedHistogram.Plot.Add.Histogram(statsHistogram, ScottPlot.Color.FromHex("#7E57C2"), false);
+            histogramBars.BarWidthFraction = 0.9;
+            AppendHistogramTrendCurve(plot_DerivedHistogram, histogram.Values, minimum, maximum, binCount, InstrumentKind.HantekHdm3065);
+
+            HistogramStatisticsSummary summary = BuildBasicHistogramStatistics(histogram.Values);
+            UpdateDerivedHistogramSummary(summary, histogram.Unit);
+            plot_DerivedHistogram.Plot.XLabel(histogram.Unit);
+            plot_DerivedHistogram.Plot.YLabel("Contagem");
+            plot_DerivedHistogram.Plot.Axes.AutoScale();
+            plot_DerivedHistogram.Refresh();
         }
 
         private void ConfigureTimeSeriesPlot()
@@ -528,6 +612,27 @@ namespace DMM_Line.Views
                 specification?.UpperSpecLimit);
         }
 
+        private static HistogramStatisticsSummary BuildBasicHistogramStatistics(IReadOnlyList<double> values)
+        {
+            if (values.Count == 0)
+            {
+                return HistogramStatisticsSummary.Empty;
+            }
+
+            double mean = values.Average();
+            double median = CalculateMedian(values);
+            double standardDeviation = values.Count > 1
+                ? Math.Sqrt(values.Select(value => Math.Pow(value - mean, 2d)).Sum() / (values.Count - 1))
+                : 0d;
+
+            double? minusSigma1 = standardDeviation > 0d ? mean - standardDeviation : null;
+            double? plusSigma1 = standardDeviation > 0d ? mean + standardDeviation : null;
+            double? minusSigma2 = standardDeviation > 0d ? mean - (2d * standardDeviation) : null;
+            double? plusSigma2 = standardDeviation > 0d ? mean + (2d * standardDeviation) : null;
+
+            return new HistogramStatisticsSummary(mean, median, minusSigma1, plusSigma1, minusSigma2, plusSigma2, null, null);
+        }
+
         private static void AddHistogramVerticalLine(
             ScottPlot.WPF.WpfPlot plot,
             double x,
@@ -707,14 +812,14 @@ namespace DMM_Line.Views
 
         private static string FormatTimeAxisTickLabel(DateTime startTimestamp, double elapsedSeconds)
         {
-            DateTime tickTimestamp = startTimestamp.AddSeconds(Math.Max(0d, elapsedSeconds));
-
-            if (tickTimestamp.Second == 0)
+            int roundedElapsedSeconds = (int)Math.Round(Math.Max(0d, elapsedSeconds), MidpointRounding.AwayFromZero);
+            if (roundedElapsedSeconds < 60)
             {
-                return $"{tickTimestamp:HH:mm}\n00 s";
+                return $"{roundedElapsedSeconds} s";
             }
 
-            return $"{tickTimestamp:ss} s";
+            TimeSpan elapsed = TimeSpan.FromSeconds(roundedElapsedSeconds);
+            return $"{(int)elapsed.TotalMinutes:00} min\n{elapsed.Seconds:00} s";
         }
 
         private static void AddEmptyState(ScottPlot.WPF.WpfPlot plot, string message)
@@ -740,6 +845,30 @@ namespace DMM_Line.Views
                 _timeSeriesMaxY += 1;
                 _timeSeriesMinY -= 1;
             }
+        }
+
+        private void UpdateDerivedHistogramSummary(HistogramStatisticsSummary summary, string unit)
+        {
+            txt_DerivedHistogramMean.Content = $"Média: {FormatHistogramValue(summary.Mean, unit)}";
+            txt_DerivedHistogramMedian.Content = $"Mediana: {FormatHistogramValue(summary.Median, unit)}";
+            txt_DerivedHistogramSigma1.Content = summary.MinusSigma1.HasValue && summary.PlusSigma1.HasValue
+                ? $"-1σ, +1σ: {FormatHistogramValue(summary.MinusSigma1.Value, unit)} | {FormatHistogramValue(summary.PlusSigma1.Value, unit)}"
+                : "-1σ, +1σ: -";
+            txt_DerivedHistogramSigma2.Content = summary.MinusSigma2.HasValue && summary.PlusSigma2.HasValue
+                ? $"-2σ, +2σ: {FormatHistogramValue(summary.MinusSigma2.Value, unit)} | {FormatHistogramValue(summary.PlusSigma2.Value, unit)}"
+                : "-2σ, +2σ: -";
+            txt_DerivedHistogramLsl.Content = "LSL: -";
+            txt_DerivedHistogramUsl.Content = "USL: -";
+        }
+
+        private void ResetDerivedHistogramSummary()
+        {
+            txt_DerivedHistogramMean.Content = "Média: -";
+            txt_DerivedHistogramMedian.Content = "Mediana: -";
+            txt_DerivedHistogramSigma1.Content = "-1σ, +1σ: -";
+            txt_DerivedHistogramSigma2.Content = "-2σ, +2σ: -";
+            txt_DerivedHistogramLsl.Content = "LSL: -";
+            txt_DerivedHistogramUsl.Content = "USL: -";
         }
 
         private void EnsureCursors()

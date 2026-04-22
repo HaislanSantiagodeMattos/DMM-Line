@@ -29,6 +29,7 @@ namespace DMM_Line.ViewModels.Pages
         private string _summaryExtraValue = "-";
         private string _sessionDescription = string.Empty;
         private bool _hasJointAnalysis;
+        private DerivedQuantityOption? _selectedDerivedQuantity;
         private double? _manualScopeStart;
         private double? _manualScopeEnd;
 
@@ -51,6 +52,7 @@ namespace DMM_Line.ViewModels.Pages
             JointMetrics = [];
             HantekMeasurementRows = [];
             HpMeasurementRows = [];
+            DerivedQuantityOptions = [];
             PeriodFilterOptions = [];
             InstrumentFilterOptions = [];
             StatusFilterOptions = [];
@@ -64,6 +66,7 @@ namespace DMM_Line.ViewModels.Pages
         public ObservableCollection<MetricRow> JointMetrics { get; }
         public ObservableCollection<MeasurementGridRow> HantekMeasurementRows { get; }
         public ObservableCollection<MeasurementGridRow> HpMeasurementRows { get; }
+        public ObservableCollection<DerivedQuantityOption> DerivedQuantityOptions { get; }
         public ObservableCollection<string> PeriodFilterOptions { get; }
         public ObservableCollection<string> InstrumentFilterOptions { get; }
         public ObservableCollection<string> StatusFilterOptions { get; }
@@ -142,6 +145,20 @@ namespace DMM_Line.ViewModels.Pages
             set => SetProperty(ref _sessionDescription, value);
         }
 
+        public DerivedQuantityOption? SelectedDerivedQuantity
+        {
+            get => _selectedDerivedQuantity;
+            set
+            {
+                if (SetProperty(ref _selectedDerivedQuantity, value))
+                {
+                    SummaryExtraTitle = DerivedQuantityLabel;
+                    SummaryExtraValue = value?.Label ?? "-";
+                    OnPropertyChanged(nameof(HasSelectedDerivedQuantity));
+                }
+            }
+        }
+
         public string Title => IsPtBr ? "Análise" : "Analysis";
         public string Subtitle => IsPtBr
             ? "Leitura analítica do ensaio com estatísticas, cursores, histogramas, etapas e correlação entre instrumentos."
@@ -180,6 +197,7 @@ namespace DMM_Line.ViewModels.Pages
         public string LoadedSessionNameTitle => IsPtBr ? "Arquivo .dmm" : ".dmm file";
         public string SummaryTestDateTitle => IsPtBr ? "Data e hora do teste" : "Test date and time";
         public string SummaryTestDateValue => BuildTestDateValue();
+        public string DerivedQuantityLabel => IsPtBr ? "Grandeza derivada" : "Derived quantity";
         public string TestDescriptionTabTitle => IsPtBr ? "Descrição do ensaio" : "Test description";
         public string OverviewTabTitle => IsPtBr ? "Visão geral" : "Overview";
         public string StagesTabTitle => IsPtBr ? "Etapas" : "Stages";
@@ -195,8 +213,10 @@ namespace DMM_Line.ViewModels.Pages
         public string ExportButton => IsPtBr ? "Exportar análise" : "Export analysis";
         public string StatusMessage => _statusMessage;
         public string TimeSeriesTabTitle => IsPtBr ? "Série temporal" : "Time series";
-        public string HantekHistogramTabTitle => IsPtBr ? "Histograma HDM3065" : "HDM3065 histogram";
-        public string HpHistogramTabTitle => IsPtBr ? "Histograma HP 3478A" : "HP 3478A histogram";
+        public string DerivedTimeSeriesTabTitle => IsPtBr ? "Série derivada" : "Derived time series";
+        public string DerivedStatisticsTabTitle => IsPtBr ? "Estatísticas derivadas" : "Derived statistics";
+        public string HantekHistogramTabTitle => IsPtBr ? "Estatísticas HDM3065" : "HDM3065 statistics";
+        public string HpHistogramTabTitle => IsPtBr ? "Estatísticas HP 3478A" : "HP 3478A statistics";
         public string HantekMeasurementsTabTitle => IsPtBr ? "Medições HDM3065" : "HDM3065 measurements";
         public string HpMeasurementsTabTitle => IsPtBr ? "Medições HP 3478A" : "HP 3478A measurements";
         public string MeasurementsGridTitle => IsPtBr ? "Medições carregadas" : "Loaded measurements";
@@ -265,6 +285,8 @@ namespace DMM_Line.ViewModels.Pages
 
         public bool HasHantekMeasurements => HantekMeasurementRows.Count > 0;
         public bool HasHpMeasurements => HpMeasurementRows.Count > 0;
+        public bool HasDerivedQuantities => DerivedQuantityOptions.Count > 0;
+        public bool HasSelectedDerivedQuantity => SelectedDerivedQuantity is not null;
 
         public bool CanApplyLoadedConfiguration => HasDocumentLoaded && _acquisitionViewModel is not null;
 
@@ -284,6 +306,7 @@ namespace DMM_Line.ViewModels.Pages
             _loadedSessionDetails = BuildSessionDetails(_document);
             SessionDescription = _loadedSessionDetails;
             RebuildFilterOptions();
+            RebuildDerivedQuantityOptions();
             RefreshAnalysis();
             OnPropertyChanged(nameof(LoadedSessionName));
             OnPropertyChanged(nameof(LoadedSessionDetails));
@@ -385,6 +408,32 @@ namespace DMM_Line.ViewModels.Pages
                 .ToArray();
         }
 
+        public DerivedSeriesDefinition? GetDerivedPlotSeries()
+        {
+            if (SelectedDerivedQuantity is null)
+            {
+                return null;
+            }
+
+            List<ChannelSeries> jointSeries = GetJointScopedSeries(applyManualScope: true);
+            if (jointSeries.Count < 2)
+            {
+                return null;
+            }
+
+            List<DerivedSample> samples = BuildDerivedSamples(SelectedDerivedQuantity.Key, jointSeries[0], jointSeries[1]);
+            if (samples.Count == 0)
+            {
+                return null;
+            }
+
+            return new DerivedSeriesDefinition(
+                SelectedDerivedQuantity.Label,
+                [.. samples.Select(sample => sample.ElapsedSeconds)],
+                [.. samples.Select(sample => sample.NumericValue)],
+                SelectedDerivedQuantity.Unit);
+        }
+
         public HistogramDefinition GetHistogram(InstrumentKind kind)
         {
             ChannelSeries? primary = GetScopedSeries(applyManualScope: true)
@@ -396,6 +445,14 @@ namespace DMM_Line.ViewModels.Pages
 
             double[] values = [.. primary.NumericSamples.Select(sample => sample.NumericValue)];
             return new HistogramDefinition(values, primary.Unit);
+        }
+
+        public HistogramDefinition GetDerivedHistogram()
+        {
+            DerivedSeriesDefinition? series = GetDerivedPlotSeries();
+            return series is null
+                ? new HistogramDefinition(Array.Empty<double>(), string.Empty)
+                : new HistogramDefinition(series.Ys, series.Unit);
         }
 
         public HistogramSpecificationDefinition? GetHistogramSpecification(InstrumentKind kind)
@@ -499,6 +556,9 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(PlotCardTitle));
             OnPropertyChanged(nameof(HistogramCardTitle));
             OnPropertyChanged(nameof(TimeSeriesTabTitle));
+            OnPropertyChanged(nameof(DerivedQuantityLabel));
+            OnPropertyChanged(nameof(DerivedTimeSeriesTabTitle));
+            OnPropertyChanged(nameof(DerivedStatisticsTabTitle));
             OnPropertyChanged(nameof(HantekHistogramTabTitle));
             OnPropertyChanged(nameof(HpHistogramTabTitle));
             OnPropertyChanged(nameof(HantekMeasurementsTabTitle));
@@ -516,7 +576,27 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(ReuseButton));
             OnPropertyChanged(nameof(OpenButton));
             OnPropertyChanged(nameof(ExportButton));
+            string? previousDerivedKey = SelectedDerivedQuantity?.Key;
+            RebuildDerivedQuantityOptions(previousDerivedKey);
             RefreshAnalysis();
+        }
+
+        private void RebuildDerivedQuantityOptions(string? previousKey = null)
+        {
+            List<DerivedQuantityOption> options = [];
+            List<ChannelSeries> jointSeries = GetJointScopedSeries(applyManualScope: false);
+            if (jointSeries.Count >= 2)
+            {
+                options = BuildDerivedQuantityOptions(jointSeries[0], jointSeries[1]);
+            }
+
+            ReplaceOptions(DerivedQuantityOptions, options);
+
+            SelectedDerivedQuantity = options.FirstOrDefault(option => string.Equals(option.Key, previousKey, StringComparison.OrdinalIgnoreCase))
+                ?? options.FirstOrDefault();
+
+            OnPropertyChanged(nameof(HasDerivedQuantities));
+            OnPropertyChanged(nameof(HasSelectedDerivedQuantity));
         }
 
         private void RebuildFilterOptions(
@@ -604,16 +684,8 @@ namespace DMM_Line.ViewModels.Pages
                 ? "-"
                 : $"{CountOutliers(primarySeries.NumericSamples.Select(sample => sample.NumericValue))}/{primarySeries.NumericSamples.Count}";
 
-            if (HasJointAnalysis)
-            {
-                SummaryExtraTitle = IsPtBr ? "Correlação" : "Correlation";
-                SummaryExtraValue = BuildJointCorrelationValue(scopedSeries);
-            }
-            else
-            {
-                SummaryExtraTitle = IsPtBr ? "Duração" : "Duration";
-                SummaryExtraValue = primarySeries is null ? "-" : FormatDuration(primarySeries.DurationSeconds);
-            }
+            SummaryExtraTitle = DerivedQuantityLabel;
+            SummaryExtraValue = SelectedDerivedQuantity?.Label ?? "-";
 
             PopulateWindows(primarySeries);
             PopulateStages(primarySeries);
@@ -639,7 +711,7 @@ namespace DMM_Line.ViewModels.Pages
             SummaryAverageValue = "-";
             SummaryStdDevValue = "-";
             SummaryOutlierValue = "-";
-            SummaryExtraTitle = IsPtBr ? "Duração" : "Duration";
+            SummaryExtraTitle = DerivedQuantityLabel;
             SummaryExtraValue = "-";
             _loadedSessionName = IsPtBr ? "Nenhum ensaio carregado" : "No loaded run";
             _loadedSessionDetails = IsPtBr
@@ -648,10 +720,14 @@ namespace DMM_Line.ViewModels.Pages
             _statusMessage = _loadedSessionDetails;
             SelectedWindow = null;
             HasJointAnalysis = false;
+            DerivedQuantityOptions.Clear();
+            SelectedDerivedQuantity = null;
             _manualScopeStart = null;
             _manualScopeEnd = null;
             OnPropertyChanged(nameof(HasHantekMeasurements));
             OnPropertyChanged(nameof(HasHpMeasurements));
+            OnPropertyChanged(nameof(HasDerivedQuantities));
+            OnPropertyChanged(nameof(HasSelectedDerivedQuantity));
             OnPropertyChanged(nameof(LoadedSessionName));
             OnPropertyChanged(nameof(LoadedSessionDetails));
             OnPropertyChanged(nameof(StatusMessage));
@@ -750,6 +826,41 @@ namespace DMM_Line.ViewModels.Pages
                 .ToList();
 
             return allSeries;
+        }
+
+        private List<ChannelSeries> GetJointScopedSeries(bool applyManualScope)
+        {
+            if (_document is null)
+            {
+                return [];
+            }
+
+            List<ChannelSeries> jointSeries = [];
+            DateTime globalStartTimestamp = GetGlobalStartTimestamp();
+
+            ChannelSeries? hantek = BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekSamples, globalStartTimestamp);
+            ChannelSeries? hp = BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpSamples, globalStartTimestamp);
+
+            if (hantek is not null)
+            {
+                jointSeries.Add(hantek);
+            }
+
+            if (hp is not null)
+            {
+                jointSeries.Add(hp);
+            }
+
+            (double start, double end) = ResolveScope(jointSeries, applyManualScope);
+            return jointSeries
+                .Select(series => series with
+                {
+                    NumericSamples = series.NumericSamples
+                        .Where(sample => sample.ElapsedSeconds >= start && sample.ElapsedSeconds <= end)
+                        .ToArray()
+                })
+                .Where(series => series.NumericSamples.Count > 0)
+                .ToList();
         }
 
         private ChannelSeries? GetPrimarySeries(List<ChannelSeries>? scopedSeries = null)
@@ -1310,10 +1421,10 @@ namespace DMM_Line.ViewModels.Pages
         private string SecondHalfLabel => PeriodFilterOptions.ElementAtOrDefault(2) ?? string.Empty;
         private string LastQuarterLabel => PeriodFilterOptions.ElementAtOrDefault(3) ?? string.Empty;
 
-        private static void ReplaceOptions(ObservableCollection<string> target, IEnumerable<string> values)
+        private static void ReplaceOptions<T>(ObservableCollection<T> target, IEnumerable<T> values)
         {
             target.Clear();
-            foreach (string value in values)
+            foreach (T value in values)
             {
                 target.Add(value);
             }
@@ -1440,6 +1551,119 @@ namespace DMM_Line.ViewModels.Pages
             return (StandardDeviation(materialized) / Math.Abs(mean)) * 100d;
         }
 
+        private List<DerivedQuantityOption> BuildDerivedQuantityOptions(ChannelSeries left, ChannelSeries right)
+        {
+            List<DerivedQuantityOption> options = [];
+            bool hasVoltage = IsVoltage(left) || IsVoltage(right);
+            bool hasCurrent = IsCurrent(left) || IsCurrent(right);
+            bool hasResistance = IsResistance(left) || IsResistance(right);
+
+            if (hasVoltage && hasCurrent)
+            {
+                options.Add(new DerivedQuantityOption("power", IsPtBr ? "Potência" : "Power", "W"));
+                options.Add(new DerivedQuantityOption("resistance", IsPtBr ? "Resistência calculada" : "Calculated resistance", "Ω"));
+            }
+
+            if (hasVoltage && hasResistance)
+            {
+                options.Add(new DerivedQuantityOption("current", IsPtBr ? "Corrente calculada" : "Calculated current", "A"));
+            }
+
+            if (hasCurrent && hasResistance)
+            {
+                options.Add(new DerivedQuantityOption("voltage", IsPtBr ? "Tensão calculada" : "Calculated voltage", "V"));
+            }
+
+            return options;
+        }
+
+        private List<DerivedSample> BuildDerivedSamples(string derivedKey, ChannelSeries left, ChannelSeries right)
+        {
+            List<DerivedSample> samples = [];
+            foreach (SynchronizedPair pair in Synchronize(left, right))
+            {
+                double elapsed = (pair.Left.ElapsedSeconds + pair.Right.ElapsedSeconds) * 0.5d;
+                DateTime timestamp = pair.Left.SampleTimestamp <= pair.Right.SampleTimestamp
+                    ? pair.Left.SampleTimestamp
+                    : pair.Right.SampleTimestamp;
+
+                if (!TryResolveElectricalValues(left, right, pair, out double? voltage, out double? current, out double? resistance))
+                {
+                    continue;
+                }
+
+                double? numericValue = derivedKey switch
+                {
+                    "power" when voltage.HasValue && current.HasValue => voltage.Value * current.Value,
+                    "resistance" when voltage.HasValue && current.HasValue && Math.Abs(current.Value) >= 1e-12 => voltage.Value / current.Value,
+                    "current" when voltage.HasValue && resistance.HasValue && Math.Abs(resistance.Value) >= 1e-12 => voltage.Value / resistance.Value,
+                    "voltage" when current.HasValue && resistance.HasValue => current.Value * resistance.Value,
+                    _ => null
+                };
+
+                if (!numericValue.HasValue || double.IsNaN(numericValue.Value) || double.IsInfinity(numericValue.Value))
+                {
+                    continue;
+                }
+
+                samples.Add(new DerivedSample(elapsed, timestamp, numericValue.Value));
+            }
+
+            return samples;
+        }
+
+        private static bool TryResolveElectricalValues(
+            ChannelSeries left,
+            ChannelSeries right,
+            SynchronizedPair pair,
+            out double? voltage,
+            out double? current,
+            out double? resistance)
+        {
+            voltage = null;
+            current = null;
+            resistance = null;
+
+            if (IsVoltage(left))
+            {
+                voltage = pair.LeftValue;
+            }
+            else if (IsVoltage(right))
+            {
+                voltage = pair.RightValue;
+            }
+
+            if (IsCurrent(left))
+            {
+                current = pair.LeftValue;
+            }
+            else if (IsCurrent(right))
+            {
+                current = pair.RightValue;
+            }
+
+            if (IsResistance(left))
+            {
+                resistance = pair.LeftValue;
+            }
+            else if (IsResistance(right))
+            {
+                resistance = pair.RightValue;
+            }
+
+            return voltage.HasValue || current.HasValue || resistance.HasValue;
+        }
+
+        private static bool IsVoltage(ChannelSeries series) => string.Equals(NormalizeUnit(series.Unit), "V", StringComparison.OrdinalIgnoreCase);
+        private static bool IsCurrent(ChannelSeries series) => string.Equals(NormalizeUnit(series.Unit), "A", StringComparison.OrdinalIgnoreCase);
+        private static bool IsResistance(ChannelSeries series)
+        {
+            string unit = NormalizeUnit(series.Unit);
+            return string.Equals(unit, "Ω", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(unit, "ohm", StringComparison.OrdinalIgnoreCase) ||
+                   series.MeasurementType.Contains("Resistance", StringComparison.OrdinalIgnoreCase);
+        }
+
         private sealed record ChannelSeries(
             InstrumentKind Kind,
             string DisplayName,
@@ -1453,6 +1677,7 @@ namespace DMM_Line.ViewModels.Pages
         }
 
         private sealed record NumericSample(double ElapsedSeconds, DateTime SampleTimestamp, double NumericValue);
+        private sealed record DerivedSample(double ElapsedSeconds, DateTime SampleTimestamp, double NumericValue);
 
         private sealed record SynchronizedPair(NumericSample Left, NumericSample Right, double DeltaSeconds)
         {
@@ -1461,8 +1686,10 @@ namespace DMM_Line.ViewModels.Pages
         }
 
         public sealed record PlotSeriesDefinition(InstrumentKind Kind, string Label, double[] Xs, double[] Ys, string Unit);
+        public sealed record DerivedSeriesDefinition(string Label, double[] Xs, double[] Ys, string Unit);
         public sealed record HistogramDefinition(double[] Values, string Unit);
         public sealed record MeasurementGridRow(string ElapsedSeconds, string Measurement, string Unit, string SampleTimestamp, string RawMeasurement);
+        public sealed record DerivedQuantityOption(string Key, string Label, string Unit);
 
         public sealed class AnalysisWindowRow
         {
