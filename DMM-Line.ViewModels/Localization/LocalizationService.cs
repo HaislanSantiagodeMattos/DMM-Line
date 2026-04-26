@@ -12,7 +12,7 @@ namespace DMM_Line.ViewModels.Localization
                     ["NavHome"] = "Home",
                     ["NavInstruments"] = "Instrumentos",
                     ["NavAcquisition"] = "Aquisição",
-                    ["NavTests"] = "Análise",
+                    ["NavAnalysis"] = "Análise",
                     ["NavSettings"] = "Configurações",
                     ["ShellSubtitle"] = "Coleta, acompanhamento e rastreabilidade de medições.",
 
@@ -109,7 +109,7 @@ namespace DMM_Line.ViewModels.Localization
                     ["NavHome"] = "Home",
                     ["NavInstruments"] = "Instruments",
                     ["NavAcquisition"] = "Acquisition",
-                    ["NavTests"] = "Analysis",
+                    ["NavAnalysis"] = "Analysis",
                     ["NavSettings"] = "Settings",
                     ["ShellSubtitle"] = "Measurement capture, monitoring, and traceability.",
 
@@ -246,3 +246,4 @@ namespace DMM_Line.ViewModels.Localization
         }
     }
 }
+

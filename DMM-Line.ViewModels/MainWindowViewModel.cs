@@ -14,7 +14,7 @@ namespace DMM_Line.ViewModels
         private readonly HomeViewModel _homeViewModel;
         private readonly InstrumentsViewModel _instrumentsViewModel;
         private readonly AcquisitionViewModel _acquisitionViewModel;
-        private readonly TestsViewModel _testsViewModel;
+        private readonly AnalysisViewModel _analysisViewModel;
         private readonly SettingsViewModel _settingsViewModel;
         private readonly IAppThemeService _appThemeService;
         private readonly IInstrumentConnectionService? _instrumentConnectionService;
@@ -48,8 +48,8 @@ namespace DMM_Line.ViewModels
             _instrumentConnectionService = instrumentConnectionService;
             _instrumentsViewModel = new InstrumentsViewModel(localizationService, instrumentConnectionService);
             _acquisitionViewModel = new AcquisitionViewModel(localizationService, instrumentConnectionService, hp3478ASettingsService, acquisitionTestFileService);
-            _testsViewModel = new TestsViewModel(localizationService, acquisitionAnalysisService, _acquisitionViewModel);
-            _homeViewModel = new HomeViewModel(localizationService, instrumentConnectionService, simulationModeService, _acquisitionViewModel, _testsViewModel);
+            _analysisViewModel = new AnalysisViewModel(localizationService, acquisitionAnalysisService, _acquisitionViewModel);
+            _homeViewModel = new HomeViewModel(localizationService, instrumentConnectionService, simulationModeService, _acquisitionViewModel, _analysisViewModel);
             _settingsViewModel = new SettingsViewModel(localizationService, appThemeService, instrumentConnectionService, hp3478ASettingsService, appSettingsService, simulationModeService);
             _currentPage = _homeViewModel;
 
@@ -60,7 +60,7 @@ namespace DMM_Line.ViewModels
             });
             ShowInstrumentsCommand = new RelayCommand(() => CurrentPage = _instrumentsViewModel);
             ShowAcquisitionCommand = new RelayCommand(() => CurrentPage = _acquisitionViewModel);
-            ShowTestsCommand = new RelayCommand(() => CurrentPage = _testsViewModel);
+            ShowAnalysisCommand = new RelayCommand(() => CurrentPage = _analysisViewModel);
             ShowSettingsCommand = new RelayCommand(() => CurrentPage = _settingsViewModel);
 
             if (_instrumentConnectionService is not null)
@@ -75,7 +75,7 @@ namespace DMM_Line.ViewModels
 
         public IRelayCommand ShowAcquisitionCommand { get; }
 
-        public IRelayCommand ShowTestsCommand { get; }
+        public IRelayCommand ShowAnalysisCommand { get; }
 
         public IRelayCommand ShowSettingsCommand { get; }
 
@@ -101,7 +101,7 @@ namespace DMM_Line.ViewModels
             _instrumentConnectionService?.IsConnected(InstrumentKind.HantekHdm3065) == true ||
             _instrumentConnectionService?.IsConnected(InstrumentKind.Hp3478A) == true;
 
-        public string NavTests => T("NavTests");
+        public string NavAnalysis => T("NavAnalysis");
 
         public string NavSettings => T("NavSettings");
 
@@ -111,7 +111,7 @@ namespace DMM_Line.ViewModels
             OnPropertyChanged(nameof(NavHome));
             OnPropertyChanged(nameof(NavInstruments));
             OnPropertyChanged(nameof(NavAcquisition));
-            OnPropertyChanged(nameof(NavTests));
+            OnPropertyChanged(nameof(NavAnalysis));
             OnPropertyChanged(nameof(NavSettings));
         }
 
@@ -141,3 +141,4 @@ namespace DMM_Line.ViewModels
         }
     }
 }
+

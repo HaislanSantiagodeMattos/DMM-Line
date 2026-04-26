@@ -10,15 +10,15 @@ namespace DMM_Line.ViewModels.Pages
         private readonly IInstrumentConnectionService? _instrumentConnectionService;
         private readonly ISimulationModeService? _simulationModeService;
         private readonly AcquisitionViewModel? _acquisitionViewModel;
-        private readonly TestsViewModel? _testsViewModel;
+        private readonly AnalysisViewModel? _analysisViewModel;
 
         public HomeViewModel()
-            : this(new LocalizationService(), instrumentConnectionService: null, simulationModeService: null, acquisitionViewModel: null, testsViewModel: null)
+            : this(new LocalizationService(), instrumentConnectionService: null, simulationModeService: null, acquisitionViewModel: null, analysisViewModel: null)
         {
         }
 
         public HomeViewModel(LocalizationService localizationService)
-            : this(localizationService, instrumentConnectionService: null, simulationModeService: null, acquisitionViewModel: null, testsViewModel: null)
+            : this(localizationService, instrumentConnectionService: null, simulationModeService: null, acquisitionViewModel: null, analysisViewModel: null)
         {
         }
 
@@ -27,13 +27,13 @@ namespace DMM_Line.ViewModels.Pages
             IInstrumentConnectionService? instrumentConnectionService,
             ISimulationModeService? simulationModeService,
             AcquisitionViewModel? acquisitionViewModel,
-            TestsViewModel? testsViewModel)
+            AnalysisViewModel? analysisViewModel)
             : base(localizationService)
         {
             _instrumentConnectionService = instrumentConnectionService;
             _simulationModeService = simulationModeService;
             _acquisitionViewModel = acquisitionViewModel;
-            _testsViewModel = testsViewModel;
+            _analysisViewModel = analysisViewModel;
 
             if (_instrumentConnectionService is not null)
             {
@@ -100,12 +100,12 @@ namespace DMM_Line.ViewModels.Pages
             LastSessionDate = lastSessionDate;
             TestsFolderCount = CountFiles(GetTestsDirectory(), "*.dmm").ToString("0");
 
-            LastAnalysisName = string.IsNullOrWhiteSpace(_testsViewModel?.LoadedSessionName)
+            LastAnalysisName = string.IsNullOrWhiteSpace(_analysisViewModel?.LoadedSessionName)
                 ? "-"
-                : _testsViewModel.LoadedSessionName;
-            LastAnalysisDate = string.IsNullOrWhiteSpace(_testsViewModel?.SummaryTestDateValue)
+                : _analysisViewModel.LoadedSessionName;
+            LastAnalysisDate = string.IsNullOrWhiteSpace(_analysisViewModel?.SummaryTestDateValue)
                 ? "-"
-                : _testsViewModel.SummaryTestDateValue;
+                : _analysisViewModel.SummaryTestDateValue;
 
             UpdateLatestFile(GetReportsDirectory(), "*.pdf", out string lastReportName, out string lastReportDate);
             LastReportName = lastReportName;
@@ -312,3 +312,4 @@ namespace DMM_Line.ViewModels.Pages
         }
     }
 }
+

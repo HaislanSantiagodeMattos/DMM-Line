@@ -27,8 +27,8 @@
         <DataTemplate DataType="{x:Type pageViewModels:AcquisitionViewModel}">
             <views:AcquisitionView />
         </DataTemplate>
-        <DataTemplate DataType="{x:Type pageViewModels:TestsViewModel}">
-            <views:TestsView />
+        <DataTemplate DataType="{x:Type pageViewModels:AnalysisViewModel}">
+            <views:AnalysisView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type pageViewModels:SettingsViewModel}">
             <views:Settings />
@@ -113,12 +113,12 @@
                                            Foreground="{DynamicResource ShellPrimaryForegroundBrush}" />
                         </ui:NavigationViewItem.Icon>
                     </ui:NavigationViewItem>
-                    <ui:NavigationViewItem x:Name="navItem_Tests"
-                                           Content="{Binding DataContext.NavTests, ElementName=RootWindow}"
-                                           Command="{Binding DataContext.ShowTestsCommand, ElementName=RootWindow}"
+                    <ui:NavigationViewItem x:Name="navItem_Analysis"
+                                           Content="{Binding DataContext.NavAnalysis, ElementName=RootWindow}"
+                                           Command="{Binding DataContext.ShowAnalysisCommand, ElementName=RootWindow}"
                                            Foreground="{DynamicResource ShellPrimaryForegroundBrush}" Width="181">
                         <ui:NavigationViewItem.Icon>
-                            <ui:SymbolIcon x:Name="ico_Tests"
+                            <ui:SymbolIcon x:Name="ico_Analysis"
                                            Symbol="DocumentData24"
                                            Foreground="{DynamicResource ShellPrimaryForegroundBrush}" />
                         </ui:NavigationViewItem.Icon>
@@ -151,3 +151,4 @@
         </Border>
     </Grid>
 </Window>
+

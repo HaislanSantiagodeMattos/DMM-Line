@@ -1,4 +1,4 @@
-ï»¿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 using DMM_Line.Common.Instruments;
@@ -8,7 +8,7 @@ using DMM_Line.ViewModels.Localization;
 
 namespace DMM_Line.ViewModels.Pages
 {
-    public sealed partial class TestsViewModel : LocalizedViewModelBase
+    public sealed partial class AnalysisViewModel : LocalizedViewModelBase
     {
         private readonly IAcquisitionAnalysisService? _analysisService;
         private readonly AcquisitionViewModel? _acquisitionViewModel;
@@ -34,12 +34,12 @@ namespace DMM_Line.ViewModels.Pages
         private double? _manualScopeStart;
         private double? _manualScopeEnd;
 
-        public TestsViewModel()
+        public AnalysisViewModel()
             : this(new LocalizationService(), analysisService: null, acquisitionViewModel: null)
         {
         }
 
-        public TestsViewModel(
+        public AnalysisViewModel(
             LocalizationService localizationService,
             IAcquisitionAnalysisService? analysisService,
             AcquisitionViewModel? acquisitionViewModel)
@@ -160,34 +160,34 @@ namespace DMM_Line.ViewModels.Pages
             }
         }
 
-        public string Title => IsPtBr ? "AnÃ¡lise" : "Analysis";
+        public string Title => IsPtBr ? "Análise" : "Analysis";
         public string Subtitle => IsPtBr
-            ? "Leitura analÃ­tica do ensaio com estatÃ­sticas, cursores, histogramas, etapas e correlaÃ§Ã£o entre instrumentos."
+            ? "Leitura analítica do ensaio com estatísticas, cursores, histogramas, etapas e correlação entre instrumentos."
             : "Analytical run review with statistics, cursor windows, histograms, stages, and cross-instrument correlation.";
-        public string FilterCardTitle => IsPtBr ? "Escopo da anÃ¡lise" : "Analysis scope";
-        public string PeriodFilterLabel => IsPtBr ? "PerÃ­odo" : "Period";
+        public string FilterCardTitle => IsPtBr ? "Escopo da análise" : "Analysis scope";
+        public string PeriodFilterLabel => IsPtBr ? "Período" : "Period";
         public string InstrumentFilterLabel => IsPtBr ? "Instrumento" : "Instrument";
         public string StatusFilterLabel => IsPtBr ? "Status da janela" : "Window status";
-        public string SearchFilterLabel => IsPtBr ? "Busca rÃ¡pida" : "Quick search";
-        public string SearchFilterPlaceholder => IsPtBr ? "Filtro por nota, funÃ§Ã£o ou instrumento" : "Filter by note, function, or instrument";
-        public string SummaryMaximumTitle => IsPtBr ? "Valor mÃ¡ximo" : "Maximum value";
-        public string SummaryMinimumTitle => IsPtBr ? "Valor mÃ­nimo" : "Minimum value";
-        public string SummaryAverageTitle => IsPtBr ? "Valor mÃ©dio" : "Average value";
-        public string SummaryStdDevTitle => IsPtBr ? "Desvio padrÃ£o" : "Standard deviation";
+        public string SearchFilterLabel => IsPtBr ? "Busca rápida" : "Quick search";
+        public string SearchFilterPlaceholder => IsPtBr ? "Filtro por nota, função ou instrumento" : "Filter by note, function, or instrument";
+        public string SummaryMaximumTitle => IsPtBr ? "Valor máximo" : "Maximum value";
+        public string SummaryMinimumTitle => IsPtBr ? "Valor mínimo" : "Minimum value";
+        public string SummaryAverageTitle => IsPtBr ? "Valor médio" : "Average value";
+        public string SummaryStdDevTitle => IsPtBr ? "Desvio padrão" : "Standard deviation";
         public string SummaryMaximumToolTip => IsPtBr
-            ? "Maior valor numÃ©rico encontrado no intervalo analisado."
+            ? "Maior valor numérico encontrado no intervalo analisado."
             : "Highest numeric value found in the analyzed interval.";
         public string SummaryMinimumToolTip => IsPtBr
-            ? "Menor valor numÃ©rico encontrado no intervalo analisado."
+            ? "Menor valor numérico encontrado no intervalo analisado."
             : "Lowest numeric value found in the analyzed interval.";
         public string SummaryAverageToolTip => IsPtBr
-            ? "MÃ©dia aritmÃ©tica dos valores no intervalo analisado."
+            ? "Média aritmética dos valores no intervalo analisado."
             : "Arithmetic mean of values in the analyzed interval.";
         public string SummaryStdDevToolTip => IsPtBr
-            ? "Medida de dispersÃ£o dos valores em torno da mÃ©dia."
+            ? "Medida de dispersão dos valores em torno da média."
             : "Measure of how values spread around the mean.";
         public string DerivedQuantityToolTip => IsPtBr
-            ? "Seleciona a grandeza calculada a partir das mediÃ§Ãµes conjuntas dos dois multÃ­metros."
+            ? "Seleciona a grandeza calculada a partir das medições conjuntas dos dois multímetros."
             : "Selects the quantity calculated from the joint measurements of both multimeters.";
         public string SummaryTestDateToolTip => IsPtBr
             ? "Data e hora da primeira amostra registrada no ensaio."
@@ -195,21 +195,21 @@ namespace DMM_Line.ViewModels.Pages
         public string SummaryOutlierTitle => IsPtBr ? "Pontos rejeitados" : "Rejected points";
         public string GridCardTitle => IsPtBr ? "Janelas de cursores" : "Cursor windows";
         public string GridCardSubtitle => IsPtBr
-            ? "Janelas calculadas automaticamente a partir do perÃ­odo filtrado."
+            ? "Janelas calculadas automaticamente a partir do período filtrado."
             : "Windows computed automatically from the filtered period.";
         public string ColumnCode => IsPtBr ? "Janela" : "Window";
         public string ColumnStart => IsPtBr ? "Cursor A" : "Cursor A";
         public string ColumnInstrument => IsPtBr ? "Cursor B" : "Cursor B";
         public string ColumnProfile => IsPtBr ? "Faixa analisada" : "Analyzed span";
-        public string ColumnDuration => IsPtBr ? "MÃ©dia" : "Average";
+        public string ColumnDuration => IsPtBr ? "Média" : "Average";
         public string ColumnSamples => IsPtBr ? "Delta" : "Delta";
         public string ColumnStatus => IsPtBr ? "Status" : "Status";
-        public string DetailsCardTitle => IsPtBr ? "Resultado da anÃ¡lise" : "Analysis result";
+        public string DetailsCardTitle => IsPtBr ? "Resultado da análise" : "Analysis result";
         public string DetailsInstrumentLabel => IsPtBr ? "Cursor inicial" : "Start cursor";
         public string DetailsOperatorLabel => IsPtBr ? "Cursor final" : "End cursor";
         public string DetailsRangeLabel => IsPtBr ? "Amostras no intervalo" : "Samples in interval";
-        public string DetailsRateLabel => IsPtBr ? "Valor mÃ©dio" : "Average value";
-        public string DetailsNotesLabel => IsPtBr ? "ObservaÃ§Ãµes" : "Notes";
+        public string DetailsRateLabel => IsPtBr ? "Valor médio" : "Average value";
+        public string DetailsNotesLabel => IsPtBr ? "Observações" : "Notes";
         public string LoadedSessionTitle => IsPtBr ? "Ensaio carregado" : "Loaded session";
         public string LoadedSessionName => FormatLoadedSessionName(_loadedSessionName);
         public string LoadedSessionFileName => _loadedSessionName;
@@ -218,31 +218,31 @@ namespace DMM_Line.ViewModels.Pages
         public string SummaryTestDateTitle => IsPtBr ? "Data e hora do teste" : "Test date and time";
         public string SummaryTestDateValue => BuildTestDateValue();
         public string DerivedQuantityLabel => IsPtBr ? "Grandeza derivada" : "Derived quantity";
-        public string TestDescriptionTabTitle => IsPtBr ? "DescriÃ§Ã£o do ensaio" : "Test description";
+        public string TestDescriptionTabTitle => IsPtBr ? "Descrição do ensaio" : "Test description";
         public string TestDescriptionSubtitle => IsPtBr ? "Descreva o ensaio realizado" : "Describe the test performed";
-        public string OverviewTabTitle => IsPtBr ? "VisÃ£o geral" : "Overview";
+        public string OverviewTabTitle => IsPtBr ? "Visão geral" : "Overview";
         public string StagesTabTitle => IsPtBr ? "Etapas" : "Stages";
-        public string JointTabTitle => IsPtBr ? "AnÃ¡lise conjunta" : "Joint analysis";
-        public string PlotCardTitle => IsPtBr ? "SÃ©rie temporal" : "Time series";
+        public string JointTabTitle => IsPtBr ? "Análise conjunta" : "Joint analysis";
+        public string PlotCardTitle => IsPtBr ? "Série temporal" : "Time series";
         public string HistogramCardTitle => IsPtBr ? "Histograma" : "Histogram";
-        public string PlotEmptyMessage => IsPtBr ? "Abra um arquivo .dmm para exibir a sÃ©rie temporal." : "Open a .dmm file to display the time series.";
-        public string StageGridTitle => IsPtBr ? "ConsolidaÃ§Ã£o por etapa" : "Stage consolidation";
-        public string JointGridTitle => IsPtBr ? "MÃ©tricas sincronizadas e derivadas" : "Synchronized and derived metrics";
+        public string PlotEmptyMessage => IsPtBr ? "Abra um arquivo .dmm para exibir a série temporal." : "Open a .dmm file to display the time series.";
+        public string StageGridTitle => IsPtBr ? "Consolidação por etapa" : "Stage consolidation";
+        public string JointGridTitle => IsPtBr ? "Métricas sincronizadas e derivadas" : "Synchronized and derived metrics";
         public string SessionStatusLabel => IsPtBr ? "Resumo" : "Summary";
-        public string ReuseButton => IsPtBr ? "Aplicar Ã  aquisiÃ§Ã£o" : "Apply to acquisition";
-        public string OpenButton => IsPtBr ? "Abrir sessÃ£o" : "Open session";
-        public string ExportButton => IsPtBr ? "Exportar anÃ¡lise" : "Export analysis";
+        public string ReuseButton => IsPtBr ? "Aplicar à aquisição" : "Apply to acquisition";
+        public string OpenButton => IsPtBr ? "Abrir sessão" : "Open session";
+        public string ExportButton => IsPtBr ? "Exportar análise" : "Export analysis";
         public string StatusMessage => _statusMessage;
-        public string TimeSeriesTabTitle => IsPtBr ? "SÃ©rie temporal" : "Time series";
-        public string DerivedTimeSeriesTabTitle => IsPtBr ? "SÃ©rie derivada" : "Derived time series";
-        public string DerivedStatisticsTabTitle => IsPtBr ? "EstatÃ­sticas derivadas" : "Derived statistics";
-        public string HantekHistogramTabTitle => IsPtBr ? "EstatÃ­sticas HDM3065" : "HDM3065 statistics";
-        public string HpHistogramTabTitle => IsPtBr ? "EstatÃ­sticas HP 3478A" : "HP 3478A statistics";
-        public string HantekMeasurementsTabTitle => IsPtBr ? "MediÃ§Ãµes HDM3065" : "HDM3065 measurements";
-        public string HpMeasurementsTabTitle => IsPtBr ? "MediÃ§Ãµes HP 3478A" : "HP 3478A measurements";
-        public string MeasurementsGridTitle => IsPtBr ? "MediÃ§Ãµes carregadas" : "Loaded measurements";
+        public string TimeSeriesTabTitle => IsPtBr ? "Série temporal" : "Time series";
+        public string DerivedTimeSeriesTabTitle => IsPtBr ? "Série derivada" : "Derived time series";
+        public string DerivedStatisticsTabTitle => IsPtBr ? "Estatísticas derivadas" : "Derived statistics";
+        public string HantekHistogramTabTitle => IsPtBr ? "Estatísticas HDM3065" : "HDM3065 statistics";
+        public string HpHistogramTabTitle => IsPtBr ? "Estatísticas HP 3478A" : "HP 3478A statistics";
+        public string HantekMeasurementsTabTitle => IsPtBr ? "Medições HDM3065" : "HDM3065 measurements";
+        public string HpMeasurementsTabTitle => IsPtBr ? "Medições HP 3478A" : "HP 3478A measurements";
+        public string MeasurementsGridTitle => IsPtBr ? "Medições carregadas" : "Loaded measurements";
         public string MeasurementsColumnElapsed => IsPtBr ? "Tempo (s)" : "Time (s)";
-        public string MeasurementsColumnMeasurement => IsPtBr ? "MediÃ§Ã£o" : "Measurement";
+        public string MeasurementsColumnMeasurement => IsPtBr ? "Medição" : "Measurement";
         public string MeasurementsColumnUnit => IsPtBr ? "Unidade" : "Unit";
         public string MeasurementsColumnTimestamp => IsPtBr ? "Data e hora" : "Date and time";
         public string MeasurementsColumnRaw => IsPtBr ? "Leitura bruta" : "Raw reading";
@@ -318,7 +318,7 @@ namespace DMM_Line.ViewModels.Pages
         {
             if (_analysisService is null)
             {
-                throw new InvalidOperationException("O serviÃ§o de anÃ¡lise do ensaio nÃ£o estÃ¡ disponÃ­vel.");
+                throw new InvalidOperationException("O serviço de análise do ensaio não está disponível.");
             }
 
             _document = await _analysisService.LoadAsync(filePath, cancellationToken);
@@ -366,7 +366,7 @@ namespace DMM_Line.ViewModels.Pages
             _acquisitionViewModel.SelectedHpRange = _document.HpConfiguration.Range;
 
             _statusMessage = IsPtBr
-                ? "ConfiguraÃ§Ã£o do ensaio aplicada Ã  tela de aquisiÃ§Ã£o."
+                ? "Configuração do ensaio aplicada à tela de aquisição."
                 : "Run configuration applied to the acquisition screen.";
             OnPropertyChanged(nameof(StatusMessage));
         }
@@ -406,7 +406,7 @@ namespace DMM_Line.ViewModels.Pages
 
             await File.WriteAllTextAsync(filePath, builder.ToString(), cancellationToken);
             _statusMessage = IsPtBr
-                ? $"AnÃ¡lise exportada para {Path.GetFileName(filePath)}."
+                ? $"Análise exportada para {Path.GetFileName(filePath)}."
                 : $"Analysis exported to {Path.GetFileName(filePath)}.";
             OnPropertyChanged(nameof(StatusMessage));
         }
@@ -414,7 +414,7 @@ namespace DMM_Line.ViewModels.Pages
         public void NotifyPdfReportExported(string filePath)
         {
             _statusMessage = IsPtBr
-                ? $"RelatÃ³rio exportado para {Path.GetFileName(filePath)}."
+                ? $"Relatório exportado para {Path.GetFileName(filePath)}."
                 : $"Report exported to {Path.GetFileName(filePath)}.";
             OnPropertyChanged(nameof(StatusMessage));
         }
@@ -655,7 +655,7 @@ namespace DMM_Line.ViewModels.Pages
             string? previousStatus = null)
         {
             string[] periodOptions = IsPtBr
-                ? ["Ensaio completo", "Primeira metade", "Segunda metade", "Ãšltimo quarto"]
+                ? ["Ensaio completo", "Primeira metade", "Segunda metade", "Último quarto"]
                 : ["Whole run", "First half", "Second half", "Last quarter"];
             ReplaceOptions(PeriodFilterOptions, periodOptions);
 
@@ -685,7 +685,7 @@ namespace DMM_Line.ViewModels.Pages
             ReplaceOptions(InstrumentFilterOptions, instrumentOptions);
 
             string[] statusOptions = IsPtBr
-                ? ["Todos", "EstÃ¡vel", "AtenÃ§Ã£o", "CrÃ­tico"]
+                ? ["Todos", "Estável", "Atenção", "Crítico"]
                 : ["All", "Stable", "Attention", "Critical"];
             ReplaceOptions(StatusFilterOptions, statusOptions);
 
@@ -742,7 +742,7 @@ namespace DMM_Line.ViewModels.Pages
             PopulateJointMetrics(scopedSeries);
 
             _statusMessage = primarySeries is null
-                ? (IsPtBr ? "Nenhuma amostra numÃ©rica disponÃ­vel para o filtro selecionado." : "No numeric samples available for the selected filter.")
+                ? (IsPtBr ? "Nenhuma amostra numérica disponível para o filtro selecionado." : "No numeric samples available for the selected filter.")
                 : BuildStatus(primarySeries, scopedSeries.Count);
             OnPropertyChanged(nameof(StatusMessage));
             OnPropertyChanged(nameof(HasDocumentLoaded));
@@ -765,7 +765,7 @@ namespace DMM_Line.ViewModels.Pages
             SummaryExtraValue = "-";
             _loadedSessionName = IsPtBr ? "Nenhum ensaio carregado" : "No loaded run";
             _loadedSessionDetails = IsPtBr
-                ? "Abra um arquivo .dmm para calcular as anÃ¡lises."
+                ? "Abra um arquivo .dmm para calcular as análises."
                 : "Open a .dmm file to compute the analysis.";
             _statusMessage = _loadedSessionDetails;
             SelectedWindow = null;
@@ -1006,10 +1006,10 @@ namespace DMM_Line.ViewModels.Pages
 
             ChannelSeries primary = scopedSeries[0];
             JointMetrics.Add(new MetricRow(IsPtBr ? "Canal principal" : "Primary channel", $"{primary.DisplayName} | {primary.MeasurementType}"));
-            JointMetrics.Add(new MetricRow(IsPtBr ? "Amostras numÃ©ricas" : "Numeric samples", primary.NumericSamples.Count.ToString(CultureInfo.InvariantCulture)));
-            JointMetrics.Add(new MetricRow(IsPtBr ? "DuraÃ§Ã£o Ãºtil" : "Usable duration", FormatDuration(primary.DurationSeconds)));
-            JointMetrics.Add(new MetricRow(IsPtBr ? "Taxa mÃ©dia estimada" : "Estimated average rate", $"{EstimateSampleRate(primary.NumericSamples):0.###} Sa/s"));
-            JointMetrics.Add(new MetricRow(IsPtBr ? "DispersÃ£o relativa" : "Relative dispersion", $"{ComputeRelativeDispersion(primary.NumericSamples.Select(sample => sample.NumericValue)):0.###}%"));
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Amostras numéricas" : "Numeric samples", primary.NumericSamples.Count.ToString(CultureInfo.InvariantCulture)));
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Duração útil" : "Usable duration", FormatDuration(primary.DurationSeconds)));
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Taxa média estimada" : "Estimated average rate", $"{EstimateSampleRate(primary.NumericSamples):0.###} Sa/s"));
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Dispersão relativa" : "Relative dispersion", $"{ComputeRelativeDispersion(primary.NumericSamples.Select(sample => sample.NumericValue)):0.###}%"));
 
             if (scopedSeries.Count < 2)
             {
@@ -1020,19 +1020,19 @@ namespace DMM_Line.ViewModels.Pages
             if (pairs.Count == 0)
             {
                 JointMetrics.Add(new MetricRow(
-                    IsPtBr ? "SincronizaÃ§Ã£o" : "Synchronization",
-                    IsPtBr ? "Sem pares vÃ¡lidos no perÃ­odo filtrado." : "No valid synchronized pairs in the filtered period."));
+                    IsPtBr ? "Sincronização" : "Synchronization",
+                    IsPtBr ? "Sem pares válidos no período filtrado." : "No valid synchronized pairs in the filtered period."));
                 return;
             }
 
             JointMetrics.Add(new MetricRow(IsPtBr ? "Pares sincronizados" : "Synchronized pairs", pairs.Count.ToString(CultureInfo.InvariantCulture)));
-            JointMetrics.Add(new MetricRow(IsPtBr ? "Desvio mÃ©dio de tempo" : "Mean time offset", $"{pairs.Average(pair => Math.Abs(pair.DeltaSeconds)):0.000}s"));
-            JointMetrics.Add(new MetricRow(IsPtBr ? "CorrelaÃ§Ã£o linear" : "Linear correlation", FormatNullable(Correlation(pairs.Select(pair => pair.LeftValue), pairs.Select(pair => pair.RightValue)), "0.000")));
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Desvio médio de tempo" : "Mean time offset", $"{pairs.Average(pair => Math.Abs(pair.DeltaSeconds)):0.000}s"));
+            JointMetrics.Add(new MetricRow(IsPtBr ? "Correlação linear" : "Linear correlation", FormatNullable(Correlation(pairs.Select(pair => pair.LeftValue), pairs.Select(pair => pair.RightValue)), "0.000")));
 
             if (string.Equals(scopedSeries[0].Unit, scopedSeries[1].Unit, StringComparison.OrdinalIgnoreCase))
             {
                 JointMetrics.Add(new MetricRow(
-                    IsPtBr ? "DiferenÃ§a mÃ©dia entre canais" : "Mean channel difference",
+                    IsPtBr ? "Diferença média entre canais" : "Mean channel difference",
                     FormatValue(pairs.Average(pair => pair.LeftValue - pair.RightValue), ResolveDisplayScale(scopedSeries[0]), scopedSeries[0].MeasurementType)));
             }
 
@@ -1109,10 +1109,10 @@ namespace DMM_Line.ViewModels.Pages
             string displayUnit = MeasurementPresentation.DecorateDisplayedUnit(primarySeries.MeasurementType, NormalizeUnit(primarySeries.Unit));
             string unit = string.IsNullOrWhiteSpace(displayUnit) ? string.Empty : $" {displayUnit}";
             string channelText = visibleSeriesCount > 1
-                ? (IsPtBr ? "e comparaÃ§Ã£o conjunta habilitada" : "and joint comparison enabled")
+                ? (IsPtBr ? "e comparação conjunta habilitada" : "and joint comparison enabled")
                 : string.Empty;
             return IsPtBr
-                ? $"{primarySeries.DisplayName}: {primarySeries.NumericSamples.Count} amostras numÃ©ricas {channelText}. Unidade base:{unit}"
+                ? $"{primarySeries.DisplayName}: {primarySeries.NumericSamples.Count} amostras numéricas {channelText}. Unidade base:{unit}"
                 : $"{primarySeries.DisplayName}: {primarySeries.NumericSamples.Count} numeric samples {channelText}. Base unit:{unit}";
         }
 
@@ -1305,7 +1305,7 @@ namespace DMM_Line.ViewModels.Pages
         {
             double relativeDelta = average == 0d ? 0d : Math.Abs(delta / average) * 100d;
             return IsPtBr
-                ? $"{series.DisplayName} em {series.MeasurementType}. VariaÃ§Ã£o relativa de {relativeDelta:0.###}% e {outlierCount} ponto(s) fora do padrÃ£o estatÃ­stico."
+                ? $"{series.DisplayName} em {series.MeasurementType}. Variação relativa de {relativeDelta:0.###}% e {outlierCount} ponto(s) fora do padrão estatístico."
                 : $"{series.DisplayName} on {series.MeasurementType}. Relative spread {relativeDelta:0.###}% with {outlierCount} point(s) outside the statistical pattern.";
         }
 
@@ -1316,15 +1316,15 @@ namespace DMM_Line.ViewModels.Pages
 
             if (relativeStdDev > 5d || outlierRate > 10d)
             {
-                return IsPtBr ? "CrÃ­tico" : "Critical";
+                return IsPtBr ? "Crítico" : "Critical";
             }
 
             if (relativeStdDev > 1.5d || outlierRate > 3d)
             {
-                return IsPtBr ? "AtenÃ§Ã£o" : "Attention";
+                return IsPtBr ? "Atenção" : "Attention";
             }
 
-            return IsPtBr ? "EstÃ¡vel" : "Stable";
+            return IsPtBr ? "Estável" : "Stable";
         }
 
         private List<SynchronizedPair> Synchronize(ChannelSeries left, ChannelSeries right)
@@ -1416,14 +1416,14 @@ namespace DMM_Line.ViewModels.Pages
                 return null;
             }
 
-            DisplayScale scale = ResolveDisplayScale("Î©", resistanceValues, preferredReference: null);
+            DisplayScale scale = ResolveDisplayScale("O", resistanceValues, preferredReference: null);
             return new MetricRow("Resistance", $"{resistanceValues.Average() * scale.Multiplier:0.####} {scale.DisplayUnit}");
         }
 
         private static MetricRow? BuildThermalDriftMetric(ChannelSeries left, ChannelSeries right, IReadOnlyList<SynchronizedPair> pairs)
         {
-            bool leftTemperature = string.Equals(left.Unit, "Â°C", StringComparison.OrdinalIgnoreCase) || string.Equals(left.Unit, "Ã‚Â°C", StringComparison.OrdinalIgnoreCase);
-            bool rightTemperature = string.Equals(right.Unit, "Â°C", StringComparison.OrdinalIgnoreCase) || string.Equals(right.Unit, "Ã‚Â°C", StringComparison.OrdinalIgnoreCase);
+            bool leftTemperature = string.Equals(left.Unit, "°C", StringComparison.OrdinalIgnoreCase) || string.Equals(left.Unit, "Â°C", StringComparison.OrdinalIgnoreCase);
+            bool rightTemperature = string.Equals(right.Unit, "°C", StringComparison.OrdinalIgnoreCase) || string.Equals(right.Unit, "Â°C", StringComparison.OrdinalIgnoreCase);
             if (leftTemperature == rightTemperature)
             {
                 return null;
@@ -1439,7 +1439,7 @@ namespace DMM_Line.ViewModels.Pages
 
             string unit = leftTemperature ? right.Unit : left.Unit;
             DisplayScale scale = ResolveDisplayScale(unit, measuredValues, preferredReference: null);
-            return new MetricRow("Thermal drift", $"{slope.Value * scale.Multiplier:0.####} {scale.DisplayUnit}/Â°C");
+            return new MetricRow("Thermal drift", $"{slope.Value * scale.Multiplier:0.####} {scale.DisplayUnit}/°C");
         }
 
         private string FormatPrimaryMetric(ChannelSeries? series, Func<ChannelSeries, double> selector)
@@ -1672,26 +1672,26 @@ namespace DMM_Line.ViewModels.Pages
 
             return normalizedUnit switch
             {
-                "V" => reference < 1e-3 ? new DisplayScale("Î¼V", 1e6) :
+                "V" => reference < 1e-3 ? new DisplayScale("µV", 1e6) :
                        reference < 1d ? new DisplayScale("mV", 1e3) :
                        new DisplayScale("V", 1d),
-                "A" => reference < 1e-3 ? new DisplayScale("Î¼A", 1e6) :
+                "A" => reference < 1e-3 ? new DisplayScale("µA", 1e6) :
                        reference < 1d ? new DisplayScale("mA", 1e3) :
                        new DisplayScale("A", 1d),
-                "Î©" or "ohm" => reference >= 1e6 ? new DisplayScale("MÎ©", 1e-6) :
-                                reference >= 1e3 ? new DisplayScale("kÎ©", 1e-3) :
-                                new DisplayScale("Î©", 1d),
+                "O" or "ohm" => reference >= 1e6 ? new DisplayScale("MO", 1e-6) :
+                                reference >= 1e3 ? new DisplayScale("kO", 1e-3) :
+                                new DisplayScale("O", 1d),
                 "F" => reference < 1e-9 ? new DisplayScale("pF", 1e12) :
                        reference < 1e-6 ? new DisplayScale("nF", 1e9) :
-                       reference < 1e-3 ? new DisplayScale("Î¼F", 1e6) :
+                       reference < 1e-3 ? new DisplayScale("µF", 1e6) :
                        new DisplayScale("F", 1d),
                 "Hz" => reference >= 1e6 ? new DisplayScale("MHz", 1e-6) :
                         reference >= 1e3 ? new DisplayScale("kHz", 1e-3) :
                         new DisplayScale("Hz", 1d),
-                "W" => reference < 1e-6 ? new DisplayScale("Î¼W", 1e6) :
+                "W" => reference < 1e-6 ? new DisplayScale("µW", 1e6) :
                        reference < 1e-3 ? new DisplayScale("mW", 1e3) :
                        new DisplayScale("W", 1d),
-                "Wh" => reference < 1e-6 ? new DisplayScale("Î¼Wh", 1e6) :
+                "Wh" => reference < 1e-6 ? new DisplayScale("µWh", 1e6) :
                         reference < 1e-3 ? new DisplayScale("mWh", 1e3) :
                         reference >= 1e3 ? new DisplayScale("kWh", 1e-3) :
                         new DisplayScale("Wh", 1d),
@@ -1708,8 +1708,8 @@ namespace DMM_Line.ViewModels.Pages
 
             if (hasVoltage && hasCurrent)
             {
-                options.Add(new DerivedQuantityOption("power", IsPtBr ? "PotÃªncia" : "Power", "W"));
-                options.Add(new DerivedQuantityOption("resistance", IsPtBr ? "ResistÃªncia calculada" : "Calculated resistance", "Î©"));
+                options.Add(new DerivedQuantityOption("power", IsPtBr ? "Potência" : "Power", "W"));
+                options.Add(new DerivedQuantityOption("resistance", IsPtBr ? "Resistência calculada" : "Calculated resistance", "O"));
                 options.Add(new DerivedQuantityOption("energy", IsPtBr ? "Energia acumulada" : "Accumulated energy", "Wh"));
             }
 
@@ -1720,7 +1720,7 @@ namespace DMM_Line.ViewModels.Pages
 
             if (hasCurrent && hasResistance)
             {
-                options.Add(new DerivedQuantityOption("voltage", IsPtBr ? "TensÃ£o calculada" : "Calculated voltage", "V"));
+                options.Add(new DerivedQuantityOption("voltage", IsPtBr ? "Tensão calculada" : "Calculated voltage", "V"));
             }
 
             return options;
@@ -1826,7 +1826,7 @@ namespace DMM_Line.ViewModels.Pages
         private static bool IsResistance(ChannelSeries series)
         {
             string unit = NormalizeUnit(series.Unit);
-            return string.Equals(unit, "Î©", StringComparison.OrdinalIgnoreCase) ||
+            return string.Equals(unit, "O", StringComparison.OrdinalIgnoreCase) ||
                    string.Equals(unit, "ohm", StringComparison.OrdinalIgnoreCase) ||
                    series.MeasurementType.Contains("Resistance", StringComparison.OrdinalIgnoreCase);
         }
@@ -1897,4 +1897,5 @@ namespace DMM_Line.ViewModels.Pages
         public sealed record HistogramSpecificationDefinition(double LowerSpecLimit, double UpperSpecLimit);
     }
 }
+
 

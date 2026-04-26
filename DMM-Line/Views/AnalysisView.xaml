@@ -1,5 +1,5 @@
-﻿<UserControl x:Class="DMM_Line.Views.TestsView"
-             x:Name="uc_TestsView"
+﻿<UserControl x:Class="DMM_Line.Views.AnalysisView"
+             x:Name="uc_AnalysisView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -8,7 +8,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:viewModels="clr-namespace:DMM_Line.ViewModels.Pages;assembly=DMM-Line.ViewModels"
              mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance Type=viewModels:TestsViewModel, IsDesignTimeCreatable=True}"
+             d:DataContext="{d:DesignInstance Type=viewModels:AnalysisViewModel, IsDesignTimeCreatable=True}"
              d:DesignHeight="900"
              d:DesignWidth="1440">
     <Grid x:Name="grid_TestsLayout"
@@ -342,7 +342,7 @@
                                         <Label x:Name="txt_CursorDeltaInfo"
                                                Padding="0"
                                                Opacity="0.78"
-                                               Content="Δ: -" />
+                                               Content="?: -" />
                                     </StackPanel>
                                     <scottplot:WpfPlot x:Name="plot_TimeSeries"
                                                        Grid.Row="1"
@@ -431,12 +431,12 @@
                                                   IsChecked="False"
                                                   Checked="HistogramLineToggle_Changed"
                                                   Unchecked="HistogramLineToggle_Changed"
-                                                  Content="-1σ, +1σ" />
+                                                  Content="-1s, +1s" />
                                         <CheckBox x:Name="chk_HantekHistogramSigma2Line"
                                                   IsChecked="False"
                                                   Checked="HistogramLineToggle_Changed"
                                                   Unchecked="HistogramLineToggle_Changed"
-                                                  Content="-2σ, +2σ" />
+                                                  Content="-2s, +2s" />
                                         <CheckBox x:Name="chk_HantekHistogramLslLine"
                                                   IsChecked="False"
                                                   Checked="HistogramLineToggle_Changed"
@@ -471,12 +471,12 @@
                                                Margin="0,0,12,6"
                                                Padding="0"
                                                ToolTip="Faixa de um desvio padrão em torno da média."
-                                               Content="-1σ, +1σ: -" />
+                                               Content="-1s, +1s: -" />
                                         <Label x:Name="txt_HantekHistogramSigma2"
                                                Margin="0,0,12,6"
                                                Padding="0"
                                                ToolTip="Faixa de dois desvios padrão em torno da média."
-                                               Content="-2σ, +2σ: -" />
+                                               Content="-2s, +2s: -" />
                                         <Label x:Name="txt_HantekHistogramLsl"
                                                Margin="0,0,12,6"
                                                Padding="0"
@@ -553,12 +553,12 @@
                                                   IsChecked="False"
                                                   Checked="HistogramLineToggle_Changed"
                                                   Unchecked="HistogramLineToggle_Changed"
-                                                  Content="-1σ, +1σ" />
+                                                  Content="-1s, +1s" />
                                         <CheckBox x:Name="chk_HpHistogramSigma2Line"
                                                   IsChecked="False"
                                                   Checked="HistogramLineToggle_Changed"
                                                   Unchecked="HistogramLineToggle_Changed"
-                                                  Content="-2σ, +2σ" />
+                                                  Content="-2s, +2s" />
                                         <CheckBox x:Name="chk_HpHistogramLslLine"
                                                   IsChecked="False"
                                                   Checked="HistogramLineToggle_Changed"
@@ -593,12 +593,12 @@
                                                Margin="0,0,12,6"
                                                Padding="0"
                                                ToolTip="Faixa de um desvio padrão em torno da média."
-                                               Content="-1σ, +1σ: -" />
+                                               Content="-1s, +1s: -" />
                                         <Label x:Name="txt_HpHistogramSigma2"
                                                Margin="0,0,12,6"
                                                Padding="0"
                                                ToolTip="Faixa de dois desvios padrão em torno da média."
-                                               Content="-2σ, +2σ: -" />
+                                               Content="-2s, +2s: -" />
                                         <Label x:Name="txt_HpHistogramLsl"
                                                Margin="0,0,12,6"
                                                Padding="0"
@@ -684,12 +684,12 @@
                                                   IsChecked="False"
                                                   Checked="HistogramLineToggle_Changed"
                                                   Unchecked="HistogramLineToggle_Changed"
-                                                  Content="-1σ, +1σ" />
+                                                  Content="-1s, +1s" />
                                         <CheckBox x:Name="chk_DerivedHistogramSigma2Line"
                                                   IsChecked="False"
                                                   Checked="HistogramLineToggle_Changed"
                                                   Unchecked="HistogramLineToggle_Changed"
-                                                  Content="-2σ, +2σ" />
+                                                  Content="-2s, +2s" />
                                         <CheckBox x:Name="chk_DerivedHistogramLslLine"
                                                   IsChecked="False"
                                                   Checked="HistogramLineToggle_Changed"
@@ -721,11 +721,11 @@
                                         <Label x:Name="txt_DerivedHistogramSigma1"
                                                Margin="0,0,12,6"
                                                Padding="0"
-                                               Content="-1σ, +1σ: -" />
+                                               Content="-1s, +1s: -" />
                                         <Label x:Name="txt_DerivedHistogramSigma2"
                                                Margin="0,0,12,6"
                                                Padding="0"
-                                               Content="-2σ, +2σ: -" />
+                                               Content="-2s, +2s: -" />
                                         <Label x:Name="txt_DerivedHistogramLsl"
                                                Margin="0,0,12,6"
                                                Padding="0"
@@ -769,4 +769,6 @@
         </Grid>
     </Grid>
 </UserControl>
+
+
 
