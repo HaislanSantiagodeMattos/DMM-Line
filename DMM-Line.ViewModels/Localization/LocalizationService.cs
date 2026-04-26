@@ -13,7 +13,6 @@ namespace DMM_Line.ViewModels.Localization
                     ["NavInstruments"] = "Instrumentos",
                     ["NavAcquisition"] = "Aquisição",
                     ["NavTests"] = "Análise",
-                    ["NavReports"] = "Relatórios",
                     ["NavSettings"] = "Configurações",
                     ["ShellSubtitle"] = "Coleta, acompanhamento e rastreabilidade de medições.",
 
@@ -93,9 +92,6 @@ namespace DMM_Line.ViewModels.Localization
 
                     ["TestsTitle"] = "Análise",
                     ["TestsSubtitle"] = "Leitura analítica da aquisição com máximos, mínimos, médias e medições entre cursores.",
-                    ["ReportsTitle"] = "Relatórios",
-                    ["ReportsSubtitle"] = "Emissão e exportação de relatórios consolidados dos ensaios realizados.",
-
                     ["SettingsTitle"] = "Configurações",
                     ["SettingsSubtitle"] = "Preferências gerais da aplicação, incluindo idioma e comportamento visual.",
                     ["LanguageTitle"] = "Idioma da aplicação",
@@ -114,7 +110,6 @@ namespace DMM_Line.ViewModels.Localization
                     ["NavInstruments"] = "Instruments",
                     ["NavAcquisition"] = "Acquisition",
                     ["NavTests"] = "Analysis",
-                    ["NavReports"] = "Reports",
                     ["NavSettings"] = "Settings",
                     ["ShellSubtitle"] = "Measurement capture, monitoring, and traceability.",
 
@@ -194,9 +189,6 @@ namespace DMM_Line.ViewModels.Localization
 
                     ["TestsTitle"] = "Analysis",
                     ["TestsSubtitle"] = "Analytical view of the acquisition with maxima, minima, averages, and cursor-to-cursor measurements.",
-                    ["ReportsTitle"] = "Reports",
-                    ["ReportsSubtitle"] = "Generate and export consolidated reports from completed runs.",
-
                     ["SettingsTitle"] = "Settings",
                     ["SettingsSubtitle"] = "General application preferences, including language and visual behavior.",
                     ["LanguageTitle"] = "Application language",

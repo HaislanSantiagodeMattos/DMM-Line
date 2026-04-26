@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using DMM_Line.Common.Instruments;
 using DMM_Line.Common.Tests;
+using DMM_Line.ViewModels.Formatting;
 using DMM_Line.ViewModels.Localization;
 
 namespace DMM_Line.ViewModels.Pages
@@ -173,6 +174,24 @@ namespace DMM_Line.ViewModels.Pages
         public string SummaryMinimumTitle => IsPtBr ? "Valor mínimo" : "Minimum value";
         public string SummaryAverageTitle => IsPtBr ? "Valor médio" : "Average value";
         public string SummaryStdDevTitle => IsPtBr ? "Desvio padrão" : "Standard deviation";
+        public string SummaryMaximumToolTip => IsPtBr
+            ? "Maior valor numérico encontrado no intervalo analisado."
+            : "Highest numeric value found in the analyzed interval.";
+        public string SummaryMinimumToolTip => IsPtBr
+            ? "Menor valor numérico encontrado no intervalo analisado."
+            : "Lowest numeric value found in the analyzed interval.";
+        public string SummaryAverageToolTip => IsPtBr
+            ? "Média aritmética dos valores no intervalo analisado."
+            : "Arithmetic mean of values in the analyzed interval.";
+        public string SummaryStdDevToolTip => IsPtBr
+            ? "Medida de dispersão dos valores em torno da média."
+            : "Measure of how values spread around the mean.";
+        public string DerivedQuantityToolTip => IsPtBr
+            ? "Seleciona a grandeza calculada a partir das medições conjuntas dos dois multímetros."
+            : "Selects the quantity calculated from the joint measurements of both multimeters.";
+        public string SummaryTestDateToolTip => IsPtBr
+            ? "Data e hora da primeira amostra registrada no ensaio."
+            : "Date and time of the first sample recorded in the test.";
         public string SummaryOutlierTitle => IsPtBr ? "Pontos rejeitados" : "Rejected points";
         public string GridCardTitle => IsPtBr ? "Janelas de cursores" : "Cursor windows";
         public string GridCardSubtitle => IsPtBr
@@ -193,12 +212,14 @@ namespace DMM_Line.ViewModels.Pages
         public string DetailsNotesLabel => IsPtBr ? "Observações" : "Notes";
         public string LoadedSessionTitle => IsPtBr ? "Ensaio carregado" : "Loaded session";
         public string LoadedSessionName => FormatLoadedSessionName(_loadedSessionName);
+        public string LoadedSessionFileName => _loadedSessionName;
         public string LoadedSessionDetails => _loadedSessionDetails;
         public string LoadedSessionNameTitle => IsPtBr ? "Arquivo .dmm" : ".dmm file";
         public string SummaryTestDateTitle => IsPtBr ? "Data e hora do teste" : "Test date and time";
         public string SummaryTestDateValue => BuildTestDateValue();
         public string DerivedQuantityLabel => IsPtBr ? "Grandeza derivada" : "Derived quantity";
         public string TestDescriptionTabTitle => IsPtBr ? "Descrição do ensaio" : "Test description";
+        public string TestDescriptionSubtitle => IsPtBr ? "Descreva o ensaio realizado" : "Describe the test performed";
         public string OverviewTabTitle => IsPtBr ? "Visão geral" : "Overview";
         public string StagesTabTitle => IsPtBr ? "Etapas" : "Stages";
         public string JointTabTitle => IsPtBr ? "Análise conjunta" : "Joint analysis";
@@ -289,6 +310,7 @@ namespace DMM_Line.ViewModels.Pages
         public bool HasSelectedDerivedQuantity => SelectedDerivedQuantity is not null;
 
         public bool CanApplyLoadedConfiguration => HasDocumentLoaded && _acquisitionViewModel is not null;
+        public bool IsPortugueseBrazil => IsPtBr;
 
         private bool IsPtBr => LocalizationService.CurrentLanguage == AppLanguage.PortugueseBrazil;
 
@@ -304,7 +326,7 @@ namespace DMM_Line.ViewModels.Pages
             _manualScopeEnd = null;
             _loadedSessionName = Path.GetFileName(filePath);
             _loadedSessionDetails = BuildSessionDetails(_document);
-            SessionDescription = _loadedSessionDetails;
+            SessionDescription = string.Empty;
             RebuildFilterOptions();
             RebuildDerivedQuantityOptions();
             RefreshAnalysis();
@@ -389,6 +411,14 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(StatusMessage));
         }
 
+        public void NotifyPdfReportExported(string filePath)
+        {
+            _statusMessage = IsPtBr
+                ? $"Relatório exportado para {Path.GetFileName(filePath)}."
+                : $"Report exported to {Path.GetFileName(filePath)}.";
+            OnPropertyChanged(nameof(StatusMessage));
+        }
+
         public IReadOnlyList<PlotSeriesDefinition> GetVisiblePlotSeries()
         {
             if (_document is null)
@@ -398,12 +428,16 @@ namespace DMM_Line.ViewModels.Pages
 
             List<ChannelSeries> scopedSeries = GetScopedSeries(applyManualScope: false);
             return scopedSeries
-                .Select(series => new PlotSeriesDefinition(
-                    series.Kind,
-                    series.DisplayName,
-                    [.. series.NumericSamples.Select(sample => sample.ElapsedSeconds)],
-                    [.. series.NumericSamples.Select(sample => sample.NumericValue)],
-                    series.Unit))
+                .Select(series =>
+                {
+                    DisplayScale scale = ResolveDisplayScale(series);
+                    return new PlotSeriesDefinition(
+                        series.Kind,
+                        $"{series.DisplayName} | {series.MeasurementType}",
+                        [.. series.NumericSamples.Select(sample => sample.ElapsedSeconds)],
+                        [.. series.NumericSamples.Select(sample => sample.NumericValue * scale.Multiplier)],
+                        MeasurementPresentation.DecorateDisplayedUnit(series.MeasurementType, scale.DisplayUnit));
+                })
                 .Where(series => series.Xs.Length > 0)
                 .ToArray();
         }
@@ -427,11 +461,12 @@ namespace DMM_Line.ViewModels.Pages
                 return null;
             }
 
+            DisplayScale scale = ResolveDisplayScale(SelectedDerivedQuantity.Unit, samples.Select(sample => sample.NumericValue), preferredReference: null);
             return new DerivedSeriesDefinition(
                 SelectedDerivedQuantity.Label,
                 [.. samples.Select(sample => sample.ElapsedSeconds)],
-                [.. samples.Select(sample => sample.NumericValue)],
-                SelectedDerivedQuantity.Unit);
+                [.. samples.Select(sample => sample.NumericValue * scale.Multiplier)],
+                scale.DisplayUnit);
         }
 
         public HistogramDefinition GetHistogram(InstrumentKind kind)
@@ -443,8 +478,9 @@ namespace DMM_Line.ViewModels.Pages
                 return new HistogramDefinition(Array.Empty<double>(), string.Empty);
             }
 
-            double[] values = [.. primary.NumericSamples.Select(sample => sample.NumericValue)];
-            return new HistogramDefinition(values, primary.Unit);
+            DisplayScale scale = ResolveDisplayScale(primary);
+            double[] values = [.. primary.NumericSamples.Select(sample => sample.NumericValue * scale.Multiplier)];
+            return new HistogramDefinition(values, MeasurementPresentation.DecorateDisplayedUnit(primary.MeasurementType, scale.DisplayUnit));
         }
 
         public HistogramDefinition GetDerivedHistogram()
@@ -464,24 +500,31 @@ namespace DMM_Line.ViewModels.Pages
 
             string? measurementType;
             string? range;
+            ChannelSeries? primarySeries;
 
             if (kind == InstrumentKind.HantekHdm3065)
             {
                 measurementType = _document.HantekConfiguration.MeasurementType;
                 range = _document.HantekConfiguration.ConfirmedRange ?? _document.HantekConfiguration.Range;
+                primarySeries = GetScopedSeries(applyManualScope: true).FirstOrDefault(series => series.Kind == InstrumentKind.HantekHdm3065);
             }
             else
             {
                 measurementType = _document.HpConfiguration.MeasurementType;
                 range = _document.HpConfiguration.ConfirmedRange ?? _document.HpConfiguration.Range;
+                primarySeries = GetScopedSeries(applyManualScope: true).FirstOrDefault(series => series.Kind == InstrumentKind.Hp3478A);
             }
 
             if (string.IsNullOrWhiteSpace(measurementType) ||
                 string.IsNullOrWhiteSpace(range) ||
+                primarySeries is null ||
                 !TryParseEngineeringValue(range, out double parsedRange))
             {
                 return null;
             }
+
+            DisplayScale scale = ResolveDisplayScale(primarySeries);
+            parsedRange *= scale.Multiplier;
 
             if (IsBipolarMeasurement(measurementType))
             {
@@ -529,6 +572,12 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(SummaryMinimumTitle));
             OnPropertyChanged(nameof(SummaryAverageTitle));
             OnPropertyChanged(nameof(SummaryStdDevTitle));
+            OnPropertyChanged(nameof(SummaryMaximumToolTip));
+            OnPropertyChanged(nameof(SummaryMinimumToolTip));
+            OnPropertyChanged(nameof(SummaryAverageToolTip));
+            OnPropertyChanged(nameof(SummaryStdDevToolTip));
+            OnPropertyChanged(nameof(DerivedQuantityToolTip));
+            OnPropertyChanged(nameof(SummaryTestDateToolTip));
             OnPropertyChanged(nameof(SummaryOutlierTitle));
             OnPropertyChanged(nameof(GridCardTitle));
             OnPropertyChanged(nameof(GridCardSubtitle));
@@ -550,6 +599,7 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(SummaryTestDateTitle));
             OnPropertyChanged(nameof(SummaryTestDateValue));
             OnPropertyChanged(nameof(TestDescriptionTabTitle));
+            OnPropertyChanged(nameof(TestDescriptionSubtitle));
             OnPropertyChanged(nameof(OverviewTabTitle));
             OnPropertyChanged(nameof(StagesTabTitle));
             OnPropertyChanged(nameof(JointTabTitle));
@@ -743,8 +793,8 @@ namespace DMM_Line.ViewModels.Pages
             DateTime globalStartTimestamp = GetGlobalStartTimestamp();
 
             return kind == InstrumentKind.HantekHdm3065
-                ? BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekSamples, globalStartTimestamp)
-                : BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpSamples, globalStartTimestamp);
+                ? BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekConfiguration.ConfirmedRange ?? _document.HantekConfiguration.Range, _document.HantekSamples, globalStartTimestamp)
+                : BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpConfiguration.ConfirmedRange ?? _document.HpConfiguration.Range, _document.HpSamples, globalStartTimestamp);
         }
 
         private void PopulateMeasurementRows()
@@ -759,28 +809,45 @@ namespace DMM_Line.ViewModels.Pages
                 return;
             }
 
+            ChannelSeries? hantekSeries = GetSeries(InstrumentKind.HantekHdm3065);
+            DisplayScale hantekScale = hantekSeries is null
+                ? new DisplayScale(string.Empty, 1d)
+                : ResolveGridDisplayScale(hantekSeries);
+
             foreach (AcquisitionAnalysisSample sample in _document.HantekSamples.OrderBy(sample => sample.SampleTimestamp))
             {
-                HantekMeasurementRows.Add(new MeasurementGridRow(
-                    sample.ElapsedSeconds.ToString("0.000", CultureInfo.InvariantCulture),
-                    sample.NumericValue?.ToString("0.######", CultureInfo.InvariantCulture) ?? sample.RawMeasurement,
-                    NormalizeUnit(sample.Unit),
-                    sample.SampleTimestamp.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture),
-                    sample.RawMeasurement));
+                HantekMeasurementRows.Add(BuildMeasurementGridRow(sample, hantekScale, hantekSeries?.MeasurementType));
             }
+
+            ChannelSeries? hpSeries = GetSeries(InstrumentKind.Hp3478A);
+            DisplayScale hpScale = hpSeries is null
+                ? new DisplayScale(string.Empty, 1d)
+                : ResolveGridDisplayScale(hpSeries);
 
             foreach (AcquisitionAnalysisSample sample in _document.HpSamples.OrderBy(sample => sample.SampleTimestamp))
             {
-                HpMeasurementRows.Add(new MeasurementGridRow(
-                    sample.ElapsedSeconds.ToString("0.000", CultureInfo.InvariantCulture),
-                    sample.NumericValue?.ToString("0.######", CultureInfo.InvariantCulture) ?? sample.RawMeasurement,
-                    NormalizeUnit(sample.Unit),
-                    sample.SampleTimestamp.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture),
-                    sample.RawMeasurement));
+                HpMeasurementRows.Add(BuildMeasurementGridRow(sample, hpScale, hpSeries?.MeasurementType));
             }
 
             OnPropertyChanged(nameof(HasHantekMeasurements));
             OnPropertyChanged(nameof(HasHpMeasurements));
+        }
+
+        private static MeasurementGridRow BuildMeasurementGridRow(AcquisitionAnalysisSample sample, DisplayScale scale, string? measurementType)
+        {
+            string measurement = sample.NumericValue.HasValue
+                ? (sample.NumericValue.Value * scale.Multiplier).ToString("0.######", CultureInfo.InvariantCulture)
+                : sample.RawMeasurement;
+            string unit = MeasurementPresentation.DecorateDisplayedUnit(
+                measurementType,
+                string.IsNullOrWhiteSpace(scale.DisplayUnit) ? NormalizeUnit(sample.Unit) : scale.DisplayUnit);
+
+            return new MeasurementGridRow(
+                sample.ElapsedSeconds.ToString("0.000", CultureInfo.InvariantCulture),
+                measurement,
+                unit,
+                sample.SampleTimestamp.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture),
+                sample.RawMeasurement);
         }
 
         private List<ChannelSeries> GetScopedSeries(bool applyManualScope)
@@ -793,13 +860,13 @@ namespace DMM_Line.ViewModels.Pages
             List<ChannelSeries> allSeries = [];
             DateTime globalStartTimestamp = GetGlobalStartTimestamp();
 
-            ChannelSeries? hantek = BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekSamples, globalStartTimestamp);
+            ChannelSeries? hantek = BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekConfiguration.ConfirmedRange ?? _document.HantekConfiguration.Range, _document.HantekSamples, globalStartTimestamp);
             if (hantek is not null)
             {
                 allSeries.Add(hantek);
             }
 
-            ChannelSeries? hp = BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpSamples, globalStartTimestamp);
+            ChannelSeries? hp = BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpConfiguration.ConfirmedRange ?? _document.HpConfiguration.Range, _document.HpSamples, globalStartTimestamp);
             if (hp is not null)
             {
                 allSeries.Add(hp);
@@ -838,8 +905,8 @@ namespace DMM_Line.ViewModels.Pages
             List<ChannelSeries> jointSeries = [];
             DateTime globalStartTimestamp = GetGlobalStartTimestamp();
 
-            ChannelSeries? hantek = BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekSamples, globalStartTimestamp);
-            ChannelSeries? hp = BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpSamples, globalStartTimestamp);
+            ChannelSeries? hantek = BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekConfiguration.ConfirmedRange ?? _document.HantekConfiguration.Range, _document.HantekSamples, globalStartTimestamp);
+            ChannelSeries? hp = BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpConfiguration.ConfirmedRange ?? _document.HpConfiguration.Range, _document.HpSamples, globalStartTimestamp);
 
             if (hantek is not null)
             {
@@ -917,13 +984,14 @@ namespace DMM_Line.ViewModels.Pages
                 }
 
                 string stageName = IsPtBr ? $"Etapa {stageIndex + 1}" : $"Stage {stageIndex + 1}";
+                DisplayScale scale = ResolveDisplayScale(primarySeries);
                 StageSummaries.Add(new StageSummaryRow(
                     stageName,
                     chunk.Count.ToString(CultureInfo.InvariantCulture),
-                    FormatValue(Average(chunk.Select(sample => sample.NumericValue)), primarySeries.Unit),
-                    FormatValue(chunk.Min(sample => sample.NumericValue), primarySeries.Unit),
-                    FormatValue(chunk.Max(sample => sample.NumericValue), primarySeries.Unit),
-                    FormatValue(StandardDeviation(chunk.Select(sample => sample.NumericValue)), primarySeries.Unit),
+                    FormatValue(Average(chunk.Select(sample => sample.NumericValue)), scale, primarySeries.MeasurementType),
+                    FormatValue(chunk.Min(sample => sample.NumericValue), scale, primarySeries.MeasurementType),
+                    FormatValue(chunk.Max(sample => sample.NumericValue), scale, primarySeries.MeasurementType),
+                    FormatValue(StandardDeviation(chunk.Select(sample => sample.NumericValue)), scale, primarySeries.MeasurementType),
                     CountOutliers(chunk.Select(sample => sample.NumericValue)).ToString(CultureInfo.InvariantCulture)));
             }
         }
@@ -965,7 +1033,7 @@ namespace DMM_Line.ViewModels.Pages
             {
                 JointMetrics.Add(new MetricRow(
                     IsPtBr ? "Diferença média entre canais" : "Mean channel difference",
-                    FormatValue(pairs.Average(pair => pair.LeftValue - pair.RightValue), scopedSeries[0].Unit)));
+                    FormatValue(pairs.Average(pair => pair.LeftValue - pair.RightValue), ResolveDisplayScale(scopedSeries[0]), scopedSeries[0].MeasurementType)));
             }
 
             MetricRow? powerMetric = BuildPowerMetric(scopedSeries[0], scopedSeries[1], pairs);
@@ -1003,12 +1071,12 @@ namespace DMM_Line.ViewModels.Pages
             List<string> parts = [];
             if (document.HantekSamples.Count > 0)
             {
-                parts.Add($"Hantek: {document.HantekConfiguration.MeasurementType ?? "-"} ({document.HantekSamples.Count})");
+                parts.Add($"Hantek: {MeasurementPresentation.NormalizeMeasurementType(document.HantekConfiguration.MeasurementType) ?? "-"} ({document.HantekSamples.Count})");
             }
 
             if (document.HpSamples.Count > 0)
             {
-                parts.Add($"HP: {document.HpConfiguration.MeasurementType ?? "-"} ({document.HpSamples.Count})");
+                parts.Add($"HP: {MeasurementPresentation.NormalizeMeasurementType(document.HpConfiguration.MeasurementType) ?? "-"} ({document.HpSamples.Count})");
             }
 
             parts.Add(IsPtBr
@@ -1038,7 +1106,8 @@ namespace DMM_Line.ViewModels.Pages
 
         private string BuildStatus(ChannelSeries primarySeries, int visibleSeriesCount)
         {
-            string unit = string.IsNullOrWhiteSpace(primarySeries.Unit) ? string.Empty : $" {NormalizeUnit(primarySeries.Unit)}";
+            string displayUnit = MeasurementPresentation.DecorateDisplayedUnit(primarySeries.MeasurementType, NormalizeUnit(primarySeries.Unit));
+            string unit = string.IsNullOrWhiteSpace(displayUnit) ? string.Empty : $" {displayUnit}";
             string channelText = visibleSeriesCount > 1
                 ? (IsPtBr ? "e comparação conjunta habilitada" : "and joint comparison enabled")
                 : string.Empty;
@@ -1081,6 +1150,7 @@ namespace DMM_Line.ViewModels.Pages
         private static ChannelSeries? BuildSeries(
             string displayName,
             string? measurementType,
+            string? configuredRange,
             IReadOnlyList<AcquisitionAnalysisSample> sourceSamples,
             DateTime globalStartTimestamp)
         {
@@ -1101,7 +1171,8 @@ namespace DMM_Line.ViewModels.Pages
             return new ChannelSeries(
                 sourceSamples[0].Kind,
                 displayName,
-                measurementType ?? string.Empty,
+                MeasurementPresentation.NormalizeMeasurementType(measurementType),
+                configuredRange ?? string.Empty,
                 sourceSamples.FirstOrDefault(sample => !string.IsNullOrWhiteSpace(sample.Unit))?.Unit ?? string.Empty,
                 numericSamples);
         }
@@ -1209,6 +1280,7 @@ namespace DMM_Line.ViewModels.Pages
                 double delta = chunk.Max(sample => sample.NumericValue) - chunk.Min(sample => sample.NumericValue);
                 int outlierCount = CountOutliers(chunk.Select(sample => sample.NumericValue));
                 double stdDev = StandardDeviation(chunk.Select(sample => sample.NumericValue));
+                DisplayScale scale = ResolveDisplayScale(series);
                 string status = ResolveWindowStatus(stdDev, average, outlierCount, chunk.Count);
                 string note = BuildWindowNote(series, average, delta, outlierCount);
                 rows.Add(new AnalysisWindowRow(
@@ -1216,8 +1288,8 @@ namespace DMM_Line.ViewModels.Pages
                     FormatTime(chunk.First().ElapsedSeconds),
                     FormatTime(chunk.Last().ElapsedSeconds),
                     IsPtBr ? $"{chunk.Count} amostras" : $"{chunk.Count} samples",
-                    FormatValue(average, series.Unit),
-                    FormatValue(delta, series.Unit),
+                    FormatValue(average, scale, series.MeasurementType),
+                    FormatValue(delta, scale, series.MeasurementType),
                     status,
                     chunk.Max(sample => sample.NumericValue),
                     chunk.Min(sample => sample.NumericValue),
@@ -1314,7 +1386,8 @@ namespace DMM_Line.ViewModels.Pages
             IEnumerable<double> values = pairs.Select(pair =>
                 (leftVoltage ? pair.LeftValue : pair.RightValue) *
                 (leftCurrent ? pair.LeftValue : pair.RightValue));
-            return new MetricRow("Power", $"{values.Average():0.####} W");
+            DisplayScale scale = ResolveDisplayScale("W", values, preferredReference: null);
+            return new MetricRow("Power", $"{values.Average() * scale.Multiplier:0.####} {scale.DisplayUnit}");
         }
 
         private static MetricRow? BuildResistanceMetric(ChannelSeries left, ChannelSeries right, IReadOnlyList<SynchronizedPair> pairs)
@@ -1338,9 +1411,13 @@ namespace DMM_Line.ViewModels.Pages
                 .Where(value => !double.IsNaN(value) && !double.IsInfinity(value))
                 .ToList();
 
-            return resistanceValues.Count == 0
-                ? null
-                : new MetricRow("Resistance", $"{resistanceValues.Average():0.####} Î©");
+            if (resistanceValues.Count == 0)
+            {
+                return null;
+            }
+
+            DisplayScale scale = ResolveDisplayScale("Ω", resistanceValues, preferredReference: null);
+            return new MetricRow("Resistance", $"{resistanceValues.Average() * scale.Multiplier:0.####} {scale.DisplayUnit}");
         }
 
         private static MetricRow? BuildThermalDriftMetric(ChannelSeries left, ChannelSeries right, IReadOnlyList<SynchronizedPair> pairs)
@@ -1361,7 +1438,8 @@ namespace DMM_Line.ViewModels.Pages
             }
 
             string unit = leftTemperature ? right.Unit : left.Unit;
-            return new MetricRow("Thermal drift", $"{slope.Value:0.####} {NormalizeUnit(unit)}/°C");
+            DisplayScale scale = ResolveDisplayScale(unit, measuredValues, preferredReference: null);
+            return new MetricRow("Thermal drift", $"{slope.Value * scale.Multiplier:0.####} {scale.DisplayUnit}/°C");
         }
 
         private string FormatPrimaryMetric(ChannelSeries? series, Func<ChannelSeries, double> selector)
@@ -1371,20 +1449,29 @@ namespace DMM_Line.ViewModels.Pages
                 return "-";
             }
 
-            return FormatValue(selector(series), series.Unit);
+            return FormatValue(selector(series), ResolveDisplayScale(series), series.MeasurementType);
         }
 
-        private string FormatValue(double value, string? unit)
+        private string FormatValue(double value, DisplayScale scale, string? measurementType = null)
         {
-            string number = value.ToString("0.####", CultureInfo.InvariantCulture);
-            return string.IsNullOrWhiteSpace(unit) ? number : $"{number} {NormalizeUnit(unit)}";
+            string number = (value * scale.Multiplier).ToString("0.####", CultureInfo.InvariantCulture);
+            string unit = MeasurementPresentation.DecorateDisplayedUnit(measurementType, scale.DisplayUnit);
+            return string.IsNullOrWhiteSpace(unit) ? number : $"{number} {unit}";
         }
 
         private static string NormalizeUnit(string? unit)
         {
-            return string.IsNullOrWhiteSpace(unit)
-                ? string.Empty
-                : unit.Replace("Â", string.Empty, StringComparison.Ordinal);
+            if (string.IsNullOrWhiteSpace(unit))
+            {
+                return string.Empty;
+            }
+
+            string normalized = MeasurementPresentation.NormalizeUnit(unit)
+                .Replace(MeasurementPresentation.DcSymbol, string.Empty, StringComparison.Ordinal)
+                .Replace(MeasurementPresentation.AcSymbol, string.Empty, StringComparison.Ordinal)
+                .Trim();
+
+            return normalized;
         }
 
         private static string FormatNullable(double? value, string format)
@@ -1551,6 +1638,67 @@ namespace DMM_Line.ViewModels.Pages
             return (StandardDeviation(materialized) / Math.Abs(mean)) * 100d;
         }
 
+        private static DisplayScale ResolveDisplayScale(ChannelSeries series)
+        {
+            double? preferredReference = TryParseEngineeringValue(series.ConfiguredRange, out double parsedRange)
+                ? Math.Abs(parsedRange)
+                : null;
+            return ResolveDisplayScale(series.Unit, series.NumericSamples.Select(sample => sample.NumericValue), preferredReference);
+        }
+
+        private static DisplayScale ResolveGridDisplayScale(ChannelSeries series)
+        {
+            return ResolveDisplayScale(series.Unit, series.NumericSamples.Select(sample => sample.NumericValue), preferredReference: null);
+        }
+
+        private static DisplayScale ResolveDisplayScale(string? unit, IEnumerable<double> values, double? preferredReference)
+        {
+            string normalizedUnit = NormalizeUnit(unit);
+            if (string.IsNullOrWhiteSpace(normalizedUnit))
+            {
+                return new DisplayScale(string.Empty, 1d);
+            }
+
+            double reference = preferredReference.GetValueOrDefault();
+            if (reference <= 0d)
+            {
+                reference = values.Select(Math.Abs).DefaultIfEmpty(0d).Max();
+            }
+
+            if (reference <= 0d)
+            {
+                return new DisplayScale(normalizedUnit, 1d);
+            }
+
+            return normalizedUnit switch
+            {
+                "V" => reference < 1e-3 ? new DisplayScale("μV", 1e6) :
+                       reference < 1d ? new DisplayScale("mV", 1e3) :
+                       new DisplayScale("V", 1d),
+                "A" => reference < 1e-3 ? new DisplayScale("μA", 1e6) :
+                       reference < 1d ? new DisplayScale("mA", 1e3) :
+                       new DisplayScale("A", 1d),
+                "Ω" or "ohm" => reference >= 1e6 ? new DisplayScale("MΩ", 1e-6) :
+                                reference >= 1e3 ? new DisplayScale("kΩ", 1e-3) :
+                                new DisplayScale("Ω", 1d),
+                "F" => reference < 1e-9 ? new DisplayScale("pF", 1e12) :
+                       reference < 1e-6 ? new DisplayScale("nF", 1e9) :
+                       reference < 1e-3 ? new DisplayScale("μF", 1e6) :
+                       new DisplayScale("F", 1d),
+                "Hz" => reference >= 1e6 ? new DisplayScale("MHz", 1e-6) :
+                        reference >= 1e3 ? new DisplayScale("kHz", 1e-3) :
+                        new DisplayScale("Hz", 1d),
+                "W" => reference < 1e-6 ? new DisplayScale("μW", 1e6) :
+                       reference < 1e-3 ? new DisplayScale("mW", 1e3) :
+                       new DisplayScale("W", 1d),
+                "Wh" => reference < 1e-6 ? new DisplayScale("μWh", 1e6) :
+                        reference < 1e-3 ? new DisplayScale("mWh", 1e3) :
+                        reference >= 1e3 ? new DisplayScale("kWh", 1e-3) :
+                        new DisplayScale("Wh", 1d),
+                _ => new DisplayScale(normalizedUnit, 1d)
+            };
+        }
+
         private List<DerivedQuantityOption> BuildDerivedQuantityOptions(ChannelSeries left, ChannelSeries right)
         {
             List<DerivedQuantityOption> options = [];
@@ -1562,6 +1710,7 @@ namespace DMM_Line.ViewModels.Pages
             {
                 options.Add(new DerivedQuantityOption("power", IsPtBr ? "Potência" : "Power", "W"));
                 options.Add(new DerivedQuantityOption("resistance", IsPtBr ? "Resistência calculada" : "Calculated resistance", "Ω"));
+                options.Add(new DerivedQuantityOption("energy", IsPtBr ? "Energia acumulada" : "Accumulated energy", "Wh"));
             }
 
             if (hasVoltage && hasResistance)
@@ -1580,6 +1729,9 @@ namespace DMM_Line.ViewModels.Pages
         private List<DerivedSample> BuildDerivedSamples(string derivedKey, ChannelSeries left, ChannelSeries right)
         {
             List<DerivedSample> samples = [];
+            double accumulatedEnergy = 0d;
+            double? previousElapsed = null;
+
             foreach (SynchronizedPair pair in Synchronize(left, right))
             {
                 double elapsed = (pair.Left.ElapsedSeconds + pair.Right.ElapsedSeconds) * 0.5d;
@@ -1592,12 +1744,27 @@ namespace DMM_Line.ViewModels.Pages
                     continue;
                 }
 
+                double? power = voltage.HasValue && current.HasValue
+                    ? voltage.Value * current.Value
+                    : null;
+
+                if (string.Equals(derivedKey, "energy", StringComparison.OrdinalIgnoreCase) && power.HasValue)
+                {
+                    double deltaSeconds = previousElapsed.HasValue
+                        ? Math.Max(elapsed - previousElapsed.Value, 0d)
+                        : 0d;
+
+                    accumulatedEnergy += (power.Value * deltaSeconds) / 3600d;
+                    previousElapsed = elapsed;
+                }
+
                 double? numericValue = derivedKey switch
                 {
-                    "power" when voltage.HasValue && current.HasValue => voltage.Value * current.Value,
+                    "power" when power.HasValue => power.Value,
                     "resistance" when voltage.HasValue && current.HasValue && Math.Abs(current.Value) >= 1e-12 => voltage.Value / current.Value,
                     "current" when voltage.HasValue && resistance.HasValue && Math.Abs(resistance.Value) >= 1e-12 => voltage.Value / resistance.Value,
                     "voltage" when current.HasValue && resistance.HasValue => current.Value * resistance.Value,
+                    "energy" when power.HasValue => accumulatedEnergy,
                     _ => null
                 };
 
@@ -1668,6 +1835,7 @@ namespace DMM_Line.ViewModels.Pages
             InstrumentKind Kind,
             string DisplayName,
             string MeasurementType,
+            string ConfiguredRange,
             string Unit,
             IReadOnlyList<NumericSample> NumericSamples)
         {
@@ -1678,6 +1846,7 @@ namespace DMM_Line.ViewModels.Pages
 
         private sealed record NumericSample(double ElapsedSeconds, DateTime SampleTimestamp, double NumericValue);
         private sealed record DerivedSample(double ElapsedSeconds, DateTime SampleTimestamp, double NumericValue);
+        private sealed record DisplayScale(string DisplayUnit, double Multiplier);
 
         private sealed record SynchronizedPair(NumericSample Left, NumericSample Right, double DeltaSeconds)
         {

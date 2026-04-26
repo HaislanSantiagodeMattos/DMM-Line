@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using DMM_Line.Common.Instruments;
 using DMM_Line.Common.Theming;
 using DMM_Line.Common.Tests;
+using DMM_Line.ViewModels.Formatting;
 using DMM_Line.ViewModels.Pages;
 using ScottPlot;
 using Wpf.Ui.Appearance;
@@ -19,6 +20,7 @@ namespace DMM_Line.Views
 {
     public partial class AcquisitionView : UserControl
     {
+        private const string PlotSymbolFontName = "Segoe UI Symbol";
         private readonly List<double> _hantekXs = [];
         private readonly List<double> _hantekYs = [];
         private readonly List<double> _hpXs = [];
@@ -39,6 +41,7 @@ namespace DMM_Line.Views
         private bool _plotDirty;
         private int _configurationRevision;
         private IAcquisitionTestSession? _testSession;
+        private bool _signalAutoFollow = true;
 
         public AcquisitionView()
         {
@@ -46,6 +49,9 @@ namespace DMM_Line.Views
             Loaded += AcquisitionView_Loaded;
             Unloaded += AcquisitionView_Unloaded;
             plot_Signal.MouseEnter += (_, _) => plot_Signal.Focus();
+            plot_Signal.MouseWheel += (_, _) => _signalAutoFollow = false;
+            plot_Signal.MouseLeftButtonDown += (_, _) => _signalAutoFollow = false;
+            plot_Signal.MouseRightButtonDown += (_, _) => _signalAutoFollow = false;
             btn_StartAcquisition.Click += Btn_StartAcquisition_Click;
             btn_PauseAcquisition.Click += Btn_PauseAcquisition_Click;
             btn_StopAcquisition.Click += Btn_StopAcquisition_Click;
@@ -155,6 +161,7 @@ namespace DMM_Line.Views
             _acquisitionCts = new CancellationTokenSource();
             _acquisitionStopwatch = Stopwatch.StartNew();
             _isPaused = false;
+            _signalAutoFollow = true;
 
             _hantekXs.Clear();
             _hantekYs.Clear();
@@ -854,13 +861,15 @@ namespace DMM_Line.Views
                 plot_Signal.UserInputProcessor.Enable();
                 plot_Signal.UserInputProcessor.Reset();
                 plot_Signal.Plot.Clear();
-                plot_Signal.Plot.Layout.Fixed(new PixelPadding(72, 86, 54, 44));
+                plot_Signal.Plot.Layout.Fixed(new PixelPadding(50, 80, 52, 40));
                 plot_Signal.Plot.FigureBackground.Color = figureColor;
                 plot_Signal.Plot.DataBackground.Color = dataColor;
-                plot_Signal.Plot.Axes.ContinuouslyAutoscale = true;
+                plot_Signal.Plot.Axes.ContinuouslyAutoscale = false;
+                plot_Signal.Plot.Axes.Bottom.MinimumSize = 56;
                 plot_Signal.Plot.Axes.Color(textColor);
-                plot_Signal.Plot.Axes.Margins(left: 0.08, right: 0.08, bottom: 0.12, top: 0.08);
+                plot_Signal.Plot.Axes.Margins(left: 0.04, right: 0.02, bottom: 0.1, top: 0.06);
                 plot_Signal.Plot.Grid.MajorLineColor = gridColor;
+                ApplyPlotLabelFonts();
                 _signalLeftAxis = plot_Signal.Plot.Axes.Left;
                 bool showHantek = _hantekYs.Count > 0 || vm?.IsHantekConnected == true;
                 bool showHp = _hpYs.Count > 0 || vm?.IsHpConnected == true;
@@ -888,16 +897,7 @@ namespace DMM_Line.Views
                 if (_hantekYs.Count > 0 || _hpYs.Count > 0)
                 {
                     plot_Signal.Plot.ShowLegend();
-                    plot_Signal.Plot.Axes.AutoScaleX(plot_Signal.Plot.Axes.Bottom);
-                    if (showHantek)
-                    {
-                        plot_Signal.Plot.Axes.AutoScaleY(_signalLeftAxis!);
-                    }
-
-                    if (showHp)
-                    {
-                        plot_Signal.Plot.Axes.AutoScaleY((showHantek && _signalRightAxis is not null ? _signalRightAxis : _signalLeftAxis)!);
-                    }
+                    ApplySignalAutoScaleIfEnabled(showHantek, showHp);
                 }
 
                 plot_Signal.Refresh();
@@ -915,18 +915,7 @@ namespace DMM_Line.Views
                 bool hasData = _hantekYs.Count > 0 || _hpYs.Count > 0;
                 if (hasData)
                 {
-                    plot_Signal.Plot.Axes.AutoScaleX(plot_Signal.Plot.Axes.Bottom);
-                    if (showHantek && _signalLeftAxis is not null)
-                    {
-                        plot_Signal.Plot.Axes.AutoScaleY(_signalLeftAxis);
-                    }
-
-                    IYAxis? hpAxis = showHantek && showHp ? _signalRightAxis : _signalLeftAxis;
-                    if (showHp && hpAxis is not null)
-                    {
-                        plot_Signal.Plot.Axes.AutoScaleY(hpAxis);
-                    }
-
+                    ApplySignalAutoScaleIfEnabled(showHantek, showHp);
                     plot_Signal.Plot.ShowLegend();
                 }
 
@@ -941,16 +930,20 @@ namespace DMM_Line.Views
             plot_Signal.Plot.XLabel(vm?.TimeAxisLabel ?? "Time (s)");
             if (_signalLeftAxis is not null)
             {
-                _signalLeftAxis.Label.Text = showHantek
-                    ? GetInstrumentAxisLabel(vm, InstrumentKind.HantekHdm3065)
-                    : (showHp ? GetInstrumentAxisLabel(vm, InstrumentKind.Hp3478A) : string.Empty);
+                SetAxisLabel(
+                    _signalLeftAxis,
+                    showHantek
+                        ? GetInstrumentAxisLabel(vm, InstrumentKind.HantekHdm3065)
+                        : (showHp ? GetInstrumentAxisLabel(vm, InstrumentKind.Hp3478A) : string.Empty));
             }
 
             if (_signalRightAxis is not null)
             {
-                _signalRightAxis.Label.Text = showHantek && showHp
-                    ? GetInstrumentAxisLabel(vm, InstrumentKind.Hp3478A)
-                    : string.Empty;
+                SetAxisLabel(
+                    _signalRightAxis,
+                    showHantek && showHp
+                        ? GetInstrumentAxisLabel(vm, InstrumentKind.Hp3478A)
+                        : string.Empty);
             }
         }
 
@@ -986,11 +979,52 @@ namespace DMM_Line.Views
             if (axis is ScottPlot.AxisPanels.AxisBase axisBase)
             {
                 axisBase.IsVisible = isVisible;
-                axisBase.MinimumSize = isVisible ? 82 : 0;
+                axisBase.MinimumSize = isVisible
+                    ? ReferenceEquals(axis, _signalLeftAxis) ? 50 : 60
+                    : 0;
+                axisBase.ClipLabel = false;
             }
 
-            axis.Label.Text = label;
+            SetAxisLabel(axis, label);
             plot_Signal.Plot.Axes.Color(axis, color);
+        }
+
+        private void ApplyPlotLabelFonts()
+        {
+            plot_Signal.Plot.Axes.Bottom.Label.FontName = PlotSymbolFontName;
+            plot_Signal.Plot.Axes.Left.Label.FontName = PlotSymbolFontName;
+            plot_Signal.Plot.Axes.Right.Label.FontName = PlotSymbolFontName;
+
+            plot_Signal.Plot.Axes.Bottom.Label.SetBestFont();
+            plot_Signal.Plot.Axes.Left.Label.SetBestFont();
+            plot_Signal.Plot.Axes.Right.Label.SetBestFont();
+        }
+
+        private static void SetAxisLabel(IAxis axis, string label)
+        {
+            axis.Label.Text = label;
+            axis.Label.FontName = PlotSymbolFontName;
+            axis.Label.SetBestFont();
+        }
+
+        private void ApplySignalAutoScaleIfEnabled(bool showHantek, bool showHp)
+        {
+            if (!_signalAutoFollow)
+            {
+                return;
+            }
+
+            plot_Signal.Plot.Axes.AutoScaleX(plot_Signal.Plot.Axes.Bottom);
+            if (showHantek && _signalLeftAxis is not null)
+            {
+                plot_Signal.Plot.Axes.AutoScaleY(_signalLeftAxis);
+            }
+
+            IYAxis? hpAxis = showHantek && showHp ? _signalRightAxis : _signalLeftAxis;
+            if (showHp && hpAxis is not null)
+            {
+                plot_Signal.Plot.Axes.AutoScaleY(hpAxis);
+            }
         }
 
         private string GetInstrumentAxisLabel(AcquisitionViewModel? vm, InstrumentKind kind)
@@ -1010,7 +1044,7 @@ namespace DMM_Line.Views
 
             if (!string.IsNullOrWhiteSpace(unit))
             {
-                return unit;
+                return MeasurementPresentation.DecorateDisplayedUnit(measurementType, unit);
             }
 
             return vm?.MeasuredValueAxisLabel ?? "Measured value";
@@ -1018,9 +1052,19 @@ namespace DMM_Line.Views
 
         private static string NormalizeAxisUnit(string? unit)
         {
-            return string.IsNullOrWhiteSpace(unit)
-                ? string.Empty
-                : unit.Trim().Replace("ohm", "Ω", StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrWhiteSpace(unit))
+            {
+                return string.Empty;
+            }
+
+            string normalized = MeasurementPresentation.NormalizeUnit(unit);
+            if (normalized.StartsWith("\u2393 ", StringComparison.Ordinal) ||
+                normalized.StartsWith("\u223F ", StringComparison.Ordinal))
+            {
+                normalized = normalized.Substring(2).TrimStart();
+            }
+
+            return normalized;
         }
 
         private static string ResolveAxisUnitFromMeasurementType(string? measurementType)

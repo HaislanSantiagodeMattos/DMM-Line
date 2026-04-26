@@ -15,7 +15,6 @@ namespace DMM_Line.ViewModels
         private readonly InstrumentsViewModel _instrumentsViewModel;
         private readonly AcquisitionViewModel _acquisitionViewModel;
         private readonly TestsViewModel _testsViewModel;
-        private readonly ReportViewModel _reportViewModel;
         private readonly SettingsViewModel _settingsViewModel;
         private readonly IAppThemeService _appThemeService;
         private readonly IInstrumentConnectionService? _instrumentConnectionService;
@@ -47,19 +46,21 @@ namespace DMM_Line.ViewModels
         {
             _appThemeService = appThemeService;
             _instrumentConnectionService = instrumentConnectionService;
-            _homeViewModel = new HomeViewModel(localizationService);
             _instrumentsViewModel = new InstrumentsViewModel(localizationService, instrumentConnectionService);
             _acquisitionViewModel = new AcquisitionViewModel(localizationService, instrumentConnectionService, hp3478ASettingsService, acquisitionTestFileService);
             _testsViewModel = new TestsViewModel(localizationService, acquisitionAnalysisService, _acquisitionViewModel);
-            _reportViewModel = new ReportViewModel(localizationService);
+            _homeViewModel = new HomeViewModel(localizationService, instrumentConnectionService, simulationModeService, _acquisitionViewModel, _testsViewModel);
             _settingsViewModel = new SettingsViewModel(localizationService, appThemeService, instrumentConnectionService, hp3478ASettingsService, appSettingsService, simulationModeService);
             _currentPage = _homeViewModel;
 
-            ShowHomeCommand = new RelayCommand(() => CurrentPage = _homeViewModel);
+            ShowHomeCommand = new RelayCommand(() =>
+            {
+                _homeViewModel.RefreshWorkspaceInfo();
+                CurrentPage = _homeViewModel;
+            });
             ShowInstrumentsCommand = new RelayCommand(() => CurrentPage = _instrumentsViewModel);
             ShowAcquisitionCommand = new RelayCommand(() => CurrentPage = _acquisitionViewModel);
             ShowTestsCommand = new RelayCommand(() => CurrentPage = _testsViewModel);
-            ShowReportsCommand = new RelayCommand(() => CurrentPage = _reportViewModel);
             ShowSettingsCommand = new RelayCommand(() => CurrentPage = _settingsViewModel);
 
             if (_instrumentConnectionService is not null)
@@ -75,8 +76,6 @@ namespace DMM_Line.ViewModels
         public IRelayCommand ShowAcquisitionCommand { get; }
 
         public IRelayCommand ShowTestsCommand { get; }
-
-        public IRelayCommand ShowReportsCommand { get; }
 
         public IRelayCommand ShowSettingsCommand { get; }
 
@@ -104,8 +103,6 @@ namespace DMM_Line.ViewModels
 
         public string NavTests => T("NavTests");
 
-        public string NavReports => T("NavReports");
-
         public string NavSettings => T("NavSettings");
 
         protected override void OnLanguageChanged()
@@ -115,7 +112,6 @@ namespace DMM_Line.ViewModels
             OnPropertyChanged(nameof(NavInstruments));
             OnPropertyChanged(nameof(NavAcquisition));
             OnPropertyChanged(nameof(NavTests));
-            OnPropertyChanged(nameof(NavReports));
             OnPropertyChanged(nameof(NavSettings));
         }
 

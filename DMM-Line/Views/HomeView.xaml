@@ -9,119 +9,397 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:HomeViewModel, IsDesignTimeCreatable=True}"
              d:Background="#FFF8FAFD"
-             d:DesignHeight="450"
-             d:DesignWidth="800">
-    <Grid x:Name="grid_HomeLayout"
-          Background="{DynamicResource ShellContentBackgroundBrush}"
-          d:Background="#FFF8FAFD">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+             d:DesignHeight="720"
+             d:DesignWidth="1180">
+    <UserControl.Resources>
+        <Style x:Key="StatusPillStyle"
+               TargetType="Border">
+            <Setter Property="CornerRadius"
+                    Value="10" />
+            <Setter Property="Padding"
+                    Value="10,4" />
+            <Setter Property="HorizontalAlignment"
+                    Value="Left" />
+            <Setter Property="Background"
+                    Value="{DynamicResource ShellPaneBackgroundBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}"
+                             Value="Success">
+                    <Setter Property="Background"
+                            Value="#FF388E3C" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}"
+                             Value="Warning">
+                    <Setter Property="Background"
+                            Value="#FFF9A825" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
 
-        <StackPanel x:Name="sp_HomeHeader">
-            <Label x:Name="txt_HomeTitle"
-                   Padding="0"
-                   FontSize="30"
-                   FontWeight="SemiBold"
-                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                   d:Content="Home"
-                   Content="{Binding Title}" />
-            <TextBlock x:Name="txt_HomeSubtitle"
-                       Margin="0,8,0,0"
-                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                       Opacity="0.72"
-                       d:Text="Visão geral do sistema para acompanhar o estado da bancada."
-                       Text="{Binding Subtitle}" />
+        <Style x:Key="StatusPillTextStyle"
+               TargetType="TextBlock">
+            <Setter Property="FontSize"
+                    Value="12" />
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource ShellPrimaryForegroundBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}"
+                             Value="Success">
+                    <Setter Property="Foreground"
+                            Value="White" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}"
+                             Value="Warning">
+                    <Setter Property="Foreground"
+                            Value="Black" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+    </UserControl.Resources>
+
+    <ScrollViewer x:Name="sv_HomeLayout"
+                  Background="{DynamicResource ShellContentBackgroundBrush}"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="sp_HomeLayout"
+                    Margin="0,0,0,18">
+            <StackPanel x:Name="sp_HomeHeader">
+                <Label x:Name="txt_HomeTitle"
+                       Padding="0"
+                       FontSize="30"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource ShellPrimaryForegroundBrush}"
+                       Content="{Binding Title}" />
+                <Label x:Name="txt_HomeSubtitle"
+                       Margin="0,6,0,0"
+                       Padding="0"
+                       Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                       Opacity="0.78"
+                       Content="{Binding Subtitle}" />
+            </StackPanel>
+
+            <Grid x:Name="grid_HomeStatusCards"
+                  Margin="0,22,0,12"
+                  Height="174">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ui:Card x:Name="card_HantekStatus"
+                     Grid.Column="0"
+                     Margin="0,0,12,0"
+                     Padding="18"
+                     VerticalAlignment="Stretch">
+                <Grid x:Name="grid_HantekStatusContent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="126" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel x:Name="sp_HantekStatus">
+                        <Label x:Name="lbl_HantekTitle"
+                               Padding="0"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               Content="{Binding HantekTitle}" />
+                        <Border x:Name="border_HantekStatusPill"
+                                Margin="0,12,0,0"
+                                Style="{StaticResource StatusPillStyle}"
+                                Tag="{Binding HantekStatusState}">
+                            <TextBlock x:Name="txt_HantekStatus"
+                                       Style="{StaticResource StatusPillTextStyle}"
+                                       Text="{Binding HantekStatus}" />
+                        </Border>
+                        <Label x:Name="lbl_HantekConfiguration"
+                               Margin="0,12,0,0"
+                               Padding="0"
+                               Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                               Content="{Binding HantekConfigurationLabel}" />
+                        <TextBlock x:Name="txt_HantekConfigurationSummary"
+                                   Margin="0,4,0,0"
+                                   Foreground="{DynamicResource ShellPrimaryForegroundBrush}"
+                                   Text="{Binding HantekConfigurationSummary}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Image x:Name="img_HantekStatus"
+                           Grid.Column="1"
+                           Margin="14,6,0,0"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           MaxWidth="112"
+                           MaxHeight="94"
+                           Opacity="0.9"
+                           RenderOptions.BitmapScalingMode="HighQuality"
+                           Source="pack://application:,,,/DMM-Line;component/Assets/Images/Hantek3065.png" />
+                </Grid>
+            </ui:Card>
+
+            <ui:Card x:Name="card_HpStatus"
+                     Grid.Column="1"
+                     Margin="0,0,12,0"
+                     Padding="18"
+                     VerticalAlignment="Stretch">
+                <Grid x:Name="grid_HpStatusContent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="126" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel x:Name="sp_HpStatus">
+                        <Label x:Name="lbl_HpTitle"
+                               Padding="0"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               Content="{Binding HpTitle}" />
+                        <Border x:Name="border_HpStatusPill"
+                                Margin="0,12,0,0"
+                                Style="{StaticResource StatusPillStyle}"
+                                Tag="{Binding HpStatusState}">
+                            <TextBlock x:Name="txt_HpStatus"
+                                       Style="{StaticResource StatusPillTextStyle}"
+                                       Text="{Binding HpStatus}" />
+                        </Border>
+                        <Label x:Name="lbl_HpConfiguration"
+                               Margin="0,12,0,0"
+                               Padding="0"
+                               Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                               Content="{Binding HpConfigurationLabel}" />
+                        <TextBlock x:Name="txt_HpConfigurationSummary"
+                                   Margin="0,4,0,0"
+                                   Foreground="{DynamicResource ShellPrimaryForegroundBrush}"
+                                   Text="{Binding HpConfigurationSummary}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Image x:Name="img_HpStatus"
+                           Grid.Column="1"
+                           Margin="14,6,0,0"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           MaxWidth="112"
+                           MaxHeight="94"
+                           Opacity="0.9"
+                           RenderOptions.BitmapScalingMode="HighQuality"
+                           Source="pack://application:,,,/DMM-Line;component/Assets/Images/HP3478A_2.jpg" />
+                </Grid>
+            </ui:Card>
+
+            <ui:Card x:Name="card_SimulationStatus"
+                     Grid.Column="2"
+                     Padding="18"
+                     VerticalAlignment="Stretch">
+                <StackPanel x:Name="sp_SimulationStatus">
+                    <Label x:Name="lbl_AcquisitionTitle"
+                           Padding="0"
+                           FontSize="17"
+                           FontWeight="SemiBold"
+                           Content="{Binding AcquisitionTitle}" />
+                    <Border x:Name="border_AcquisitionStatusPill"
+                            Margin="0,12,0,0"
+                            Style="{StaticResource StatusPillStyle}"
+                            Tag="{Binding AcquisitionStatusState}">
+                        <TextBlock x:Name="txt_AcquisitionStatus"
+                                   Style="{StaticResource StatusPillTextStyle}"
+                                   Text="{Binding AcquisitionStatus}" />
+                    </Border>
+                    <Label x:Name="lbl_SimulationLabel"
+                           Margin="0,12,0,0"
+                           Padding="0"
+                           Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                           Content="{Binding SimulationLabel}" />
+                    <Border x:Name="border_SimulationStatusPill"
+                            Margin="0,4,0,0"
+                            Style="{StaticResource StatusPillStyle}"
+                            Tag="{Binding SimulationStatusState}">
+                        <TextBlock x:Name="txt_SimulationStatus"
+                                   Style="{StaticResource StatusPillTextStyle}"
+                                   Text="{Binding SimulationStatus}" />
+                    </Border>
+                </StackPanel>
+            </ui:Card>
+            </Grid>
+
+            <Grid x:Name="grid_HomeWorkspace"
+                  Margin="0,0,0,0"
+                  Height="400">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.4*" />
+                    <ColumnDefinition Width="0.95*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="224" />
+                    <RowDefinition Height="164" />
+                </Grid.RowDefinitions>
+
+                <ui:Card x:Name="card_LastSession"
+                         Grid.Row="0"
+                         Grid.Column="0"
+                         Margin="0,0,12,12"
+                         Padding="18"
+                         VerticalAlignment="Stretch">
+                    <Grid x:Name="grid_LastSession">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel x:Name="sp_LastSession">
+                            <Label x:Name="lbl_LastSessionTitle"
+                                   Padding="0"
+                                   FontSize="17"
+                                   FontWeight="SemiBold"
+                                   Content="{Binding LastSessionTitle}" />
+                            <Label x:Name="txt_LastSessionName"
+                                   Margin="0,8,0,0"
+                                   Padding="0"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Content="{Binding LastSessionName}" />
+                            <Label x:Name="txt_LastSessionDate"
+                                   Margin="0,2,0,0"
+                                   Padding="0"
+                                   Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                                   Content="{Binding LastSessionDate}" />
+                            <Label x:Name="lbl_LastAnalysisTitle"
+                                   Margin="0,14,0,0"
+                                   Padding="0"
+                                   FontSize="17"
+                                   FontWeight="SemiBold"
+                                   Content="{Binding LastAnalysisTitle}" />
+                            <Label x:Name="txt_LastAnalysisName"
+                                   Margin="0,8,0,0"
+                                   Padding="0"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Content="{Binding LastAnalysisName}" />
+                            <Label x:Name="txt_LastAnalysisDate"
+                                   Margin="0,2,0,0"
+                                   Padding="0"
+                                   Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                                   Content="{Binding LastAnalysisDate}" />
+                        </StackPanel>
+                        <StackPanel x:Name="sp_TestsFolder"
+                                    Grid.Column="1"
+                                    MinWidth="130"
+                                    HorizontalAlignment="Right">
+                            <Label x:Name="lbl_TestsFolderTitle"
+                                   Padding="0"
+                                   HorizontalContentAlignment="Right"
+                                   Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                                   Content="{Binding TestsFolderTitle}" />
+                            <Label x:Name="txt_TestsFolderCount"
+                                   Margin="0,4,0,0"
+                                   Padding="0"
+                                   HorizontalContentAlignment="Right"
+                                   FontSize="28"
+                                   FontWeight="SemiBold"
+                                   Content="{Binding TestsFolderCount}" />
+                        </StackPanel>
+                    </Grid>
+                </ui:Card>
+
+                <ui:Card x:Name="card_LastReport"
+                         Grid.Row="1"
+                         Grid.Column="0"
+                         Margin="0,0,12,0"
+                         Padding="18"
+                         VerticalAlignment="Stretch">
+                    <Grid x:Name="grid_LastReport">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel x:Name="sp_LastReport">
+                            <Label x:Name="lbl_LastReportTitle"
+                                   Padding="0"
+                                   FontSize="17"
+                                   FontWeight="SemiBold"
+                                   Content="{Binding LastReportTitle}" />
+                            <Label x:Name="txt_LastReportName"
+                                   Margin="0,8,0,0"
+                                   Padding="0"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Content="{Binding LastReportName}" />
+                            <Label x:Name="txt_LastReportDate"
+                                   Margin="0,2,0,0"
+                                   Padding="0"
+                                   Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                                   Content="{Binding LastReportDate}" />
+                            <Label x:Name="txt_ReportFolderPath"
+                                   Margin="0,14,0,0"
+                                   Padding="0"
+                                   Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                                   Content="{Binding ReportsFolderPath}" />
+                        </StackPanel>
+                        <StackPanel x:Name="sp_ReportsFolderCount"
+                                    Grid.Column="1"
+                                    MinWidth="128"
+                                    HorizontalAlignment="Right">
+                            <Label x:Name="lbl_ReportsFolderTitle"
+                                   Padding="0"
+                                   HorizontalContentAlignment="Right"
+                                   Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                                   Content="{Binding ReportsFolderTitle}" />
+                            <Label x:Name="txt_ReportsFolderCount"
+                                   Margin="0,4,0,0"
+                                   Padding="0"
+                                   HorizontalContentAlignment="Right"
+                                   FontSize="24"
+                                   FontWeight="SemiBold"
+                                   Content="{Binding ReportsFolderCount}" />
+                        </StackPanel>
+                    </Grid>
+                </ui:Card>
+
+                <ui:Card x:Name="card_HomeBrand"
+                         Grid.Row="0"
+                         Grid.RowSpan="2"
+                         Grid.Column="1"
+                         Padding="24"
+                         VerticalAlignment="Stretch">
+                    <Grid x:Name="grid_HomeBrand">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel x:Name="sp_HomeBrandHeader">
+                            <Label x:Name="lbl_HomeBrandTitle"
+                                   Padding="0"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   Content="DMM-Line" />
+                            <Label x:Name="lbl_HomeBrandSubtitle"
+                                   Margin="0,6,0,0"
+                                   Padding="0"
+                                   Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                                   Opacity="0.82"
+                                   Content="{Binding Subtitle}" />
+                        </StackPanel>
+
+                        <Viewbox x:Name="vb_HomeBrandImage"
+                                 Grid.Row="1"
+                                 Margin="0,18,0,18"
+                                 StretchDirection="DownOnly">
+                            <Image x:Name="img_HomeBrand"
+                                   MaxWidth="340"
+                                   MaxHeight="220"
+                                   Opacity="0.94"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   Source="pack://application:,,,/DMM-Line;component/Assets/Images/dmm_logo2.png" />
+                        </Viewbox>
+
+                        <TextBlock x:Name="txt_HomeBrandAccent"
+                                   Grid.Row="2"
+                                   Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                                   Text="Digital multimeter capture, analysis, and traceability."
+                                   TextWrapping="Wrap" />
+                    </Grid>
+                </ui:Card>
+            </Grid>
         </StackPanel>
-
-        <UniformGrid x:Name="ug_HomeCards"
-                     Grid.Row="1"
-                     Margin="0,24,0,24"
-                     Columns="3">
-            <ui:Card x:Name="card_Connectivity"
-                     Margin="0,0,16,0"
-                     Padding="20"
-                     d:Background="#FFFFFFFF"
-                     d:BorderBrush="#FFD6E0EA">
-                <StackPanel x:Name="sp_ConnectivityContent">
-                    <Label x:Name="txt_ConnectivityTitle"
-                           Padding="0"
-                           FontSize="18"
-                           FontWeight="SemiBold"
-                           d:Content="Conectividade"
-                           Content="{Binding Card1Title}" />
-                    <TextBlock x:Name="txt_ConnectivityBody"
-                               Margin="0,10,0,0"
-                               Opacity="0.72"
-                               d:Text="Resumo do estado dos instrumentos e dos barramentos de comunicação."
-                               Text="{Binding Card1Body}"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-            </ui:Card>
-            <ui:Card x:Name="card_AcquisitionSummary"
-                     Margin="0,0,16,0"
-                     Padding="20"
-                     d:Background="#FFFFFFFF"
-                     d:BorderBrush="#FFD6E0EA">
-                <StackPanel x:Name="sp_AcquisitionSummaryContent">
-                    <Label x:Name="txt_AcquisitionSummaryTitle"
-                           Padding="0"
-                           FontSize="18"
-                           FontWeight="SemiBold"
-                           d:Content="Aquisição"
-                           Content="{Binding Card2Title}" />
-                    <TextBlock x:Name="txt_AcquisitionSummaryBody"
-                               Margin="0,10,0,0"
-                               Opacity="0.72"
-                               d:Text="Status rápido da coleta, intervalo configurado e última leitura válida."
-                               Text="{Binding Card2Body}"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-            </ui:Card>
-            <ui:Card x:Name="card_Traceability"
-                     Padding="20"
-                     d:Background="#FFFFFFFF"
-                     d:BorderBrush="#FFD6E0EA">
-                <StackPanel x:Name="sp_TraceabilityContent">
-                    <Label x:Name="txt_TraceabilityTitle"
-                           Padding="0"
-                           FontSize="18"
-                           FontWeight="SemiBold"
-                           d:Content="Rastreabilidade"
-                           Content="{Binding Card3Title}" />
-                    <TextBlock x:Name="txt_TraceabilityBody"
-                               Margin="0,10,0,0"
-                               Opacity="0.72"
-                               d:Text="Acesso rápido ao histórico de ensaios e aos relatórios gerados."
-                               Text="{Binding Card3Body}"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-            </ui:Card>
-        </UniformGrid>
-
-        <ui:Card x:Name="card_Workspace"
-                 Grid.Row="2"
-                 Padding="24"
-                 d:Background="#FFFFFFFF"
-                 d:BorderBrush="#FFD6E0EA">
-            <Border x:Name="border_Workspace"
-                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    d:Background="#FFF4F7FB"
-                    d:BorderBrush="#FFD1DCE8">
-                <Viewbox x:Name="vb_Workspace"
-                         Stretch="Uniform">
-                    <TextBlock x:Name="txt_WorkspacePlaceholder"
-                               Margin="32"
-                               FontSize="24"
-                               Opacity="0.45"
-                               Text="Workspace" />
-                </Viewbox>
-            </Border>
-        </ui:Card>
-    </Grid>
+    </ScrollViewer>
 </UserControl>

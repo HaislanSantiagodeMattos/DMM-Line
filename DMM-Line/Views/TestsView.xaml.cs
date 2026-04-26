@@ -1,11 +1,17 @@
 ﻿using System.ComponentModel;
 using System.Windows;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Resources;
 using MediaVisualTreeHelper = System.Windows.Media.VisualTreeHelper;
 using DMM_Line.Common.Instruments;
+using DMM_Line.Reports;
 using DMM_Line.ViewModels.Pages;
 using Microsoft.Win32;
+using System.Globalization;
 using ScottPlot;
 using ScottPlot.Plottables;
 using Wpf.Ui.Appearance;
@@ -14,6 +20,7 @@ namespace DMM_Line.Views
 {
     public partial class TestsView : UserControl
     {
+        private const string PlotSymbolFontName = "Segoe UI Symbol";
         private const double HistogramKdeBandwidthFactor = 0.85d;
         private TestsViewModel? _viewModel;
         private VerticalLine? _cursor1Line;
@@ -27,6 +34,7 @@ namespace DMM_Line.Views
         public TestsView()
         {
             InitializeComponent();
+            ApplyOverlayFonts();
             Loaded += HandleLoaded;
             Unloaded += HandleUnloaded;
             DataContextChanged += HandleDataContextChanged;
@@ -77,6 +85,21 @@ namespace DMM_Line.Views
             RefreshPlots();
         }
 
+        private void AnalysisPlots_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!ReferenceEquals(tab_AnalysisPlots.SelectedItem, tab_TestDescription))
+            {
+                return;
+            }
+
+            Dispatcher.BeginInvoke(() =>
+            {
+                tb_TestDescription.Focus();
+                Keyboard.Focus(tb_TestDescription);
+                tb_TestDescription.CaretIndex = tb_TestDescription.Text?.Length ?? 0;
+            }, System.Windows.Threading.DispatcherPriority.Input);
+        }
+
         private void AttachViewModel(TestsViewModel? newViewModel)
         {
             if (_viewModel is not null)
@@ -119,12 +142,19 @@ namespace DMM_Line.Views
                 return;
             }
 
+            string testDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                "DMM-Line",
+                "Test");
+            Directory.CreateDirectory(testDirectory);
+
             OpenFileDialog dialog = new()
             {
                 Title = "Abrir ensaio",
                 Filter = "DMM-Line Test (*.dmm)|*.dmm",
                 DefaultExt = ".dmm",
-                CheckFileExists = true
+                CheckFileExists = true,
+                InitialDirectory = testDirectory
             };
 
             if (dialog.ShowDialog() != true)
@@ -151,17 +181,24 @@ namespace DMM_Line.Views
 
         private async void ExportAnalysis_Click(object sender, RoutedEventArgs e)
         {
-            if (_viewModel is null)
+            if (_viewModel is null || !_viewModel.HasDocumentLoaded)
             {
                 return;
             }
 
+            string reportDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                "DMM-Line",
+                "Report");
+            Directory.CreateDirectory(reportDirectory);
+
             SaveFileDialog dialog = new()
             {
-                Title = "Exportar análise",
-                Filter = "CSV (*.csv)|*.csv",
-                DefaultExt = ".csv",
-                FileName = "analise_ensaio.csv"
+                Title = _viewModel.ExportButton,
+                Filter = "PDF (*.pdf)|*.pdf",
+                DefaultExt = ".pdf",
+                InitialDirectory = reportDirectory,
+                FileName = BuildDefaultReportFileName()
             };
 
             if (dialog.ShowDialog() != true)
@@ -171,12 +208,601 @@ namespace DMM_Line.Views
 
             try
             {
-                await _viewModel.ExportAnalysisAsync(dialog.FileName);
+                EnsureReportFileIsWritable(dialog.FileName);
+                SetExportUiState(true);
+                AnalysisPdfReportData reportData = BuildAnalysisPdfReportData();
+                await Task.Run(() =>
+                {
+                    AnalysisPdfReportDocument document = new(reportData);
+                    document.GeneratePdf(dialog.FileName);
+                });
+                _viewModel.NotifyPdfReportExported(dialog.FileName);
+                Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Exportar análise", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(ex.Message, _viewModel.ExportButton, MessageBoxButton.OK, MessageBoxImage.Error);
             }
+            finally
+            {
+                SetExportUiState(false);
+            }
+        }
+
+        private void EnsureReportFileIsWritable(string filePath)
+        {
+            if (!File.Exists(filePath))
+            {
+                return;
+            }
+
+            try
+            {
+                using FileStream stream = new(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException ex)
+            {
+                throw new InvalidOperationException(
+                    _viewModel?.IsPortugueseBrazil == true
+                        ? "O arquivo PDF selecionado está aberto ou bloqueado por outro processo. Feche o arquivo e tente novamente."
+                        : "The selected PDF file is open or locked by another process. Close the file and try again.",
+                    ex);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                throw new InvalidOperationException(
+                    _viewModel?.IsPortugueseBrazil == true
+                        ? "O arquivo PDF selecionado não pode ser sobrescrito no momento. Feche o arquivo e tente novamente."
+                        : "The selected PDF file cannot be overwritten right now. Close the file and try again.",
+                    ex);
+            }
+        }
+
+        private void SetExportUiState(bool isExporting)
+        {
+            btn_ExportAnalysis.IsEnabled = !isExporting && (_viewModel?.HasDocumentLoaded ?? false);
+            btn_OpenSession.IsEnabled = !isExporting;
+            cb_TestsInstrumentFilter.IsEnabled = !isExporting;
+            sp_ExportProgress.Visibility = isExporting ? Visibility.Visible : Visibility.Collapsed;
+            txt_ExportProgress.Content = _viewModel?.IsPortugueseBrazil == true ? "Gerando PDF..." : "Generating PDF...";
+            Mouse.OverrideCursor = isExporting ? Cursors.Wait : null;
+        }
+
+        private string BuildDefaultReportFileName()
+        {
+            string sessionStem = Path.GetFileNameWithoutExtension(_viewModel?.LoadedSessionFileName ?? string.Empty);
+            if (string.IsNullOrWhiteSpace(sessionStem))
+            {
+                sessionStem = $"analysis_{DateTime.Now:yyyyMMdd_HHmmss}";
+            }
+
+            string sanitized = string.Concat(sessionStem.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch));
+            return $"{sanitized}_analysis.pdf";
+        }
+
+        private AnalysisPdfReportData BuildAnalysisPdfReportData()
+        {
+            if (_viewModel is null)
+            {
+                throw new InvalidOperationException("A análise não está disponível para exportação.");
+            }
+
+            bool isPtBr = _viewModel.IsPortugueseBrazil;
+
+            return new AnalysisPdfReportData(
+                ReportTitle: isPtBr ? "Relatório de análise" : "Analysis report",
+                ReportSubtitle: _viewModel.LoadedSessionName,
+                FooterText: "DMM-Line",
+                LogoBytes: LoadReportLogoBytes(),
+                SummaryTitle: isPtBr ? "Resumo do ensaio" : "Run summary",
+                SummaryMetrics:
+                [
+                    new AnalysisPdfReportMetric(_viewModel.LoadedSessionNameTitle, _viewModel.LoadedSessionName),
+                    new AnalysisPdfReportMetric(_viewModel.SummaryTestDateTitle, _viewModel.SummaryTestDateValue),
+                    new AnalysisPdfReportMetric(_viewModel.SummaryMaximumTitle, _viewModel.SummaryMaximumValue),
+                    new AnalysisPdfReportMetric(_viewModel.SummaryMinimumTitle, _viewModel.SummaryMinimumValue),
+                    new AnalysisPdfReportMetric(_viewModel.SummaryAverageTitle, _viewModel.SummaryAverageValue),
+                    new AnalysisPdfReportMetric(_viewModel.SummaryStdDevTitle, _viewModel.SummaryStdDevValue),
+                    new AnalysisPdfReportMetric(_viewModel.SummaryOutlierTitle, _viewModel.SummaryOutlierValue),
+                    new AnalysisPdfReportMetric(_viewModel.SummaryExtraTitle, _viewModel.SummaryExtraValue)
+                ],
+                TimeSeriesTitle: _viewModel.TimeSeriesTabTitle,
+                TimeSeriesFigures:
+                [
+                    new AnalysisPdfReportFigure(
+                        isPtBr ? "Série temporal completa" : "Complete time series",
+                        RenderCompleteTimeSeriesPlotBytes(1600, 900),
+                        BuildCompleteTimeSeriesMetrics()),
+                    new AnalysisPdfReportFigure(
+                        isPtBr ? "Série temporal visualizada" : "Displayed time series",
+                        RenderCurrentTimeSeriesPlotBytes(1600, 900),
+                        BuildDisplayedTimeSeriesMetrics())
+                ],
+                StatisticsSections: BuildStatisticsSections(),
+                DerivedTimeSeriesSection: BuildDerivedTimeSeriesSection(),
+                DerivedStatisticsSection: BuildDerivedStatisticsSection(),
+                AnalysisTables: BuildAnalysisTables(),
+                DescriptionTitle: _viewModel.TestDescriptionTabTitle,
+                Description: _viewModel.SessionDescription,
+                EmptyDescriptionText: "-");
+        }
+
+        private IReadOnlyList<AnalysisPdfReportMetric> BuildCompleteTimeSeriesMetrics()
+        {
+            if (_viewModel is null)
+            {
+                return [];
+            }
+
+            List<AnalysisPdfReportMetric> metrics =
+            [
+                new(_viewModel.SummaryMaximumTitle, _viewModel.SummaryMaximumValue),
+                new(_viewModel.SummaryMinimumTitle, _viewModel.SummaryMinimumValue),
+                new(_viewModel.SummaryAverageTitle, _viewModel.SummaryAverageValue),
+                new(_viewModel.SummaryStdDevTitle, _viewModel.SummaryStdDevValue),
+                new(_viewModel.SummaryOutlierTitle, _viewModel.SummaryOutlierValue)
+            ];
+
+            IReadOnlyList<TestsViewModel.PlotSeriesDefinition> series = _viewModel.GetVisiblePlotSeries();
+            string channelsLabel = _viewModel.IsPortugueseBrazil ? "Canais exibidos" : "Displayed channels";
+            string samplesLabel = _viewModel.IsPortugueseBrazil ? "Séries com amostras" : "Series with samples";
+            metrics.Insert(0, new AnalysisPdfReportMetric(channelsLabel, string.Join(" | ", series.Select(item => item.Label))));
+            metrics.Insert(1, new AnalysisPdfReportMetric(samplesLabel, series.Count.ToString(CultureInfo.InvariantCulture)));
+            return metrics;
+        }
+
+        private IReadOnlyList<AnalysisPdfReportMetric> BuildDisplayedTimeSeriesMetrics()
+        {
+            if (_viewModel is null)
+            {
+                return [];
+            }
+
+            CultureInfo culture = _viewModel.IsPortugueseBrazil
+                ? new CultureInfo("pt-BR")
+                : CultureInfo.InvariantCulture;
+            string cursor1Label = _viewModel.IsPortugueseBrazil ? "Cursor 1" : "Cursor 1";
+            string cursor2Label = _viewModel.IsPortugueseBrazil ? "Cursor 2" : "Cursor 2";
+            string deltaLabel = _viewModel.IsPortugueseBrazil ? "Delta entre cursores" : "Cursor delta";
+            string visibleRangeLabel = _viewModel.IsPortugueseBrazil ? "Faixa visível" : "Visible range";
+
+            if (_cursor1Line is null || _cursor2Line is null)
+            {
+                return
+                [
+                    new AnalysisPdfReportMetric(visibleRangeLabel, FormatVisibleAxisRange(culture))
+                ];
+            }
+
+            return
+            [
+                new AnalysisPdfReportMetric(cursor1Label, $"{_cursor1Line.X.ToString("0.000", culture)} s"),
+                new AnalysisPdfReportMetric(cursor2Label, $"{_cursor2Line.X.ToString("0.000", culture)} s"),
+                new AnalysisPdfReportMetric(deltaLabel, $"{Math.Abs(_cursor2Line.X - _cursor1Line.X).ToString("0.000", culture)} s"),
+                new AnalysisPdfReportMetric(visibleRangeLabel, FormatVisibleAxisRange(culture))
+            ];
+        }
+
+        private IReadOnlyList<AnalysisPdfReportSection> BuildStatisticsSections()
+        {
+            if (_viewModel is null)
+            {
+                return [];
+            }
+
+            List<AnalysisPdfReportSection> sections = [];
+
+            if (_viewModel.HasHantekMeasurements)
+            {
+                sections.Add(new AnalysisPdfReportSection(
+                    _viewModel.HantekHistogramTabTitle,
+                    RenderPlotBytes(plot_HantekHistogram, 1400, 850),
+                    BuildHistogramMetrics(
+                        _viewModel.GetHistogram(InstrumentKind.HantekHdm3065),
+                        _viewModel.GetHistogramSpecification(InstrumentKind.HantekHdm3065))));
+            }
+
+            if (_viewModel.HasHpMeasurements)
+            {
+                sections.Add(new AnalysisPdfReportSection(
+                    _viewModel.HpHistogramTabTitle,
+                    RenderPlotBytes(plot_HpHistogram, 1400, 850),
+                    BuildHistogramMetrics(
+                        _viewModel.GetHistogram(InstrumentKind.Hp3478A),
+                        _viewModel.GetHistogramSpecification(InstrumentKind.Hp3478A))));
+            }
+
+            return sections;
+        }
+
+        private AnalysisPdfReportSection? BuildDerivedTimeSeriesSection()
+        {
+            if (_viewModel is null || !_viewModel.HasSelectedDerivedQuantity)
+            {
+                return null;
+            }
+
+            TestsViewModel.DerivedSeriesDefinition? series = _viewModel.GetDerivedPlotSeries();
+            if (series is null)
+            {
+                return null;
+            }
+
+            return new AnalysisPdfReportSection(
+                _viewModel.DerivedTimeSeriesTabTitle,
+                RenderPlotBytes(plot_DerivedTimeSeries, 1400, 850),
+                BuildDerivedSeriesMetrics(series));
+        }
+
+        private AnalysisPdfReportSection? BuildDerivedStatisticsSection()
+        {
+            if (_viewModel is null || !_viewModel.HasSelectedDerivedQuantity || _viewModel.GetDerivedPlotSeries() is null)
+            {
+                return null;
+            }
+
+            return new AnalysisPdfReportSection(
+                _viewModel.DerivedStatisticsTabTitle,
+                RenderPlotBytes(plot_DerivedHistogram, 1400, 850),
+                BuildHistogramMetrics(
+                    _viewModel.GetDerivedHistogram(),
+                    specification: null));
+        }
+
+        private IReadOnlyList<AnalysisPdfReportTable> BuildAnalysisTables()
+        {
+            if (_viewModel is null)
+            {
+                return [];
+            }
+
+            List<AnalysisPdfReportTable> tables = [];
+
+            if (_viewModel.JointMetrics.Count > 0)
+            {
+                tables.Add(new AnalysisPdfReportTable(
+                    _viewModel.JointGridTitle,
+                    _viewModel.JointMetrics
+                        .Select(row => new AnalysisPdfReportMetric(row.Label, row.Value))
+                        .ToArray()));
+            }
+
+            return tables;
+        }
+
+        private IReadOnlyList<AnalysisPdfReportMetric> BuildDerivedSeriesMetrics(TestsViewModel.DerivedSeriesDefinition series)
+        {
+            if (_viewModel is null)
+            {
+                return [];
+            }
+
+            CultureInfo culture = _viewModel.IsPortugueseBrazil
+                ? new CultureInfo("pt-BR")
+                : CultureInfo.InvariantCulture;
+            string samplesLabel = _viewModel.IsPortugueseBrazil ? "Amostras" : "Samples";
+            string minimumLabel = _viewModel.IsPortugueseBrazil ? "Mínimo" : "Minimum";
+            string maximumLabel = _viewModel.IsPortugueseBrazil ? "Máximo" : "Maximum";
+
+            return
+            [
+                new AnalysisPdfReportMetric(_viewModel.SummaryExtraTitle, series.Label),
+                new AnalysisPdfReportMetric(samplesLabel, series.Ys.Length.ToString(culture)),
+                new AnalysisPdfReportMetric(minimumLabel, FormatValueWithUnit(series.Ys.Min(), series.Unit, culture)),
+                new AnalysisPdfReportMetric(maximumLabel, FormatValueWithUnit(series.Ys.Max(), series.Unit, culture))
+            ];
+        }
+
+        private IReadOnlyList<AnalysisPdfReportMetric> BuildHistogramMetrics(
+            TestsViewModel.HistogramDefinition histogram,
+            TestsViewModel.HistogramSpecificationDefinition? specification)
+        {
+            if (_viewModel is null || histogram.Values.Length == 0)
+            {
+                return [];
+            }
+
+            HistogramStatisticsSnapshot snapshot = HistogramStatisticsSnapshot.Create(histogram.Values);
+            CultureInfo culture = _viewModel.IsPortugueseBrazil
+                ? new CultureInfo("pt-BR")
+                : CultureInfo.InvariantCulture;
+
+            string meanLabel = _viewModel.IsPortugueseBrazil ? "Média" : "Mean";
+            string medianLabel = _viewModel.IsPortugueseBrazil ? "Mediana" : "Median";
+
+            List<AnalysisPdfReportMetric> metrics =
+            [
+                new(meanLabel, FormatValueWithUnit(snapshot.Mean, histogram.Unit, culture)),
+                new(medianLabel, FormatValueWithUnit(snapshot.Median, histogram.Unit, culture)),
+                new("-1σ, +1σ", $"{FormatValueWithUnit(snapshot.MinusSigma1, histogram.Unit, culture)} | {FormatValueWithUnit(snapshot.PlusSigma1, histogram.Unit, culture)}"),
+                new("-2σ, +2σ", $"{FormatValueWithUnit(snapshot.MinusSigma2, histogram.Unit, culture)} | {FormatValueWithUnit(snapshot.PlusSigma2, histogram.Unit, culture)}")
+            ];
+
+            if (specification is not null)
+            {
+                metrics.Add(new AnalysisPdfReportMetric("LSL", FormatValueWithUnit(specification.LowerSpecLimit, histogram.Unit, culture)));
+                metrics.Add(new AnalysisPdfReportMetric("USL", FormatValueWithUnit(specification.UpperSpecLimit, histogram.Unit, culture)));
+            }
+
+            return metrics;
+        }
+
+        private string FormatVisibleAxisRange(CultureInfo culture)
+        {
+            var limits = plot_TimeSeries.Plot.Axes.GetLimits();
+            return $"{limits.Left.ToString("0.000", culture)} s - {limits.Right.ToString("0.000", culture)} s";
+        }
+
+        private static string FormatValueWithUnit(double value, string unit, CultureInfo culture)
+        {
+            string number = value.ToString("0.###", culture);
+            return string.IsNullOrWhiteSpace(unit) ? number : $"{number} {unit}";
+        }
+
+        private static byte[] RenderPlotBytes(ScottPlot.WPF.WpfPlot plot, int width, int height)
+        {
+            string tempFilePath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.png");
+
+            try
+            {
+                plot.Plot.SavePng(tempFilePath, width, height);
+                return File.ReadAllBytes(tempFilePath);
+            }
+            finally
+            {
+                if (File.Exists(tempFilePath))
+                {
+                    File.Delete(tempFilePath);
+                }
+            }
+        }
+
+        private byte[] RenderCompleteTimeSeriesPlotBytes(int width, int height)
+        {
+            if (_viewModel is null)
+            {
+                return [];
+            }
+
+            ScottPlot.Plot plot = new();
+            ApplyStandalonePlotSurface(plot, _viewModel.PlotCardTitle, isHistogramPlot: false);
+            IReadOnlyList<TestsViewModel.PlotSeriesDefinition> seriesList = _viewModel.GetVisiblePlotSeries();
+            Color[] palette =
+            [
+                ScottPlot.Colors.DodgerBlue,
+                ScottPlot.Colors.OrangeRed,
+                ScottPlot.Colors.ForestGreen
+            ];
+
+            bool hasHantekSeries = seriesList.Any(series => series.Kind == InstrumentKind.HantekHdm3065);
+            bool hasHpSeries = seriesList.Any(series => series.Kind == InstrumentKind.Hp3478A);
+            var leftAxis = plot.Axes.Left;
+            IYAxis? rightAxis = hasHantekSeries && hasHpSeries
+                ? plot.Axes.Right
+                : null;
+
+            for (int index = 0; index < seriesList.Count; index++)
+            {
+                TestsViewModel.PlotSeriesDefinition series = seriesList[index];
+                var scatter = plot.Add.Scatter(series.Xs, series.Ys, color: palette[index % palette.Length]);
+                scatter.LegendText = series.Label;
+                scatter.LineWidth = 2.8f;
+                scatter.MarkerSize = 3;
+                scatter.Axes.XAxis = plot.Axes.Bottom;
+                scatter.Axes.YAxis = series.Kind == InstrumentKind.Hp3478A && hasHantekSeries
+                    ? rightAxis!
+                    : leftAxis;
+            }
+
+            plot.Title(_viewModel.PlotCardTitle);
+            plot.XLabel(_viewModel.MeasurementsColumnTimestamp);
+
+            if (seriesList.Count > 0)
+            {
+                ConfigureStandaloneAxis(plot, leftAxis, hasHantekSeries
+                    ? seriesList.First(series => series.Kind == InstrumentKind.HantekHdm3065).Unit
+                    : seriesList.FirstOrDefault()?.Unit ?? string.Empty,
+                    hasHantekSeries ? ScottPlot.Colors.DodgerBlue : ScottPlot.Colors.OrangeRed,
+                    hasHantekSeries || !hasHpSeries);
+
+                if (rightAxis is not null)
+                {
+                    ConfigureStandaloneAxis(
+                        plot,
+                        rightAxis,
+                        seriesList.First(series => series.Kind == InstrumentKind.Hp3478A).Unit,
+                        ScottPlot.Colors.OrangeRed,
+                        true);
+                }
+
+                plot.ShowLegend();
+                plot.Axes.AutoScaleX(plot.Axes.Bottom);
+
+                if (hasHantekSeries || !hasHpSeries)
+                {
+                    plot.Axes.AutoScaleY(leftAxis);
+                }
+
+                if (rightAxis is not null)
+                {
+                    plot.Axes.AutoScaleY(rightAxis);
+                }
+
+                ConfigureStandaloneTimeSeriesXAxis(plot, seriesList);
+            }
+            else
+            {
+                var text = plot.Add.Text(_viewModel.PlotEmptyMessage, 0.5, 0.5);
+                text.Alignment = Alignment.MiddleCenter;
+                text.LabelFontSize = 16;
+                text.LabelFontColor = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark
+                    ? ScottPlot.Color.FromHex("#FFFFFF")
+                    : ScottPlot.Color.FromHex("#111827");
+                plot.Axes.SetLimits(0, 1, 0, 1);
+            }
+
+            string tempFilePath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.png");
+            try
+            {
+                plot.SavePng(tempFilePath, width, height);
+                return File.ReadAllBytes(tempFilePath);
+            }
+            finally
+            {
+                if (File.Exists(tempFilePath))
+                {
+                    File.Delete(tempFilePath);
+                }
+            }
+        }
+
+        private void ConfigureStandaloneTimeSeriesXAxis(ScottPlot.Plot plot, IReadOnlyList<TestsViewModel.PlotSeriesDefinition> seriesList)
+        {
+            if (_viewModel is null || seriesList.Count == 0)
+            {
+                return;
+            }
+
+            DateTime? startTimestamp = _viewModel.GetTimeSeriesStartTimestamp();
+            if (!startTimestamp.HasValue)
+            {
+                return;
+            }
+
+            double visibleMin = Math.Max(0d, Math.Floor(seriesList.Min(series => series.Xs.Min())));
+            double visibleMax = Math.Ceiling(seriesList.Max(series => series.Xs.Max()));
+            double span = Math.Max(visibleMax - visibleMin, 1d);
+            int stepSeconds = GetTimeAxisStepSeconds(span);
+
+            List<double> positions = [];
+            List<string> labels = [];
+
+            if (visibleMin <= 0d && visibleMax >= 0d)
+            {
+                positions.Add(0d);
+                labels.Add($"{startTimestamp.Value:dd/MM/yyyy}\n{startTimestamp.Value:HH:mm:ss}");
+            }
+
+            double firstTick = Math.Ceiling(visibleMin / stepSeconds) * stepSeconds;
+            for (double second = firstTick; second <= visibleMax; second += stepSeconds)
+            {
+                if (Math.Abs(second) < 0.000001d)
+                {
+                    continue;
+                }
+
+                positions.Add(second);
+                labels.Add(FormatTimeAxisTickLabel(startTimestamp.Value, second));
+            }
+
+            plot.Axes.Bottom.SetTicks([.. positions], [.. labels]);
+        }
+
+        private byte[] RenderCurrentTimeSeriesPlotBytes(int width, int height)
+        {
+            if (_cursor1Line is null || _cursor2Line is null)
+            {
+                return RenderPlotBytes(plot_TimeSeries, width, height);
+            }
+
+            Color cursor1Color = _cursor1Line.LineColor;
+            Color cursor2Color = _cursor2Line.LineColor;
+            float cursor1Width = _cursor1Line.LineWidth;
+            float cursor2Width = _cursor2Line.LineWidth;
+            string cursor1Text = _cursor1Line.Text;
+            string cursor2Text = _cursor2Line.Text;
+            bool cursor1Visible = _cursor1Line.IsVisible;
+            bool cursor2Visible = _cursor2Line.IsVisible;
+            LinePattern cursor1Pattern = _cursor1Line.LinePattern;
+            LinePattern cursor2Pattern = _cursor2Line.LinePattern;
+
+            try
+            {
+                _cursor1Line.LineColor = GetCursorStyle(1).ScottColor;
+                _cursor2Line.LineColor = GetCursorStyle(2).ScottColor;
+                _cursor1Line.LineWidth = 3;
+                _cursor2Line.LineWidth = 3;
+                _cursor1Line.LinePattern = LinePattern.Dashed;
+                _cursor2Line.LinePattern = LinePattern.Dashed;
+                _cursor1Line.IsVisible = true;
+                _cursor2Line.IsVisible = true;
+                _cursor1Line.Text = "1";
+                _cursor2Line.Text = "2";
+                plot_TimeSeries.Refresh();
+                return RenderPlotBytes(plot_TimeSeries, width, height);
+            }
+            finally
+            {
+                _cursor1Line.LineColor = cursor1Color;
+                _cursor2Line.LineColor = cursor2Color;
+                _cursor1Line.LineWidth = cursor1Width;
+                _cursor2Line.LineWidth = cursor2Width;
+                _cursor1Line.LinePattern = cursor1Pattern;
+                _cursor2Line.LinePattern = cursor2Pattern;
+                _cursor1Line.IsVisible = cursor1Visible;
+                _cursor2Line.IsVisible = cursor2Visible;
+                _cursor1Line.Text = cursor1Text;
+                _cursor2Line.Text = cursor2Text;
+                plot_TimeSeries.Refresh();
+            }
+        }
+
+        private static void ConfigureStandaloneAxis(
+            ScottPlot.Plot plot,
+            IAxis axis,
+            string label,
+            ScottPlot.Color axisColor,
+            bool isVisible)
+        {
+            if (axis is ScottPlot.AxisPanels.AxisBase axisBase)
+            {
+                axisBase.IsVisible = isVisible;
+            }
+
+            axis.Label.Text = label;
+            axis.Label.FontName = PlotSymbolFontName;
+            axis.Label.SetBestFont();
+            plot.Axes.Color(axis, axisColor);
+        }
+
+        private void ApplyStandalonePlotSurface(ScottPlot.Plot plot, string title, bool isHistogramPlot)
+        {
+            bool isDark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
+            var figureColor = isDark ? Color.FromHex("#1B2230") : Colors.White;
+            var dataColor = isDark ? Color.FromHex("#151B26") : Color.FromHex("#F8FAFD");
+            var gridColor = isDark ? Color.FromHex("#344051") : Color.FromHex("#D6E0EA");
+            var textColor = isDark ? Color.FromHex("#E8ECF4") : Color.FromHex("#1A237E");
+
+            plot.Title(title);
+            plot.Layout.Fixed(isHistogramPlot
+                ? new PixelPadding(54, 86, 54, 40)
+                : new PixelPadding(54, 86, 40, 40));
+            plot.Axes.Margins(left: 0.04, right: 0.02, bottom: 0.04, top: 0.06);
+            plot.Axes.ContinuouslyAutoscale = false;
+            plot.FigureBackground.Color = figureColor;
+            plot.DataBackground.Color = dataColor;
+            plot.Grid.MajorLineColor = gridColor;
+            plot.Axes.Color(textColor);
+            plot.Axes.Bottom.Label.FontName = PlotSymbolFontName;
+            plot.Axes.Left.Label.FontName = PlotSymbolFontName;
+            plot.Axes.Right.Label.FontName = PlotSymbolFontName;
+            plot.Axes.Bottom.Label.SetBestFont();
+            plot.Axes.Left.Label.SetBestFont();
+            plot.Axes.Right.Label.SetBestFont();
+        }
+
+        private static byte[] LoadReportLogoBytes()
+        {
+            Uri resourceUri = new("pack://application:,,,/Assets/Images/Logo_DaVinci_Completo.png", UriKind.Absolute);
+            StreamResourceInfo? resource = Application.GetResourceStream(resourceUri);
+            if (resource?.Stream is null)
+            {
+                throw new FileNotFoundException("Não foi possível localizar o logo do relatório.");
+            }
+
+            using MemoryStream buffer = new();
+            resource.Stream.CopyTo(buffer);
+            return buffer.ToArray();
         }
 
         private void RefreshPlots()
@@ -212,6 +838,7 @@ namespace DMM_Line.Views
                 return;
             }
 
+            ConfigureDerivedStatisticsPlot();
             ConfigureHistogramPlot(plot_HantekHistogram, InstrumentKind.HantekHdm3065, _viewModel.HantekHistogramTabTitle);
             ConfigureHistogramPlot(plot_HpHistogram, InstrumentKind.Hp3478A, _viewModel.HpHistogramTabTitle);
         }
@@ -321,9 +948,10 @@ namespace DMM_Line.Views
 
             var histogramBars = plot_DerivedHistogram.Plot.Add.Histogram(statsHistogram, ScottPlot.Color.FromHex("#7E57C2"), false);
             histogramBars.BarWidthFraction = 0.9;
+            AppendHistogramBarCounts(plot_DerivedHistogram, histogram.Values, minimum, maximum, binCount);
             AppendHistogramTrendCurve(plot_DerivedHistogram, histogram.Values, minimum, maximum, binCount, InstrumentKind.HantekHdm3065);
 
-            HistogramStatisticsSummary summary = BuildBasicHistogramStatistics(histogram.Values);
+            HistogramStatisticsSummary summary = AppendDerivedHistogramStatistics(plot_DerivedHistogram, histogram.Values);
             UpdateDerivedHistogramSummary(summary, histogram.Unit);
             plot_DerivedHistogram.Plot.XLabel(histogram.Unit);
             plot_DerivedHistogram.Plot.YLabel("Contagem");
@@ -460,6 +1088,7 @@ namespace DMM_Line.Views
                 var histogramBars = plot.Plot.Add.Histogram(statsHistogram, color, false);
                 histogramBars.BarWidthFraction = 0.9;
 
+                AppendHistogramBarCounts(plot, histogram.Values, minimum, maximum, binCount);
                 AppendHistogramTrendCurve(plot, histogram.Values, minimum, maximum, binCount, kind);
                 HistogramStatisticsSummary summary = AppendHistogramStatistics(plot, histogram.Values, kind);
                 UpdateHistogramSummary(kind, summary, histogram.Unit);
@@ -545,71 +1174,124 @@ namespace DMM_Line.Views
             IReadOnlyList<double> values,
             InstrumentKind kind)
         {
-            if (values.Count == 0)
+            return AppendHistogramStatistics(
+                plot,
+                values,
+                lineKind => ShouldShowHistogramLine(kind, lineKind),
+                _viewModel?.GetHistogramSpecification(kind));
+        }
+
+        private HistogramStatisticsSummary AppendDerivedHistogramStatistics(
+            ScottPlot.WPF.WpfPlot plot,
+            IReadOnlyList<double> values)
+        {
+            return AppendHistogramStatistics(
+                plot,
+                values,
+                ShouldShowDerivedHistogramLine,
+                specification: null);
+        }
+
+        private static HistogramStatisticsSummary AppendHistogramStatistics(
+            ScottPlot.WPF.WpfPlot plot,
+            IReadOnlyList<double> values,
+            Func<HistogramLineKind, bool> shouldShowLine,
+            TestsViewModel.HistogramSpecificationDefinition? specification)
+        {
+            HistogramStatisticsSummary summary = BuildBasicHistogramStatistics(values);
+            if (summary == HistogramStatisticsSummary.Empty)
             {
-                return HistogramStatisticsSummary.Empty;
+                return summary;
             }
 
-            double mean = values.Average();
-            double median = CalculateMedian(values);
-            double standardDeviation = values.Count > 1
-                ? Math.Sqrt(values.Select(value => Math.Pow(value - mean, 2d)).Sum() / (values.Count - 1))
-                : 0d;
-
-            double? minusSigma1 = standardDeviation > 0d ? mean - standardDeviation : null;
-            double? plusSigma1 = standardDeviation > 0d ? mean + standardDeviation : null;
-            double? minusSigma2 = standardDeviation > 0d ? mean - (2d * standardDeviation) : null;
-            double? plusSigma2 = standardDeviation > 0d ? mean + (2d * standardDeviation) : null;
-
-            if (ShouldShowHistogramLine(kind, HistogramLineKind.Mean))
+            if (shouldShowLine(HistogramLineKind.Mean))
             {
-                AddHistogramVerticalLine(plot, mean, ScottPlot.Color.FromHex("#2E7D32"), 2f, "Média");
+                AddHistogramVerticalLine(plot, summary.Mean, ScottPlot.Color.FromHex("#2E7D32"), 2f, "Média");
             }
 
-            if (ShouldShowHistogramLine(kind, HistogramLineKind.Median))
+            if (shouldShowLine(HistogramLineKind.Median))
             {
-                AddHistogramVerticalLine(plot, median, ScottPlot.Color.FromHex("#6A1B9A"), 2f, "Mediana");
+                AddHistogramVerticalLine(plot, summary.Median, ScottPlot.Color.FromHex("#6A1B9A"), 2f, "Mediana");
             }
 
-            if (standardDeviation > 0d)
+            if (summary.MinusSigma1.HasValue && summary.PlusSigma1.HasValue && shouldShowLine(HistogramLineKind.Sigma1))
             {
-                if (ShouldShowHistogramLine(kind, HistogramLineKind.Sigma1))
-                {
-                    AddHistogramVerticalLine(plot, minusSigma1!.Value, ScottPlot.Color.FromHex("#00838F"), 1.5f, "-1σ");
-                    AddHistogramVerticalLine(plot, plusSigma1!.Value, ScottPlot.Color.FromHex("#00838F"), 1.5f, "+1σ");
-                }
-
-                if (ShouldShowHistogramLine(kind, HistogramLineKind.Sigma2))
-                {
-                    AddHistogramVerticalLine(plot, minusSigma2!.Value, ScottPlot.Color.FromHex("#EF6C00"), 1.5f, "-2σ");
-                    AddHistogramVerticalLine(plot, plusSigma2!.Value, ScottPlot.Color.FromHex("#EF6C00"), 1.5f, "+2σ");
-                }
+                AddHistogramVerticalLine(plot, summary.MinusSigma1.Value, ScottPlot.Color.FromHex("#00838F"), 1.5f, "-1σ");
+                AddHistogramVerticalLine(plot, summary.PlusSigma1.Value, ScottPlot.Color.FromHex("#00838F"), 1.5f, "+1σ");
             }
 
-            TestsViewModel.HistogramSpecificationDefinition? specification = _viewModel?.GetHistogramSpecification(kind);
+            if (summary.MinusSigma2.HasValue && summary.PlusSigma2.HasValue && shouldShowLine(HistogramLineKind.Sigma2))
+            {
+                AddHistogramVerticalLine(plot, summary.MinusSigma2.Value, ScottPlot.Color.FromHex("#EF6C00"), 1.5f, "-2σ");
+                AddHistogramVerticalLine(plot, summary.PlusSigma2.Value, ScottPlot.Color.FromHex("#EF6C00"), 1.5f, "+2σ");
+            }
+
             if (specification is not null)
             {
-                if (ShouldShowHistogramLine(kind, HistogramLineKind.Lsl))
+                if (shouldShowLine(HistogramLineKind.Lsl))
                 {
                     AddHistogramVerticalLine(plot, specification.LowerSpecLimit, ScottPlot.Color.FromHex("#C62828"), 2f, "LSL");
                 }
 
-                if (ShouldShowHistogramLine(kind, HistogramLineKind.Usl))
+                if (shouldShowLine(HistogramLineKind.Usl))
                 {
                     AddHistogramVerticalLine(plot, specification.UpperSpecLimit, ScottPlot.Color.FromHex("#C62828"), 2f, "USL");
                 }
             }
 
             plot.Plot.ShowLegend();
-            return new HistogramStatisticsSummary(
-                mean,
-                median,
-                minusSigma1,
-                plusSigma1,
-                minusSigma2,
-                plusSigma2,
-                specification?.LowerSpecLimit,
-                specification?.UpperSpecLimit);
+            return summary with
+            {
+                LowerSpecLimit = specification?.LowerSpecLimit,
+                UpperSpecLimit = specification?.UpperSpecLimit
+            };
+        }
+
+        private static void AppendHistogramBarCounts(
+            ScottPlot.WPF.WpfPlot plot,
+            IReadOnlyList<double> values,
+            double minimum,
+            double maximum,
+            int binCount)
+        {
+            if (values.Count == 0 || binCount <= 0)
+            {
+                return;
+            }
+
+            int[] counts = new int[binCount];
+            double binWidth = (maximum - minimum) / binCount;
+            if (binWidth <= 0d)
+            {
+                return;
+            }
+
+            foreach (double value in values)
+            {
+                int index = value >= maximum
+                    ? binCount - 1
+                    : Math.Clamp((int)((value - minimum) / binWidth), 0, binCount - 1);
+                counts[index]++;
+            }
+
+            int maxCount = counts.Max();
+            double labelOffset = Math.Max(0.35d, maxCount * 0.03d);
+            bool isDark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
+            Color labelColor = isDark ? ScottPlot.Color.FromHex("#E8ECF4") : ScottPlot.Color.FromHex("#374151");
+
+            for (int index = 0; index < counts.Length; index++)
+            {
+                if (counts[index] <= 0)
+                {
+                    continue;
+                }
+
+                double center = minimum + (binWidth * index) + (binWidth / 2d);
+                var text = plot.Plot.Add.Text(counts[index].ToString(CultureInfo.InvariantCulture), center, counts[index] + labelOffset);
+                text.Alignment = Alignment.LowerCenter;
+                text.LabelFontSize = 11;
+                text.LabelFontColor = labelColor;
+            }
         }
 
         private static HistogramStatisticsSummary BuildBasicHistogramStatistics(IReadOnlyList<double> values)
@@ -704,7 +1386,7 @@ namespace DMM_Line.Views
                 : $"{value:0.######} {unit}";
         }
 
-        private static void ConfigurePlotSurface(ScottPlot.WPF.WpfPlot plot, string title)
+        private void ConfigurePlotSurface(ScottPlot.WPF.WpfPlot plot, string title)
         {
             bool isDark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
             var figureColor = isDark ? Color.FromHex("#1B2230") : Colors.White;
@@ -715,13 +1397,19 @@ namespace DMM_Line.Views
             plot.UserInputProcessor.Enable();
             plot.UserInputProcessor.Reset();
             plot.Plot.Title(title);
-            plot.Plot.Layout.Fixed(new PixelPadding(54, 86, 40, 40));
+            bool isHistogramPlot = ReferenceEquals(plot, plot_HantekHistogram) ||
+                                   ReferenceEquals(plot, plot_HpHistogram) ||
+                                   ReferenceEquals(plot, plot_DerivedHistogram);
+            plot.Plot.Layout.Fixed(isHistogramPlot
+                ? new PixelPadding(54, 86, 54, 40)
+                : new PixelPadding(54, 86, 40, 40));
             plot.Plot.Axes.Margins(left: 0.04, right: 0.02, bottom: 0.04, top: 0.06);
             plot.Plot.Axes.ContinuouslyAutoscale = false;
             plot.Plot.FigureBackground.Color = figureColor;
             plot.Plot.DataBackground.Color = dataColor;
             plot.Plot.Grid.MajorLineColor = gridColor;
             plot.Plot.Axes.Color(textColor);
+            ApplyPlotLabelFonts(plot);
         }
 
         private static void ConfigureAxisAppearance(
@@ -740,7 +1428,30 @@ namespace DMM_Line.Views
             }
 
             axis.Label.Text = label;
+            axis.Label.FontName = PlotSymbolFontName;
+            axis.Label.SetBestFont();
             plot.Plot.Axes.Color(axis, axisColor);
+        }
+
+        private static void ApplyPlotLabelFonts(ScottPlot.WPF.WpfPlot plot)
+        {
+            plot.Plot.Axes.Bottom.Label.FontName = PlotSymbolFontName;
+            plot.Plot.Axes.Left.Label.FontName = PlotSymbolFontName;
+            plot.Plot.Axes.Right.Label.FontName = PlotSymbolFontName;
+
+            plot.Plot.Axes.Bottom.Label.SetBestFont();
+            plot.Plot.Axes.Left.Label.SetBestFont();
+            plot.Plot.Axes.Right.Label.SetBestFont();
+        }
+
+        private void ApplyOverlayFonts()
+        {
+            var symbolFont = new System.Windows.Media.FontFamily(PlotSymbolFontName);
+            txt_Cursor1Info.FontFamily = symbolFont;
+            txt_Cursor2Info.FontFamily = symbolFont;
+            txt_CursorDeltaInfo.FontFamily = symbolFont;
+            txt_TimeSeriesCursor1Overlay.FontFamily = symbolFont;
+            txt_TimeSeriesCursor2Overlay.FontFamily = symbolFont;
         }
 
         private void ConfigureTimeSeriesXAxis()
@@ -849,6 +1560,12 @@ namespace DMM_Line.Views
 
         private void UpdateDerivedHistogramSummary(HistogramStatisticsSummary summary, string unit)
         {
+            if (summary == HistogramStatisticsSummary.Empty)
+            {
+                ResetDerivedHistogramSummary();
+                return;
+            }
+
             txt_DerivedHistogramMean.Content = $"Média: {FormatHistogramValue(summary.Mean, unit)}";
             txt_DerivedHistogramMedian.Content = $"Mediana: {FormatHistogramValue(summary.Median, unit)}";
             txt_DerivedHistogramSigma1.Content = summary.MinusSigma1.HasValue && summary.PlusSigma1.HasValue
@@ -857,8 +1574,12 @@ namespace DMM_Line.Views
             txt_DerivedHistogramSigma2.Content = summary.MinusSigma2.HasValue && summary.PlusSigma2.HasValue
                 ? $"-2σ, +2σ: {FormatHistogramValue(summary.MinusSigma2.Value, unit)} | {FormatHistogramValue(summary.PlusSigma2.Value, unit)}"
                 : "-2σ, +2σ: -";
-            txt_DerivedHistogramLsl.Content = "LSL: -";
-            txt_DerivedHistogramUsl.Content = "USL: -";
+            txt_DerivedHistogramLsl.Content = summary.LowerSpecLimit.HasValue
+                ? $"LSL: {FormatHistogramValue(summary.LowerSpecLimit.Value, unit)}"
+                : "LSL: -";
+            txt_DerivedHistogramUsl.Content = summary.UpperSpecLimit.HasValue
+                ? $"USL: {FormatHistogramValue(summary.UpperSpecLimit.Value, unit)}"
+                : "USL: -";
         }
 
         private void ResetDerivedHistogramSummary()
@@ -990,6 +1711,20 @@ namespace DMM_Line.Views
             };
         }
 
+        private bool ShouldShowDerivedHistogramLine(HistogramLineKind lineKind)
+        {
+            return lineKind switch
+            {
+                HistogramLineKind.Mean => chk_DerivedHistogramMeanLine.IsChecked == true,
+                HistogramLineKind.Median => chk_DerivedHistogramMedianLine.IsChecked == true,
+                HistogramLineKind.Sigma1 => chk_DerivedHistogramSigma1Line.IsChecked == true,
+                HistogramLineKind.Sigma2 => chk_DerivedHistogramSigma2Line.IsChecked == true,
+                HistogramLineKind.Lsl => chk_DerivedHistogramLslLine.IsChecked == true,
+                HistogramLineKind.Usl => chk_DerivedHistogramUslLine.IsChecked == true,
+                _ => true
+            };
+        }
+
         private void ResetCursorReferences()
         {
             _cursor1Line = null;
@@ -1096,15 +1831,19 @@ namespace DMM_Line.Views
 
         private void UpdateCursorInfo()
         {
+            CultureInfo culture = _viewModel?.IsPortugueseBrazil == true
+                ? new CultureInfo("pt-BR")
+                : CultureInfo.InvariantCulture;
+
             txt_Cursor1Info.Content = _cursor1Line is null
                 ? "Cursor 1: -"
-                : $"Cursor 1: {_cursor1Line.X:0.000} s";
+                : $"Cursor 1: {_cursor1Line.X.ToString("0.000", culture)} s";
             txt_Cursor2Info.Content = _cursor2Line is null
                 ? "Cursor 2: -"
-                : $"Cursor 2: {_cursor2Line.X:0.000} s";
+                : $"Cursor 2: {_cursor2Line.X.ToString("0.000", culture)} s";
             txt_CursorDeltaInfo.Content = _cursor1Line is null || _cursor2Line is null
-                ? "Delta: -"
-                : $"Delta: {Math.Abs(_cursor2Line.X - _cursor1Line.X):0.000} s";
+                ? "Δ: -"
+                : $"Δ: {Math.Abs(_cursor2Line.X - _cursor1Line.X).ToString("0.000", culture)} s";
         }
 
         private void UpdateCursorOverlay()
@@ -1207,6 +1946,34 @@ namespace DMM_Line.Views
             double? UpperSpecLimit)
         {
             public static HistogramStatisticsSummary Empty { get; } = new(0d, 0d, null, null, null, null, null, null);
+        }
+
+        private readonly record struct HistogramStatisticsSnapshot(
+            double Mean,
+            double Median,
+            double MinusSigma1,
+            double PlusSigma1,
+            double MinusSigma2,
+            double PlusSigma2)
+        {
+            public static HistogramStatisticsSnapshot Create(IReadOnlyList<double> values)
+            {
+                double[] ordered = [.. values.OrderBy(value => value)];
+                double mean = ordered.Average();
+                double variance = ordered.Sum(value => Math.Pow(value - mean, 2d)) / ordered.Length;
+                double sigma = Math.Sqrt(variance);
+                double median = ordered.Length % 2 == 0
+                    ? (ordered[(ordered.Length / 2) - 1] + ordered[ordered.Length / 2]) / 2d
+                    : ordered[ordered.Length / 2];
+
+                return new HistogramStatisticsSnapshot(
+                    mean,
+                    median,
+                    mean - sigma,
+                    mean + sigma,
+                    mean - (sigma * 2d),
+                    mean + (sigma * 2d));
+            }
         }
 
         private readonly record struct CursorVisualStyle(

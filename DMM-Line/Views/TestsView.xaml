@@ -45,23 +45,24 @@
             <Grid x:Name="grid_TestsFilters">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="16" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="16" />
-                    <ColumnDefinition Width="220" />
-                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="360" />
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="240" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <Button x:Name="btn_OpenSession"
                         MinWidth="120"
-                        VerticalAlignment="Center"
+                        VerticalAlignment="Bottom"
                         Click="OpenSession_Click"
                         Content="{Binding OpenButton}" />
 
                 <StackPanel x:Name="sp_TestsSessionFile"
-                            Grid.Column="2"
+                            Grid.Column="3"
+                            MaxWidth="360"
                             VerticalAlignment="Center">
                     <Label x:Name="txt_TestsSessionFileLabel"
                            Padding="0"
@@ -75,7 +76,8 @@
                 </StackPanel>
 
                 <StackPanel x:Name="sp_TestsInstrumentFilter"
-                            Grid.Column="4"
+                            Grid.Column="5"
+                            Width="240"
                             VerticalAlignment="Center">
                     <Label x:Name="txt_TestsInstrumentFilterLabel"
                            Padding="0"
@@ -83,15 +85,29 @@
                            Content="{Binding InstrumentFilterLabel}" />
                     <ComboBox x:Name="cb_TestsInstrumentFilter"
                               Margin="0,6,0,0"
+                              Height="34"
                               ItemsSource="{Binding InstrumentFilterOptions}"
                               SelectedItem="{Binding SelectedInstrumentFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
 
                 <StackPanel x:Name="sp_TestsActions"
                             Grid.Column="7"
-                            Margin="18,0,0,0"
-                            VerticalAlignment="Center"
+                            VerticalAlignment="Bottom"
                             Orientation="Horizontal">
+                    <StackPanel x:Name="sp_ExportProgress"
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed">
+                        <Label x:Name="txt_ExportProgress"
+                               Padding="0"
+                               Opacity="0.78"
+                               Content="Gerando PDF..." />
+                        <ProgressBar x:Name="pb_ExportProgress"
+                                     Width="110"
+                                     Height="6"
+                                     Margin="0,4,0,0"
+                                     IsIndeterminate="True" />
+                    </StackPanel>
                     <Button x:Name="btn_ExportAnalysis"
                             MinWidth="130"
                             Click="ExportAnalysis_Click"
@@ -108,97 +124,147 @@
                      Columns="6">
             <ui:Card x:Name="card_SummaryMaximum"
                      Margin="0,0,10,0"
-                     Padding="8">
-                <StackPanel x:Name="sp_SummaryMaximum">
+                     Padding="8"
+                     Height="90"
+                     VerticalContentAlignment="Stretch"
+                     ToolTip="{Binding SummaryMaximumToolTip}">
+                <StackPanel x:Name="sp_SummaryMaximum"
+                            Height="58"
+                            VerticalAlignment="Center"
+                            ToolTip="{Binding SummaryMaximumToolTip}">
                     <Label x:Name="txt_SummaryMaximumLabel"
                            Padding="0"
                            Opacity="0.72"
                            Content="{Binding SummaryMaximumTitle}" />
                     <Label x:Name="txt_SummaryMaximumValue"
-                           Margin="0,4,0,0"
+                           Margin="0,8,0,0"
                            Padding="0"
+                           MinHeight="24"
                            FontSize="16"
                            FontWeight="SemiBold"
+                           ToolTip="{Binding SummaryMaximumToolTip}"
                            Content="{Binding SummaryMaximumValue}" />
                 </StackPanel>
             </ui:Card>
             <ui:Card x:Name="card_SummaryMinimum"
                      Margin="0,0,10,0"
-                     Padding="8">
-                <StackPanel x:Name="sp_SummaryMinimum">
+                     Padding="8"
+                     Height="90"
+                     VerticalContentAlignment="Stretch"
+                     ToolTip="{Binding SummaryMinimumToolTip}">
+                <StackPanel x:Name="sp_SummaryMinimum"
+                            Height="58"
+                            VerticalAlignment="Center"
+                            ToolTip="{Binding SummaryMinimumToolTip}">
                     <Label x:Name="txt_SummaryMinimumLabel"
                            Padding="0"
                            Opacity="0.72"
                            Content="{Binding SummaryMinimumTitle}" />
                     <Label x:Name="txt_SummaryMinimumValue"
-                           Margin="0,4,0,0"
+                           Margin="0,8,0,0"
                            Padding="0"
+                           MinHeight="24"
                            FontSize="16"
                            FontWeight="SemiBold"
+                           ToolTip="{Binding SummaryMinimumToolTip}"
                            Content="{Binding SummaryMinimumValue}" />
                 </StackPanel>
             </ui:Card>
             <ui:Card x:Name="card_SummaryAverage"
                      Margin="0,0,10,0"
-                     Padding="8">
-                <StackPanel x:Name="sp_SummaryAverage">
+                     Padding="8"
+                     Height="90"
+                     VerticalContentAlignment="Stretch"
+                     ToolTip="{Binding SummaryAverageToolTip}">
+                <StackPanel x:Name="sp_SummaryAverage"
+                            Height="58"
+                            VerticalAlignment="Center"
+                            ToolTip="{Binding SummaryAverageToolTip}">
                     <Label x:Name="txt_SummaryAverageLabel"
                            Padding="0"
                            Opacity="0.72"
                            Content="{Binding SummaryAverageTitle}" />
                     <Label x:Name="txt_SummaryAverageValue"
-                           Margin="0,4,0,0"
+                           Margin="0,8,0,0"
                            Padding="0"
+                           MinHeight="24"
                            FontSize="16"
                            FontWeight="SemiBold"
+                           ToolTip="{Binding SummaryAverageToolTip}"
                            Content="{Binding SummaryAverageValue}" />
                 </StackPanel>
             </ui:Card>
             <ui:Card x:Name="card_SummaryStdDev"
                      Margin="0,0,10,0"
-                     Padding="8">
-                <StackPanel x:Name="sp_SummaryStdDev">
+                     Padding="8"
+                     Height="90"
+                     VerticalContentAlignment="Stretch"
+                     ToolTip="{Binding SummaryStdDevToolTip}">
+                <StackPanel x:Name="sp_SummaryStdDev"
+                            Height="58"
+                            VerticalAlignment="Center"
+                            ToolTip="{Binding SummaryStdDevToolTip}">
                     <Label x:Name="txt_SummaryStdDevLabel"
                            Padding="0"
                            Opacity="0.72"
                            Content="{Binding SummaryStdDevTitle}" />
                     <Label x:Name="txt_SummaryStdDevValue"
-                           Margin="0,4,0,0"
+                           Margin="0,8,0,0"
                            Padding="0"
+                           MinHeight="24"
                            FontSize="16"
                            FontWeight="SemiBold"
+                           ToolTip="{Binding SummaryStdDevToolTip}"
                            Content="{Binding SummaryStdDevValue}" />
                 </StackPanel>
             </ui:Card>
             <ui:Card x:Name="card_SummaryExtra"
                      Margin="0,0,10,0"
-                     Padding="8">
-                <StackPanel x:Name="sp_SummaryExtra">
+                     Padding="8"
+                     Height="90"
+                     VerticalContentAlignment="Stretch"
+                     ToolTip="{Binding DerivedQuantityToolTip}">
+                <StackPanel x:Name="sp_SummaryExtra"
+                            Height="58"
+                            VerticalAlignment="Center"
+                            ToolTip="{Binding DerivedQuantityToolTip}">
                     <Label x:Name="txt_SummaryExtraLabel"
                            Padding="0"
                            Opacity="0.72"
                            Content="{Binding SummaryExtraTitle}" />
                     <ComboBox x:Name="cb_DerivedQuantity"
                               Margin="0,6,0,0"
+                              Height="34"
+                              FontSize="12"
+                              VerticalContentAlignment="Center"
                               DisplayMemberPath="Label"
                               ItemsSource="{Binding DerivedQuantityOptions}"
                               IsEnabled="{Binding HasDerivedQuantities}"
+                              ToolTip="{Binding DerivedQuantityToolTip}"
                               SelectedItem="{Binding SelectedDerivedQuantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
             </ui:Card>
             <ui:Card x:Name="card_SummaryTestDate"
                      Margin="0"
-                     Padding="8">
-                <StackPanel x:Name="sp_SummaryTestDate">
+                     Padding="8"
+                     Height="90"
+                     VerticalContentAlignment="Stretch"
+                     ToolTip="{Binding SummaryTestDateToolTip}">
+                <StackPanel x:Name="sp_SummaryTestDate"
+                            Height="58"
+                            VerticalAlignment="Center"
+                            ToolTip="{Binding SummaryTestDateToolTip}">
                     <Label x:Name="txt_SummaryTestDateLabel"
                            Padding="0"
                            Opacity="0.72"
                            Content="{Binding SummaryTestDateTitle}" />
                     <Label x:Name="txt_SummaryTestDateValue"
-                           Margin="0,4,0,0"
+                           Margin="0,8,0,0"
                            Padding="0"
+                           MinHeight="24"
                            FontSize="16"
                            FontWeight="SemiBold"
+                           ToolTip="{Binding SummaryTestDateToolTip}"
                            Content="{Binding SummaryTestDateValue}" />
                 </StackPanel>
             </ui:Card>
@@ -206,7 +272,7 @@
 
         <Grid x:Name="grid_TestsContent"
               Grid.Row="3"
-              Margin="0,12,0,0">
+              Margin="0,8,0,0">
             <Grid x:Name="grid_TestsPlotArea">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
@@ -248,6 +314,7 @@
                                     HorizontalContentAlignment="Stretch"
                                     VerticalContentAlignment="Stretch"
                                     VerticalAlignment="Stretch"
+                                    SelectionChanged="AnalysisPlots_SelectionChanged"
                                     Background="Transparent"
                                     BorderThickness="0">
                             <TabItem x:Name="tab_TimeSeries"
@@ -275,7 +342,7 @@
                                         <Label x:Name="txt_CursorDeltaInfo"
                                                Padding="0"
                                                Opacity="0.78"
-                                               Content="Delta: -" />
+                                               Content="Δ: -" />
                                     </StackPanel>
                                     <scottplot:WpfPlot x:Name="plot_TimeSeries"
                                                        Grid.Row="1"
@@ -335,73 +402,6 @@
                                     </Canvas>
                                 </Grid>
                             </TabItem>
-                            <TabItem x:Name="tab_TestDescription"
-                                     Header="{Binding TestDescriptionTabTitle}">
-                                <Grid x:Name="grid_TestDescription"
-                                      Margin="0,8,0,0"
-                                      VerticalAlignment="Stretch">
-                                    <TextBox x:Name="tb_TestDescription"
-                                             AcceptsReturn="True"
-                                             VerticalAlignment="Stretch"
-                                             VerticalScrollBarVisibility="Auto"
-                                             TextWrapping="Wrap"
-                                             Text="{Binding SessionDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                </Grid>
-                            </TabItem>
-                            <TabItem x:Name="tab_DerivedTimeSeries"
-                                     Header="{Binding DerivedTimeSeriesTabTitle}">
-                                <Grid x:Name="grid_DerivedTimeSeries"
-                                      Margin="0,8,0,0"
-                                      VerticalAlignment="Stretch">
-                                    <scottplot:WpfPlot x:Name="plot_DerivedTimeSeries"
-                                                       MinHeight="260"
-                                                       VerticalAlignment="Stretch" />
-                                </Grid>
-                            </TabItem>
-                            <TabItem x:Name="tab_DerivedStatistics"
-                                     Header="{Binding DerivedStatisticsTabTitle}">
-                                <Grid x:Name="grid_DerivedStatistics"
-                                      Margin="0,8,0,0"
-                                      VerticalAlignment="Stretch">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="*" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <scottplot:WpfPlot x:Name="plot_DerivedHistogram"
-                                                       MinHeight="260"
-                                                       VerticalAlignment="Stretch" />
-                                    <WrapPanel x:Name="wp_DerivedHistogramStats"
-                                               Grid.Row="1"
-                                               Margin="0,12,0,0"
-                                               ItemHeight="24"
-                                               ItemWidth="250">
-                                        <Label x:Name="txt_DerivedHistogramMean"
-                                               Margin="0,0,12,6"
-                                               Padding="0"
-                                               Content="Média: -" />
-                                        <Label x:Name="txt_DerivedHistogramMedian"
-                                               Margin="0,0,12,6"
-                                               Padding="0"
-                                               Content="Mediana: -" />
-                                        <Label x:Name="txt_DerivedHistogramSigma1"
-                                               Margin="0,0,12,6"
-                                               Padding="0"
-                                               Content="-1σ, +1σ: -" />
-                                        <Label x:Name="txt_DerivedHistogramSigma2"
-                                               Margin="0,0,12,6"
-                                               Padding="0"
-                                               Content="-2σ, +2σ: -" />
-                                        <Label x:Name="txt_DerivedHistogramLsl"
-                                               Margin="0,0,12,6"
-                                               Padding="0"
-                                               Content="LSL: -" />
-                                        <Label x:Name="txt_DerivedHistogramUsl"
-                                               Margin="0,0,12,6"
-                                               Padding="0"
-                                               Content="USL: -" />
-                                    </WrapPanel>
-                                </Grid>
-                            </TabItem>
                             <TabItem x:Name="tab_HantekHistogram"
                                      
                                      Header="{Binding HantekHistogramTabTitle}">
@@ -456,7 +456,7 @@
                                                Grid.Row="2"
                                                Margin="0,12,0,0"
                                                ItemHeight="24"
-                                               ItemWidth="250">
+                                               ItemWidth="180">
                                         <Label x:Name="txt_HantekHistogramMean"
                                                Margin="0,0,12,6"
                                                Padding="0"
@@ -578,7 +578,7 @@
                                                Grid.Row="2"
                                                Margin="0,12,0,0"
                                                ItemHeight="24"
-                                               ItemWidth="250">
+                                               ItemWidth="180">
                                         <Label x:Name="txt_HpHistogramMean"
                                                Margin="0,0,12,6"
                                                Padding="0"
@@ -644,6 +644,122 @@
                                                                 Width="1.4*" />
                                         </DataGrid.Columns>
                                     </DataGrid>
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="tab_DerivedTimeSeries"
+                                     Header="{Binding DerivedTimeSeriesTabTitle}">
+                                <Grid x:Name="grid_DerivedTimeSeries"
+                                      Margin="0,8,0,0"
+                                      VerticalAlignment="Stretch">
+                                    <scottplot:WpfPlot x:Name="plot_DerivedTimeSeries"
+                                                       MinHeight="260"
+                                                       VerticalAlignment="Stretch" />
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="tab_DerivedStatistics"
+                                     Header="{Binding DerivedStatisticsTabTitle}">
+                                <Grid x:Name="grid_DerivedStatistics"
+                                      Margin="0,8,0,0"
+                                      VerticalAlignment="Stretch">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <WrapPanel x:Name="wp_DerivedHistogramToggles"
+                                               Margin="0,0,0,10"
+                                               ItemHeight="28"
+                                               ItemWidth="110">
+                                        <CheckBox x:Name="chk_DerivedHistogramMeanLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="Média" />
+                                        <CheckBox x:Name="chk_DerivedHistogramMedianLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="Mediana" />
+                                        <CheckBox x:Name="chk_DerivedHistogramSigma1Line"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="-1σ, +1σ" />
+                                        <CheckBox x:Name="chk_DerivedHistogramSigma2Line"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="-2σ, +2σ" />
+                                        <CheckBox x:Name="chk_DerivedHistogramLslLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="LSL" />
+                                        <CheckBox x:Name="chk_DerivedHistogramUslLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="USL" />
+                                    </WrapPanel>
+                                    <scottplot:WpfPlot x:Name="plot_DerivedHistogram"
+                                                       Grid.Row="1"
+                                                       MinHeight="260"
+                                                       VerticalAlignment="Stretch" />
+                                    <WrapPanel x:Name="wp_DerivedHistogramStats"
+                                               Grid.Row="2"
+                                               Margin="0,12,0,0"
+                                               ItemHeight="24"
+                                               ItemWidth="180">
+                                        <Label x:Name="txt_DerivedHistogramMean"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               Content="Média: -" />
+                                        <Label x:Name="txt_DerivedHistogramMedian"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               Content="Mediana: -" />
+                                        <Label x:Name="txt_DerivedHistogramSigma1"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               Content="-1σ, +1σ: -" />
+                                        <Label x:Name="txt_DerivedHistogramSigma2"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               Content="-2σ, +2σ: -" />
+                                        <Label x:Name="txt_DerivedHistogramLsl"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               Content="LSL: -" />
+                                        <Label x:Name="txt_DerivedHistogramUsl"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               Content="USL: -" />
+                                    </WrapPanel>
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="tab_TestDescription"
+                                     Header="{Binding TestDescriptionTabTitle}">
+                                <Grid x:Name="grid_TestDescription"
+                                      Margin="0,8,0,0"
+                                      VerticalAlignment="Stretch">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="8" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Label x:Name="lbl_TestDescriptionSubtitle"
+                                           Grid.Row="0"
+                                           Margin="0,0,0,0"
+                                           Content="{Binding TestDescriptionSubtitle}"
+                                           FontWeight="SemiBold" />
+                                    <TextBox x:Name="tb_TestDescription"
+                                             Grid.Row="2"
+                                             AcceptsReturn="True"
+                                             VerticalAlignment="Stretch"
+                                             VerticalScrollBarVisibility="Visible"
+                                             HorizontalScrollBarVisibility="Disabled"
+                                             TextWrapping="Wrap"
+                                             Text="{Binding SessionDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </Grid>
                             </TabItem>
                         </TabControl>

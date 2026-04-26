@@ -52,7 +52,7 @@
               Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.8*" />
-                <ColumnDefinition Width="24" />
+                <ColumnDefinition Width="5" />
                 <ColumnDefinition Width="1*" />
             </Grid.ColumnDefinitions>
 
@@ -62,13 +62,13 @@
                      VerticalAlignment="Top"
                      d:Background="#FFFFFFFF"
                      d:BorderBrush="#FFD6E0EA">
-                    <Grid x:Name="grid_AcquisitionControls">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+                <Grid x:Name="grid_AcquisitionControls">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
 
                     <Label x:Name="txt_AcquisitionControlsTitle"
                            Padding="0"
@@ -232,219 +232,219 @@
                                     HorizontalAlignment="Left">
                             <StackPanel Margin="0,0,16,0"
                                         VerticalAlignment="Bottom">
-                            <TextBlock x:Name="txt_PeriodInlineLabel"
+                                <TextBlock x:Name="txt_PeriodInlineLabel"
                                        Opacity="0.72"
                                        d:Text="Período da coleta"
                                        Text="{Binding PeriodLabel}" />
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <ComboBox x:Name="cb_PeriodHours" Width="80">
-                                    <ComboBoxItem Content="00" />
-                                    <ComboBoxItem Content="01" />
-                                    <ComboBoxItem Content="02" />
-                                    <ComboBoxItem Content="03" />
-                                    <ComboBoxItem Content="04" />
-                                    <ComboBoxItem Content="05" />
-                                    <ComboBoxItem Content="06" />
-                                    <ComboBoxItem Content="07" />
-                                    <ComboBoxItem Content="08" />
-                                    <ComboBoxItem Content="09" />
-                                    <ComboBoxItem Content="10" />
-                                    <ComboBoxItem Content="11" />
-                                    <ComboBoxItem Content="12" />
-                                    <ComboBoxItem Content="13" />
-                                    <ComboBoxItem Content="14" />
-                                    <ComboBoxItem Content="15" />
-                                    <ComboBoxItem Content="16" />
-                                    <ComboBoxItem Content="17" />
-                                    <ComboBoxItem Content="18" />
-                                    <ComboBoxItem Content="19" />
-                                    <ComboBoxItem Content="20" />
-                                    <ComboBoxItem Content="21" />
-                                    <ComboBoxItem Content="22" />
-                                    <ComboBoxItem Content="23" />
-                                    <ComboBoxItem Content="24" />
-                                    <ComboBoxItem Content="25" />
-                                    <ComboBoxItem Content="26" />
-                                    <ComboBoxItem Content="27" />
-                                    <ComboBoxItem Content="28" />
-                                    <ComboBoxItem Content="29" />
-                                    <ComboBoxItem Content="30" />
-                                    <ComboBoxItem Content="31" />
-                                    <ComboBoxItem Content="32" />
-                                    <ComboBoxItem Content="33" />
-                                    <ComboBoxItem Content="34" />
-                                    <ComboBoxItem Content="35" />
-                                    <ComboBoxItem Content="36" />
-                                    <ComboBoxItem Content="37" />
-                                    <ComboBoxItem Content="38" />
-                                    <ComboBoxItem Content="39" />
-                                    <ComboBoxItem Content="40" />
-                                    <ComboBoxItem Content="41" />
-                                    <ComboBoxItem Content="42" />
-                                    <ComboBoxItem Content="43" />
-                                    <ComboBoxItem Content="44" />
-                                    <ComboBoxItem Content="45" />
-                                    <ComboBoxItem Content="46" />
-                                    <ComboBoxItem Content="47" />
-                                    <ComboBoxItem Content="48" />
-                                    <ComboBoxItem Content="49" />
-                                    <ComboBoxItem Content="50" />
-                                    <ComboBoxItem Content="51" />
-                                    <ComboBoxItem Content="52" />
-                                    <ComboBoxItem Content="53" />
-                                    <ComboBoxItem Content="54" />
-                                    <ComboBoxItem Content="55" />
-                                    <ComboBoxItem Content="56" />
-                                    <ComboBoxItem Content="57" />
-                                    <ComboBoxItem Content="58" />
-                                    <ComboBoxItem Content="59" />
-                                    <ComboBoxItem Content="60" />
-                                    <ComboBoxItem Content="61" />
-                                    <ComboBoxItem Content="62" />
-                                    <ComboBoxItem Content="63" />
-                                    <ComboBoxItem Content="64" />
-                                    <ComboBoxItem Content="65" />
-                                    <ComboBoxItem Content="66" />
-                                    <ComboBoxItem Content="67" />
-                                    <ComboBoxItem Content="68" />
-                                    <ComboBoxItem Content="69" />
-                                    <ComboBoxItem Content="70" />
-                                    <ComboBoxItem Content="71" />
-                                    <ComboBoxItem Content="72" />
-                                </ComboBox>
-                                <TextBlock Margin="6,6,6,0"
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <ComboBox x:Name="cb_PeriodHours" Width="80">
+                                        <ComboBoxItem Content="00" />
+                                        <ComboBoxItem Content="01" />
+                                        <ComboBoxItem Content="02" />
+                                        <ComboBoxItem Content="03" />
+                                        <ComboBoxItem Content="04" />
+                                        <ComboBoxItem Content="05" />
+                                        <ComboBoxItem Content="06" />
+                                        <ComboBoxItem Content="07" />
+                                        <ComboBoxItem Content="08" />
+                                        <ComboBoxItem Content="09" />
+                                        <ComboBoxItem Content="10" />
+                                        <ComboBoxItem Content="11" />
+                                        <ComboBoxItem Content="12" />
+                                        <ComboBoxItem Content="13" />
+                                        <ComboBoxItem Content="14" />
+                                        <ComboBoxItem Content="15" />
+                                        <ComboBoxItem Content="16" />
+                                        <ComboBoxItem Content="17" />
+                                        <ComboBoxItem Content="18" />
+                                        <ComboBoxItem Content="19" />
+                                        <ComboBoxItem Content="20" />
+                                        <ComboBoxItem Content="21" />
+                                        <ComboBoxItem Content="22" />
+                                        <ComboBoxItem Content="23" />
+                                        <ComboBoxItem Content="24" />
+                                        <ComboBoxItem Content="25" />
+                                        <ComboBoxItem Content="26" />
+                                        <ComboBoxItem Content="27" />
+                                        <ComboBoxItem Content="28" />
+                                        <ComboBoxItem Content="29" />
+                                        <ComboBoxItem Content="30" />
+                                        <ComboBoxItem Content="31" />
+                                        <ComboBoxItem Content="32" />
+                                        <ComboBoxItem Content="33" />
+                                        <ComboBoxItem Content="34" />
+                                        <ComboBoxItem Content="35" />
+                                        <ComboBoxItem Content="36" />
+                                        <ComboBoxItem Content="37" />
+                                        <ComboBoxItem Content="38" />
+                                        <ComboBoxItem Content="39" />
+                                        <ComboBoxItem Content="40" />
+                                        <ComboBoxItem Content="41" />
+                                        <ComboBoxItem Content="42" />
+                                        <ComboBoxItem Content="43" />
+                                        <ComboBoxItem Content="44" />
+                                        <ComboBoxItem Content="45" />
+                                        <ComboBoxItem Content="46" />
+                                        <ComboBoxItem Content="47" />
+                                        <ComboBoxItem Content="48" />
+                                        <ComboBoxItem Content="49" />
+                                        <ComboBoxItem Content="50" />
+                                        <ComboBoxItem Content="51" />
+                                        <ComboBoxItem Content="52" />
+                                        <ComboBoxItem Content="53" />
+                                        <ComboBoxItem Content="54" />
+                                        <ComboBoxItem Content="55" />
+                                        <ComboBoxItem Content="56" />
+                                        <ComboBoxItem Content="57" />
+                                        <ComboBoxItem Content="58" />
+                                        <ComboBoxItem Content="59" />
+                                        <ComboBoxItem Content="60" />
+                                        <ComboBoxItem Content="61" />
+                                        <ComboBoxItem Content="62" />
+                                        <ComboBoxItem Content="63" />
+                                        <ComboBoxItem Content="64" />
+                                        <ComboBoxItem Content="65" />
+                                        <ComboBoxItem Content="66" />
+                                        <ComboBoxItem Content="67" />
+                                        <ComboBoxItem Content="68" />
+                                        <ComboBoxItem Content="69" />
+                                        <ComboBoxItem Content="70" />
+                                        <ComboBoxItem Content="71" />
+                                        <ComboBoxItem Content="72" />
+                                    </ComboBox>
+                                    <TextBlock Margin="6,6,6,0"
                                            VerticalAlignment="Top"
                                            Text=":" />
-                                <ComboBox x:Name="cb_PeriodMinutes" Width="80">
-                                    <ComboBoxItem Content="00" />
-                                    <ComboBoxItem Content="01" />
-                                    <ComboBoxItem Content="02" />
-                                    <ComboBoxItem Content="03" />
-                                    <ComboBoxItem Content="04" />
-                                    <ComboBoxItem Content="05" />
-                                    <ComboBoxItem Content="06" />
-                                    <ComboBoxItem Content="07" />
-                                    <ComboBoxItem Content="08" />
-                                    <ComboBoxItem Content="09" />
-                                    <ComboBoxItem Content="10" />
-                                    <ComboBoxItem Content="11" />
-                                    <ComboBoxItem Content="12" />
-                                    <ComboBoxItem Content="13" />
-                                    <ComboBoxItem Content="14" />
-                                    <ComboBoxItem Content="15" />
-                                    <ComboBoxItem Content="16" />
-                                    <ComboBoxItem Content="17" />
-                                    <ComboBoxItem Content="18" />
-                                    <ComboBoxItem Content="19" />
-                                    <ComboBoxItem Content="20" />
-                                    <ComboBoxItem Content="21" />
-                                    <ComboBoxItem Content="22" />
-                                    <ComboBoxItem Content="23" />
-                                    <ComboBoxItem Content="24" />
-                                    <ComboBoxItem Content="25" />
-                                    <ComboBoxItem Content="26" />
-                                    <ComboBoxItem Content="27" />
-                                    <ComboBoxItem Content="28" />
-                                    <ComboBoxItem Content="29" />
-                                    <ComboBoxItem Content="30" />
-                                    <ComboBoxItem Content="31" />
-                                    <ComboBoxItem Content="32" />
-                                    <ComboBoxItem Content="33" />
-                                    <ComboBoxItem Content="34" />
-                                    <ComboBoxItem Content="35" />
-                                    <ComboBoxItem Content="36" />
-                                    <ComboBoxItem Content="37" />
-                                    <ComboBoxItem Content="38" />
-                                    <ComboBoxItem Content="39" />
-                                    <ComboBoxItem Content="40" />
-                                    <ComboBoxItem Content="41" />
-                                    <ComboBoxItem Content="42" />
-                                    <ComboBoxItem Content="43" />
-                                    <ComboBoxItem Content="44" />
-                                    <ComboBoxItem Content="45" />
-                                    <ComboBoxItem Content="46" />
-                                    <ComboBoxItem Content="47" />
-                                    <ComboBoxItem Content="48" />
-                                    <ComboBoxItem Content="49" />
-                                    <ComboBoxItem Content="50" />
-                                    <ComboBoxItem Content="51" />
-                                    <ComboBoxItem Content="52" />
-                                    <ComboBoxItem Content="53" />
-                                    <ComboBoxItem Content="54" />
-                                    <ComboBoxItem Content="55" />
-                                    <ComboBoxItem Content="56" />
-                                    <ComboBoxItem Content="57" />
-                                    <ComboBoxItem Content="58" />
-                                    <ComboBoxItem Content="59" />
-                                </ComboBox>
-                                <TextBlock Margin="6,6,6,0"
+                                    <ComboBox x:Name="cb_PeriodMinutes" Width="80">
+                                        <ComboBoxItem Content="00" />
+                                        <ComboBoxItem Content="01" />
+                                        <ComboBoxItem Content="02" />
+                                        <ComboBoxItem Content="03" />
+                                        <ComboBoxItem Content="04" />
+                                        <ComboBoxItem Content="05" />
+                                        <ComboBoxItem Content="06" />
+                                        <ComboBoxItem Content="07" />
+                                        <ComboBoxItem Content="08" />
+                                        <ComboBoxItem Content="09" />
+                                        <ComboBoxItem Content="10" />
+                                        <ComboBoxItem Content="11" />
+                                        <ComboBoxItem Content="12" />
+                                        <ComboBoxItem Content="13" />
+                                        <ComboBoxItem Content="14" />
+                                        <ComboBoxItem Content="15" />
+                                        <ComboBoxItem Content="16" />
+                                        <ComboBoxItem Content="17" />
+                                        <ComboBoxItem Content="18" />
+                                        <ComboBoxItem Content="19" />
+                                        <ComboBoxItem Content="20" />
+                                        <ComboBoxItem Content="21" />
+                                        <ComboBoxItem Content="22" />
+                                        <ComboBoxItem Content="23" />
+                                        <ComboBoxItem Content="24" />
+                                        <ComboBoxItem Content="25" />
+                                        <ComboBoxItem Content="26" />
+                                        <ComboBoxItem Content="27" />
+                                        <ComboBoxItem Content="28" />
+                                        <ComboBoxItem Content="29" />
+                                        <ComboBoxItem Content="30" />
+                                        <ComboBoxItem Content="31" />
+                                        <ComboBoxItem Content="32" />
+                                        <ComboBoxItem Content="33" />
+                                        <ComboBoxItem Content="34" />
+                                        <ComboBoxItem Content="35" />
+                                        <ComboBoxItem Content="36" />
+                                        <ComboBoxItem Content="37" />
+                                        <ComboBoxItem Content="38" />
+                                        <ComboBoxItem Content="39" />
+                                        <ComboBoxItem Content="40" />
+                                        <ComboBoxItem Content="41" />
+                                        <ComboBoxItem Content="42" />
+                                        <ComboBoxItem Content="43" />
+                                        <ComboBoxItem Content="44" />
+                                        <ComboBoxItem Content="45" />
+                                        <ComboBoxItem Content="46" />
+                                        <ComboBoxItem Content="47" />
+                                        <ComboBoxItem Content="48" />
+                                        <ComboBoxItem Content="49" />
+                                        <ComboBoxItem Content="50" />
+                                        <ComboBoxItem Content="51" />
+                                        <ComboBoxItem Content="52" />
+                                        <ComboBoxItem Content="53" />
+                                        <ComboBoxItem Content="54" />
+                                        <ComboBoxItem Content="55" />
+                                        <ComboBoxItem Content="56" />
+                                        <ComboBoxItem Content="57" />
+                                        <ComboBoxItem Content="58" />
+                                        <ComboBoxItem Content="59" />
+                                    </ComboBox>
+                                    <TextBlock Margin="6,6,6,0"
                                            VerticalAlignment="Top"
                                            Text=":" />
-                                <ComboBox x:Name="cb_PeriodSeconds" Width="80">
-                                    <ComboBoxItem Content="00" />
-                                    <ComboBoxItem Content="01" />
-                                    <ComboBoxItem Content="02" />
-                                    <ComboBoxItem Content="03" />
-                                    <ComboBoxItem Content="04" />
-                                    <ComboBoxItem Content="05" />
-                                    <ComboBoxItem Content="06" />
-                                    <ComboBoxItem Content="07" />
-                                    <ComboBoxItem Content="08" />
-                                    <ComboBoxItem Content="09" />
-                                    <ComboBoxItem Content="10" />
-                                    <ComboBoxItem Content="11" />
-                                    <ComboBoxItem Content="12" />
-                                    <ComboBoxItem Content="13" />
-                                    <ComboBoxItem Content="14" />
-                                    <ComboBoxItem Content="15" />
-                                    <ComboBoxItem Content="16" />
-                                    <ComboBoxItem Content="17" />
-                                    <ComboBoxItem Content="18" />
-                                    <ComboBoxItem Content="19" />
-                                    <ComboBoxItem Content="20" />
-                                    <ComboBoxItem Content="21" />
-                                    <ComboBoxItem Content="22" />
-                                    <ComboBoxItem Content="23" />
-                                    <ComboBoxItem Content="24" />
-                                    <ComboBoxItem Content="25" />
-                                    <ComboBoxItem Content="26" />
-                                    <ComboBoxItem Content="27" />
-                                    <ComboBoxItem Content="28" />
-                                    <ComboBoxItem Content="29" />
-                                    <ComboBoxItem Content="30" />
-                                    <ComboBoxItem Content="31" />
-                                    <ComboBoxItem Content="32" />
-                                    <ComboBoxItem Content="33" />
-                                    <ComboBoxItem Content="34" />
-                                    <ComboBoxItem Content="35" />
-                                    <ComboBoxItem Content="36" />
-                                    <ComboBoxItem Content="37" />
-                                    <ComboBoxItem Content="38" />
-                                    <ComboBoxItem Content="39" />
-                                    <ComboBoxItem Content="40" />
-                                    <ComboBoxItem Content="41" />
-                                    <ComboBoxItem Content="42" />
-                                    <ComboBoxItem Content="43" />
-                                    <ComboBoxItem Content="44" />
-                                    <ComboBoxItem Content="45" />
-                                    <ComboBoxItem Content="46" />
-                                    <ComboBoxItem Content="47" />
-                                    <ComboBoxItem Content="48" />
-                                    <ComboBoxItem Content="49" />
-                                    <ComboBoxItem Content="50" />
-                                    <ComboBoxItem Content="51" />
-                                    <ComboBoxItem Content="52" />
-                                    <ComboBoxItem Content="53" />
-                                    <ComboBoxItem Content="54" />
-                                    <ComboBoxItem Content="55" />
-                                    <ComboBoxItem Content="56" />
-                                    <ComboBoxItem Content="57" />
-                                    <ComboBoxItem Content="58" />
-                                    <ComboBoxItem Content="59" />
-                                </ComboBox>
+                                    <ComboBox x:Name="cb_PeriodSeconds" Width="80">
+                                        <ComboBoxItem Content="00" />
+                                        <ComboBoxItem Content="01" />
+                                        <ComboBoxItem Content="02" />
+                                        <ComboBoxItem Content="03" />
+                                        <ComboBoxItem Content="04" />
+                                        <ComboBoxItem Content="05" />
+                                        <ComboBoxItem Content="06" />
+                                        <ComboBoxItem Content="07" />
+                                        <ComboBoxItem Content="08" />
+                                        <ComboBoxItem Content="09" />
+                                        <ComboBoxItem Content="10" />
+                                        <ComboBoxItem Content="11" />
+                                        <ComboBoxItem Content="12" />
+                                        <ComboBoxItem Content="13" />
+                                        <ComboBoxItem Content="14" />
+                                        <ComboBoxItem Content="15" />
+                                        <ComboBoxItem Content="16" />
+                                        <ComboBoxItem Content="17" />
+                                        <ComboBoxItem Content="18" />
+                                        <ComboBoxItem Content="19" />
+                                        <ComboBoxItem Content="20" />
+                                        <ComboBoxItem Content="21" />
+                                        <ComboBoxItem Content="22" />
+                                        <ComboBoxItem Content="23" />
+                                        <ComboBoxItem Content="24" />
+                                        <ComboBoxItem Content="25" />
+                                        <ComboBoxItem Content="26" />
+                                        <ComboBoxItem Content="27" />
+                                        <ComboBoxItem Content="28" />
+                                        <ComboBoxItem Content="29" />
+                                        <ComboBoxItem Content="30" />
+                                        <ComboBoxItem Content="31" />
+                                        <ComboBoxItem Content="32" />
+                                        <ComboBoxItem Content="33" />
+                                        <ComboBoxItem Content="34" />
+                                        <ComboBoxItem Content="35" />
+                                        <ComboBoxItem Content="36" />
+                                        <ComboBoxItem Content="37" />
+                                        <ComboBoxItem Content="38" />
+                                        <ComboBoxItem Content="39" />
+                                        <ComboBoxItem Content="40" />
+                                        <ComboBoxItem Content="41" />
+                                        <ComboBoxItem Content="42" />
+                                        <ComboBoxItem Content="43" />
+                                        <ComboBoxItem Content="44" />
+                                        <ComboBoxItem Content="45" />
+                                        <ComboBoxItem Content="46" />
+                                        <ComboBoxItem Content="47" />
+                                        <ComboBoxItem Content="48" />
+                                        <ComboBoxItem Content="49" />
+                                        <ComboBoxItem Content="50" />
+                                        <ComboBoxItem Content="51" />
+                                        <ComboBoxItem Content="52" />
+                                        <ComboBoxItem Content="53" />
+                                        <ComboBoxItem Content="54" />
+                                        <ComboBoxItem Content="55" />
+                                        <ComboBoxItem Content="56" />
+                                        <ComboBoxItem Content="57" />
+                                        <ComboBoxItem Content="58" />
+                                        <ComboBoxItem Content="59" />
+                                    </ComboBox>
+                                </StackPanel>
                             </StackPanel>
-                        </StackPanel>
-                        <Button x:Name="btn_StartAcquisition"
+                            <Button x:Name="btn_StartAcquisition"
                                 MinWidth="96"
                                 Padding="10,4"
                                 FontSize="12"
@@ -452,51 +452,51 @@
                                 IsEnabled="{Binding CanStartAcquisition}"
                                 VerticalAlignment="Bottom"
                                 Margin="0,22,0,0">
-                            <Button.Style>
-                                <Style TargetType="Button">
-                                    <Setter Property="Background" Value="{DynamicResource StartButtonBackgroundBrush}" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource StartButtonBorderBrush}" />
-                                    <Setter Property="Foreground" Value="White" />
-                                    <Setter Property="BorderThickness" Value="1" />
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border x:Name="ButtonBorder"
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="{DynamicResource StartButtonBackgroundBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource StartButtonBorderBrush}" />
+                                        <Setter Property="Foreground" Value="White" />
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="ButtonBorder"
                                                         Background="{TemplateBinding Background}"
                                                         BorderBrush="{TemplateBinding BorderBrush}"
                                                         BorderThickness="{TemplateBinding BorderThickness}"
                                                         CornerRadius="8"
                                                         SnapsToDevicePixels="True">
-                                                    <ContentPresenter HorizontalAlignment="Center"
+                                                        <ContentPresenter HorizontalAlignment="Center"
                                                                       VerticalAlignment="Center"
                                                                       Margin="{TemplateBinding Padding}" />
-                                                </Border>
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
-                                    <Style.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource StartButtonHoverBrush}" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource StartButtonHoverBrush}" />
-                                            <Setter Property="Foreground" Value="White" />
-                                        </Trigger>
-                                        <Trigger Property="IsPressed" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource StartButtonPressedBrush}" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource StartButtonPressedBrush}" />
-                                            <Setter Property="Foreground" Value="White" />
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Play24" Foreground="White" />
-                                <TextBlock Margin="8,0,0,0"
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource StartButtonHoverBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource StartButtonHoverBrush}" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource StartButtonPressedBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource StartButtonPressedBrush}" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Play24" Foreground="White" />
+                                    <TextBlock Margin="8,0,0,0"
                                            VerticalAlignment="Center"
                                            Foreground="White"
                                            Text="{Binding StartButton}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="btn_PauseAcquisition"
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="btn_PauseAcquisition"
                                 MinWidth="96"
                                 Padding="10,4"
                                 FontSize="12"
@@ -504,50 +504,50 @@
                                 IsEnabled="{Binding CanPauseAcquisition}"
                                 VerticalAlignment="Bottom"
                                 Margin="12,22,0,0">
-                            <Button.Style>
-                                <Style TargetType="Button">
-                                    <Setter Property="Background" Value="{DynamicResource PauseButtonBackgroundBrush}" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource PauseButtonBorderBrush}" />
-                                    <Setter Property="Foreground" Value="White" />
-                                    <Setter Property="BorderThickness" Value="1" />
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border x:Name="ButtonBorder"
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="{DynamicResource PauseButtonBackgroundBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource PauseButtonBorderBrush}" />
+                                        <Setter Property="Foreground" Value="White" />
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="ButtonBorder"
                                                         Background="{TemplateBinding Background}"
                                                         BorderBrush="{TemplateBinding BorderBrush}"
                                                         BorderThickness="{TemplateBinding BorderThickness}"
                                                         CornerRadius="8"
                                                         SnapsToDevicePixels="True">
-                                                    <ContentPresenter HorizontalAlignment="Center"
+                                                        <ContentPresenter HorizontalAlignment="Center"
                                                                       VerticalAlignment="Center"
                                                                       Margin="{TemplateBinding Padding}" />
-                                                </Border>
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
-                                    <Style.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource PauseButtonHoverBrush}" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource PauseButtonHoverBrush}" />
-                                            <Setter Property="Foreground" Value="White" />
-                                        </Trigger>
-                                        <Trigger Property="IsPressed" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource PauseButtonPressedBrush}" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource PauseButtonPressedBrush}" />
-                                            <Setter Property="Foreground" Value="White" />
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Pause24" Foreground="White" />
-                                <TextBlock Margin="8,0,0,0"
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource PauseButtonHoverBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource PauseButtonHoverBrush}" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource PauseButtonPressedBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource PauseButtonPressedBrush}" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Pause24" Foreground="White" />
+                                    <TextBlock Margin="8,0,0,0"
                                            VerticalAlignment="Center"
                                            Foreground="White"
                                            Text="{Binding PauseButton}" />
-                            </StackPanel>
-                        </Button>
+                                </StackPanel>
+                            </Button>
                             <Button x:Name="btn_StopAcquisition"
                                     MinWidth="96"
                                     Padding="10,4"
@@ -668,58 +668,58 @@
                                     BorderBrush="#FF182230"
                                     BorderThickness="1"
                                     CornerRadius="14">
-                        <Grid x:Name="grid_MeterDisplayPanel">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
+                                <Grid x:Name="grid_MeterDisplayPanel">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
 
-                            <DockPanel x:Name="dock_MeterDisplayTop">
-                                <TextBlock x:Name="txt_DisplayHeader"
+                                    <DockPanel x:Name="dock_MeterDisplayTop">
+                                        <TextBlock x:Name="txt_DisplayHeader"
                                            FontWeight="SemiBold"
                                            Foreground="#FF9ED4FF"
                                            Opacity="0.92"
                                            d:Text="HDM3065"
                                            Text="{Binding HantekDisplayHeader}" />
-                                <TextBlock x:Name="txt_DisplayMode"
+                                        <TextBlock x:Name="txt_DisplayMode"
                                            Margin="12,0,0,0"
                                            FontFamily="Digital-7 Mono"
                                            FontSize="20"
                                            Foreground="#FF5CB6FF"
                                            d:Text="VDC"
                                            Text="{Binding HantekDisplayMode}" />
-                                <TextBlock x:Name="txt_DisplayRange"
+                                        <TextBlock x:Name="txt_DisplayRange"
                                            Margin="12,2,0,0"
                                            HorizontalAlignment="Right"
                                            Foreground="#FF88C9FF"
                                            Opacity="0.82"
                                            d:Text="Auto Range"
                                            Text="{Binding HantekDisplayRange}" />
-                            </DockPanel>
-                            <DockPanel x:Name="dock_MeterDisplayValue"
+                                    </DockPanel>
+                                    <DockPanel x:Name="dock_MeterDisplayValue"
                                        Grid.Row="1"
                                        Margin="0,10,0,0"
                                        LastChildFill="False"
                                        VerticalAlignment="Center">
-                                <TextBlock x:Name="txt_DisplayValue"
+                                        <TextBlock x:Name="txt_DisplayValue"
                                            FontFamily="Digital-7 Mono"
                                            FontSize="42"
                                            FontWeight="SemiBold"
                                            Foreground="#FF68C0FF"
                                            d:Text="100.086"
                                            Text="{Binding HantekDisplayValue}" />
-                                <TextBlock x:Name="txt_DisplayUnit"
+                                        <TextBlock x:Name="txt_DisplayUnit"
                                            Margin="12,14,0,0"
                                            FontFamily="Digital-7 Mono"
                                            FontSize="22"
                                            Foreground="#FF8ED1FF"
                                            d:Text="V"
                                            Text="{Binding HantekDisplayUnit}" />
-                            </DockPanel>
+                                    </DockPanel>
 
-                            <TextBlock x:Name="txt_DisplayStatus"
+                                    <TextBlock x:Name="txt_DisplayStatus"
                                        Grid.Row="2"
                                        Margin="0,8,0,0"
                                        Foreground="#FF78B8EA"
@@ -727,34 +727,34 @@
                                        d:Text="Instrumento pronto"
                                        Text="{Binding HantekDisplayStatus}" />
 
-                            <StackPanel x:Name="sp_DisplayElapsed"
+                                    <StackPanel x:Name="sp_DisplayElapsed"
                                         Grid.Row="3"
                                         Margin="0,14,0,0"
                                         Orientation="Horizontal"
                                         HorizontalAlignment="Right"
                                         Visibility="Collapsed">
-                                <TextBlock x:Name="txt_ElapsedLabel"
+                                        <TextBlock x:Name="txt_ElapsedLabel"
                                            Margin="0,4,10,0"
                                            VerticalAlignment="Center"
                                            Foreground="#FF78B8EA"
                                            Opacity="0.82"
                                            d:Text="Cronômetro"
                                            Text="{Binding ElapsedLabel}" />
-                                <Border x:Name="border_ElapsedTimer"
+                                        <Border x:Name="border_ElapsedTimer"
                                         Padding="12,8"
                                         Background="#FF101924"
                                         BorderBrush="#FF1F344A"
                                         BorderThickness="1"
                                         CornerRadius="10">
-                                    <TextBlock x:Name="txt_ElapsedValue"
+                                            <TextBlock x:Name="txt_ElapsedValue"
                                                FontFamily="Digital-7 Mono"
                                                FontSize="20"
                                                Foreground="#FF8ED1FF"
                                                d:Text="00:12:43"
                                                Text="{Binding ElapsedValue}" />
-                                </Border>
-                            </StackPanel>
-                        </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
                             </Border>
                         </TabItem>
 
@@ -769,58 +769,58 @@
                                     BorderBrush="#FF182230"
                                     BorderThickness="1"
                                     CornerRadius="14">
-                        <Grid x:Name="grid_MeterDisplayPanelHp">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
+                                <Grid x:Name="grid_MeterDisplayPanelHp">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
 
-                            <DockPanel x:Name="dock_MeterDisplayTopHp">
-                                <TextBlock x:Name="txt_DisplayHeaderHp"
+                                    <DockPanel x:Name="dock_MeterDisplayTopHp">
+                                        <TextBlock x:Name="txt_DisplayHeaderHp"
                                            FontWeight="SemiBold"
                                            Foreground="#FF9ED4FF"
                                            Opacity="0.92"
                                            d:Text="HP 3478A"
                                            Text="{Binding HpDisplayHeader}" />
-                                <TextBlock x:Name="txt_DisplayModeHp"
+                                        <TextBlock x:Name="txt_DisplayModeHp"
                                            Margin="12,0,0,0"
                                            FontFamily="Digital-7 Mono"
                                            FontSize="20"
                                            Foreground="#FF5CB6FF"
                                            d:Text="VDC"
                                            Text="{Binding HpDisplayMode}" />
-                                <TextBlock x:Name="txt_DisplayRangeHp"
+                                        <TextBlock x:Name="txt_DisplayRangeHp"
                                            Margin="12,2,0,0"
                                            HorizontalAlignment="Right"
                                            Foreground="#FF88C9FF"
                                            Opacity="0.82"
                                            d:Text="30 V Range"
                                            Text="{Binding HpDisplayRange}" />
-                            </DockPanel>
-                            <DockPanel x:Name="dock_MeterDisplayValueHp"
+                                    </DockPanel>
+                                    <DockPanel x:Name="dock_MeterDisplayValueHp"
                                        Grid.Row="1"
                                        Margin="0,10,0,0"
                                        LastChildFill="False"
                                        VerticalAlignment="Center">
-                                <TextBlock x:Name="txt_DisplayValueHp"
+                                        <TextBlock x:Name="txt_DisplayValueHp"
                                            FontFamily="Digital-7 Mono"
                                            FontSize="42"
                                            FontWeight="SemiBold"
                                            Foreground="#FF68C0FF"
                                            d:Text="100.214"
                                            Text="{Binding HpDisplayValue}" />
-                                <TextBlock x:Name="txt_DisplayUnitHp"
+                                        <TextBlock x:Name="txt_DisplayUnitHp"
                                            Margin="12,14,0,0"
                                            FontFamily="Digital-7 Mono"
                                            FontSize="22"
                                            Foreground="#FF8ED1FF"
                                            d:Text="V"
                                            Text="{Binding HpDisplayUnit}" />
-                            </DockPanel>
+                                    </DockPanel>
 
-                            <TextBlock x:Name="txt_DisplayStatusHp"
+                                    <TextBlock x:Name="txt_DisplayStatusHp"
                                        Grid.Row="2"
                                        Margin="0,8,0,0"
                                        Foreground="#FF78B8EA"
@@ -828,34 +828,34 @@
                                        d:Text="Instrumento pronto"
                                        Text="{Binding HpDisplayStatus}" />
 
-                            <StackPanel x:Name="sp_DisplayElapsedHp"
+                                    <StackPanel x:Name="sp_DisplayElapsedHp"
                                         Grid.Row="3"
                                         Margin="0,14,0,0"
                                         Orientation="Horizontal"
                                         HorizontalAlignment="Right"
                                         Visibility="Collapsed">
-                                <TextBlock x:Name="txt_ElapsedLabelHp"
+                                        <TextBlock x:Name="txt_ElapsedLabelHp"
                                            Margin="0,4,10,0"
                                            VerticalAlignment="Center"
                                            Foreground="#FF78B8EA"
                                            Opacity="0.82"
                                            d:Text="Cronômetro"
                                            Text="{Binding ElapsedLabel}" />
-                                <Border x:Name="border_ElapsedTimerHp"
+                                        <Border x:Name="border_ElapsedTimerHp"
                                         Padding="12,8"
                                         Background="#FF101924"
                                         BorderBrush="#FF1F344A"
                                         BorderThickness="1"
                                         CornerRadius="10">
-                                    <TextBlock x:Name="txt_ElapsedValueHp"
+                                            <TextBlock x:Name="txt_ElapsedValueHp"
                                                FontFamily="Digital-7 Mono"
                                                FontSize="20"
                                                Foreground="#FF8ED1FF"
                                                d:Text="00:12:43"
                                                Text="{Binding ElapsedValue}" />
-                                </Border>
-                            </StackPanel>
-                        </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
                             </Border>
                         </TabItem>
                     </TabControl>
@@ -918,9 +918,9 @@
                       Margin="0,16,0,0"
                       VerticalAlignment="Stretch">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2.1*" />
-                        <ColumnDefinition Width="20" />
-                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="836*" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="380*" />
                     </Grid.ColumnDefinitions>
 
                     <Border x:Name="border_SignalPlotHost"
@@ -929,8 +929,7 @@
                             BorderBrush="{DynamicResource ShellPaneBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="12"
-                            Padding="12"
-                            VerticalAlignment="Stretch">
+                            Padding="12" Grid.ColumnSpan="2" Margin="0,0,5,0">
                         <Grid x:Name="grid_SignalPlot"
                               VerticalAlignment="Stretch">
                             <Grid.RowDefinitions>
@@ -962,8 +961,7 @@
                             BorderBrush="{DynamicResource ShellPaneBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="12"
-                            Padding="12"
-                            VerticalAlignment="Stretch">
+                            Padding="12">
                         <Grid x:Name="grid_SamplesGrid"
                               VerticalAlignment="Stretch">
                             <Grid.RowDefinitions>

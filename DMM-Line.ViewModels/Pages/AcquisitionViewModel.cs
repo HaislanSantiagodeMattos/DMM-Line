@@ -2,6 +2,7 @@
 using System.Globalization;
 using DMM_Line.Common.Instruments;
 using DMM_Line.Common.Tests;
+using DMM_Line.ViewModels.Formatting;
 using DMM_Line.ViewModels.Localization;
 using DMM_Line.ViewModels.Services;
 
@@ -216,6 +217,7 @@ namespace DMM_Line.ViewModels.Pages
             get => _selectedHantekMeasurementType;
             set
             {
+                value = MeasurementPresentation.NormalizeMeasurementType(value);
                 if (SetProperty(ref _selectedHantekMeasurementType, value))
                 {
                     UpdateHantekRangeOptions(value);
@@ -256,6 +258,7 @@ namespace DMM_Line.ViewModels.Pages
             get => _selectedHpMeasurementType;
             set
             {
+                value = MeasurementPresentation.NormalizeMeasurementType(value);
                 if (SetProperty(ref _selectedHpMeasurementType, value))
                 {
                     UpdateHpRangeOptions(value);
@@ -345,7 +348,7 @@ namespace DMM_Line.ViewModels.Pages
         {
             return new HantekTestConfiguration(
                 IsHantekConnected,
-                SelectedHantekMeasurementType,
+                MeasurementPresentation.NormalizeMeasurementType(SelectedHantekMeasurementType),
                 SelectedHantekNplc,
                 SelectedHantekSampleRate,
                 SelectedHantekRange,
@@ -360,7 +363,7 @@ namespace DMM_Line.ViewModels.Pages
 
             return new HpTestConfiguration(
                 IsHpConnected,
-                SelectedHpMeasurementType,
+                MeasurementPresentation.NormalizeMeasurementType(SelectedHpMeasurementType),
                 SelectedHpResolution,
                 SelectedHpSampleRate,
                 SelectedHpRange,
@@ -374,7 +377,7 @@ namespace DMM_Line.ViewModels.Pages
                 ? SelectedHantekMeasurementType
                 : SelectedHpMeasurementType;
 
-            return ResolveMeasurementUnit(measurementType);
+            return MeasurementPresentation.DecorateDisplayedUnit(measurementType, ResolveMeasurementUnit(measurementType));
         }
 
         public async Task ApplyHantekConfigurationAsync(string? nplc, string? sampleRate, string? measurementType, string? range)
@@ -666,9 +669,9 @@ namespace DMM_Line.ViewModels.Pages
 
         public string? GetMeasurementType(InstrumentKind kind)
         {
-            return kind == InstrumentKind.HantekHdm3065
+            return MeasurementPresentation.NormalizeMeasurementType(kind == InstrumentKind.HantekHdm3065
                 ? SelectedHantekMeasurementType
-                : SelectedHpMeasurementType;
+                : SelectedHpMeasurementType);
         }
 
         public string? GetSampleRate(InstrumentKind kind)
@@ -1318,15 +1321,16 @@ namespace DMM_Line.ViewModels.Pages
 
         private void UpdateDisplay(InstrumentKind kind, string measurementType, string? range, string? precisionSetting, string? sampleRate)
         {
+            string normalizedMeasurementType = MeasurementPresentation.NormalizeMeasurementType(measurementType);
             string normalizedRange = string.IsNullOrWhiteSpace(range) ? string.Empty : range;
-            string unit = ResolveMeasurementUnit(measurementType);
+            string unit = MeasurementPresentation.DecorateDisplayedUnit(normalizedMeasurementType, ResolveMeasurementUnit(normalizedMeasurementType));
 
             if (kind == InstrumentKind.HantekHdm3065)
             {
-                HantekDisplayMode = measurementType;
+                HantekDisplayMode = normalizedMeasurementType;
                 HantekDisplayRange = normalizedRange;
                 HantekDisplayUnit = unit;
-                HantekDisplayStatus = BuildStatusText(measurementType, normalizedRange, precisionSetting, sampleRate);
+                HantekDisplayStatus = BuildStatusText(normalizedMeasurementType, normalizedRange, precisionSetting, sampleRate);
                 OnPropertyChanged(nameof(DisplayMode));
                 OnPropertyChanged(nameof(DisplayRange));
                 OnPropertyChanged(nameof(DisplayUnit));
@@ -1334,10 +1338,10 @@ namespace DMM_Line.ViewModels.Pages
             }
             else
             {
-                HpDisplayMode = measurementType;
+                HpDisplayMode = normalizedMeasurementType;
                 HpDisplayRange = normalizedRange;
                 HpDisplayUnit = unit;
-                HpDisplayStatus = BuildStatusText(measurementType, normalizedRange, precisionSetting, sampleRate);
+                HpDisplayStatus = BuildStatusText(normalizedMeasurementType, normalizedRange, precisionSetting, sampleRate);
             }
         }
 

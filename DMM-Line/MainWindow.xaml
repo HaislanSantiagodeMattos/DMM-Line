@@ -30,9 +30,6 @@
         <DataTemplate DataType="{x:Type pageViewModels:TestsViewModel}">
             <views:TestsView />
         </DataTemplate>
-        <DataTemplate DataType="{x:Type pageViewModels:ReportViewModel}">
-            <views:ReportView />
-        </DataTemplate>
         <DataTemplate DataType="{x:Type pageViewModels:SettingsViewModel}">
             <views:Settings />
         </DataTemplate>
@@ -123,16 +120,6 @@
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon x:Name="ico_Tests"
                                            Symbol="DocumentData24"
-                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" />
-                        </ui:NavigationViewItem.Icon>
-                    </ui:NavigationViewItem>
-                    <ui:NavigationViewItem x:Name="navItem_Reports"
-                                           Content="{Binding DataContext.NavReports, ElementName=RootWindow}"
-                                           Command="{Binding DataContext.ShowReportsCommand, ElementName=RootWindow}"
-                                           Foreground="{DynamicResource ShellPrimaryForegroundBrush}" Width="181">
-                        <ui:NavigationViewItem.Icon>
-                            <ui:SymbolIcon x:Name="ico_Reports"
-                                           Symbol="DocumentTable24"
                                            Foreground="{DynamicResource ShellPrimaryForegroundBrush}" />
                         </ui:NavigationViewItem.Icon>
                     </ui:NavigationViewItem>
