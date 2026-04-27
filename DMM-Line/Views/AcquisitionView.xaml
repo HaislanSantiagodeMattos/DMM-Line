@@ -237,7 +237,10 @@
                                        d:Text="Período da coleta"
                                        Text="{Binding PeriodLabel}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                    <ComboBox x:Name="cb_PeriodHours" Width="80">
+                                    <ComboBox x:Name="cb_PeriodHours"
+                                              Width="80"
+                                              SelectedValuePath="Content"
+                                              SelectedValue="{Binding SelectedPeriodHours, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                                         <ComboBoxItem Content="00" />
                                         <ComboBoxItem Content="01" />
                                         <ComboBoxItem Content="02" />
@@ -315,7 +318,10 @@
                                     <TextBlock Margin="6,6,6,0"
                                            VerticalAlignment="Top"
                                            Text=":" />
-                                    <ComboBox x:Name="cb_PeriodMinutes" Width="80">
+                                    <ComboBox x:Name="cb_PeriodMinutes"
+                                              Width="80"
+                                              SelectedValuePath="Content"
+                                              SelectedValue="{Binding SelectedPeriodMinutes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                                         <ComboBoxItem Content="00" />
                                         <ComboBoxItem Content="01" />
                                         <ComboBoxItem Content="02" />
@@ -380,7 +386,10 @@
                                     <TextBlock Margin="6,6,6,0"
                                            VerticalAlignment="Top"
                                            Text=":" />
-                                    <ComboBox x:Name="cb_PeriodSeconds" Width="80">
+                                    <ComboBox x:Name="cb_PeriodSeconds"
+                                              Width="80"
+                                              SelectedValuePath="Content"
+                                              SelectedValue="{Binding SelectedPeriodSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                                         <ComboBoxItem Content="00" />
                                         <ComboBoxItem Content="01" />
                                         <ComboBoxItem Content="02" />

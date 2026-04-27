@@ -2,6 +2,7 @@
 using System.Globalization;
 using DMM_Line.Common.Instruments;
 using DMM_Line.Common.Tests;
+using DMM_Line.Common.Workspace;
 using DMM_Line.ViewModels.Formatting;
 using DMM_Line.ViewModels.Localization;
 using DMM_Line.ViewModels.Services;
@@ -13,6 +14,8 @@ namespace DMM_Line.ViewModels.Pages
         private readonly IInstrumentConnectionService? _instrumentConnectionService;
         private readonly IHp3478ASettingsService _hp3478ASettingsService;
         private readonly IAcquisitionTestFileService? _acquisitionTestFileService;
+        private readonly IWorkspaceFileService? _workspaceFileService;
+        private readonly IUserDialogService? _userDialogService;
         private string? _selectedHantekNplc;
         private string? _selectedHantekSampleRate;
         private string? _selectedHantekMeasurementType;
@@ -32,6 +35,9 @@ namespace DMM_Line.ViewModels.Pages
         private string _hantekDisplayValue = string.Empty;
         private string _hpDisplayValue = string.Empty;
         private string _elapsedValue = "00:00:00";
+        private string _selectedPeriodHours = "00";
+        private string _selectedPeriodMinutes = "00";
+        private string _selectedPeriodSeconds = "00";
         private string? _lastAppliedHantekFunction;
         private string? _lastConfirmedHantekRange;
         private string? _lastConfirmedHpRange;
@@ -39,7 +45,7 @@ namespace DMM_Line.ViewModels.Pages
         private bool _isAcquisitionPaused;
 
         public AcquisitionViewModel()
-            : this(new LocalizationService(), instrumentConnectionService: null, new Hp3478ASettingsService(), acquisitionTestFileService: null)
+            : this(new LocalizationService(), instrumentConnectionService: null, new Hp3478ASettingsService(), acquisitionTestFileService: null, workspaceFileService: null, userDialogService: null)
         {
         }
 
@@ -47,12 +53,16 @@ namespace DMM_Line.ViewModels.Pages
             LocalizationService localizationService,
             IInstrumentConnectionService? instrumentConnectionService,
             IHp3478ASettingsService hp3478ASettingsService,
-            IAcquisitionTestFileService? acquisitionTestFileService)
+            IAcquisitionTestFileService? acquisitionTestFileService,
+            IWorkspaceFileService? workspaceFileService,
+            IUserDialogService? userDialogService)
             : base(localizationService)
         {
             _instrumentConnectionService = instrumentConnectionService;
             _hp3478ASettingsService = hp3478ASettingsService;
             _acquisitionTestFileService = acquisitionTestFileService;
+            _workspaceFileService = workspaceFileService;
+            _userDialogService = userDialogService;
 
             HantekSampleRows = new ObservableCollection<AcquisitionSampleRow>();
             HpSampleRows = new ObservableCollection<AcquisitionSampleRow>();
@@ -298,6 +308,24 @@ namespace DMM_Line.ViewModels.Pages
 
         public string DisplayValue => HantekDisplayValue;
         public string PeriodValue => string.Empty;
+
+        public string SelectedPeriodHours
+        {
+            get => _selectedPeriodHours;
+            set => SetProperty(ref _selectedPeriodHours, value);
+        }
+
+        public string SelectedPeriodMinutes
+        {
+            get => _selectedPeriodMinutes;
+            set => SetProperty(ref _selectedPeriodMinutes, value);
+        }
+
+        public string SelectedPeriodSeconds
+        {
+            get => _selectedPeriodSeconds;
+            set => SetProperty(ref _selectedPeriodSeconds, value);
+        }
 
         public string ElapsedValue
         {
@@ -665,6 +693,77 @@ namespace DMM_Line.ViewModels.Pages
         public void UpdateElapsed(TimeSpan elapsed)
         {
             ElapsedValue = elapsed.ToString(@"hh\:mm\:ss");
+        }
+
+        public TimeSpan GetConfiguredDuration()
+        {
+            int hours = ParsePeriodComponent(SelectedPeriodHours);
+            int minutes = ParsePeriodComponent(SelectedPeriodMinutes);
+            int seconds = ParsePeriodComponent(SelectedPeriodSeconds);
+            return new TimeSpan(hours, minutes, seconds);
+        }
+
+        public async Task<(bool ShouldStart, IAcquisitionTestSession? Session)> PrepareTestSessionAsync(CancellationToken cancellationToken = default)
+        {
+            bool? decision = _userDialogService?.ShowYesNoCancel(
+                IsPtBr ? "Deseja salvar o ensaio?" : "Do you want to save the test?",
+                IsPtBr ? "Salvar ensaio" : "Save test");
+
+            if (decision is null)
+            {
+                return (false, null);
+            }
+
+            if (decision == false)
+            {
+                return (true, null);
+            }
+
+            if (_acquisitionTestFileService is null)
+            {
+                _userDialogService?.ShowError(
+                    IsPtBr
+                        ? "O serviço de salvamento do ensaio não está disponível."
+                        : "The test save service is not available.",
+                    IsPtBr ? "Salvar ensaio" : "Save test");
+                return (false, null);
+            }
+
+            string initialDirectory = _workspaceFileService?.GetTestsDirectory()
+                ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DMM-Line", "Test");
+            _workspaceFileService?.EnsureDirectoryExists(initialDirectory);
+
+            string? filePath = _userDialogService?.ShowSaveFileDialog(new FileDialogRequest(
+                Title: IsPtBr ? "Salvar ensaio" : "Save test",
+                Filter: "DMM-Line Test (*.dmm)|*.dmm",
+                DefaultExtension: ".dmm",
+                InitialDirectory: initialDirectory,
+                FileName: $"Ensaio_{DateTime.Now:yyyyMMdd_HHmmss}.dmm",
+                AddExtension: true,
+                OverwritePrompt: true));
+
+            if (string.IsNullOrWhiteSpace(filePath))
+            {
+                return (false, null);
+            }
+
+            try
+            {
+                IAcquisitionTestSession session = await _acquisitionTestFileService.CreateSessionAsync(
+                    filePath,
+                    CreateHantekTestConfiguration(),
+                    CreateHpTestConfiguration());
+                return (true, session);
+            }
+            catch (Exception ex)
+            {
+                _userDialogService?.ShowError(
+                    IsPtBr
+                        ? $"Falha ao criar o arquivo do ensaio: {ex.Message}"
+                        : $"Failed to create the test file: {ex.Message}",
+                    IsPtBr ? "Salvar ensaio" : "Save test");
+                return (false, null);
+            }
         }
 
         public string? GetMeasurementType(InstrumentKind kind)
@@ -1419,6 +1518,13 @@ namespace DMM_Line.ViewModels.Pages
                 .Trim()
                 .Replace(",", ".", StringComparison.Ordinal)
                 .Replace(" ", string.Empty, StringComparison.Ordinal);
+        }
+
+        private static int ParsePeriodComponent(string? value)
+        {
+            return int.TryParse(value, out int parsedValue)
+                ? parsedValue
+                : 0;
         }
 
         public void SetInstrumentConfigurationError(InstrumentKind kind, string message)

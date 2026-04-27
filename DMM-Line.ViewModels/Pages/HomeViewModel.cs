@@ -1,5 +1,6 @@
 using DMM_Line.Common.Configuration;
 using DMM_Line.Common.Instruments;
+using DMM_Line.Common.Workspace;
 using DMM_Line.ViewModels.Formatting;
 using DMM_Line.ViewModels.Localization;
 
@@ -11,14 +12,15 @@ namespace DMM_Line.ViewModels.Pages
         private readonly ISimulationModeService? _simulationModeService;
         private readonly AcquisitionViewModel? _acquisitionViewModel;
         private readonly AnalysisViewModel? _analysisViewModel;
+        private readonly IWorkspaceFileService? _workspaceFileService;
 
         public HomeViewModel()
-            : this(new LocalizationService(), instrumentConnectionService: null, simulationModeService: null, acquisitionViewModel: null, analysisViewModel: null)
+            : this(new LocalizationService(), instrumentConnectionService: null, simulationModeService: null, acquisitionViewModel: null, analysisViewModel: null, workspaceFileService: null)
         {
         }
 
         public HomeViewModel(LocalizationService localizationService)
-            : this(localizationService, instrumentConnectionService: null, simulationModeService: null, acquisitionViewModel: null, analysisViewModel: null)
+            : this(localizationService, instrumentConnectionService: null, simulationModeService: null, acquisitionViewModel: null, analysisViewModel: null, workspaceFileService: null)
         {
         }
 
@@ -27,13 +29,15 @@ namespace DMM_Line.ViewModels.Pages
             IInstrumentConnectionService? instrumentConnectionService,
             ISimulationModeService? simulationModeService,
             AcquisitionViewModel? acquisitionViewModel,
-            AnalysisViewModel? analysisViewModel)
+            AnalysisViewModel? analysisViewModel,
+            IWorkspaceFileService? workspaceFileService)
             : base(localizationService)
         {
             _instrumentConnectionService = instrumentConnectionService;
             _simulationModeService = simulationModeService;
             _acquisitionViewModel = acquisitionViewModel;
             _analysisViewModel = analysisViewModel;
+            _workspaceFileService = workspaceFileService;
 
             if (_instrumentConnectionService is not null)
             {
@@ -95,10 +99,10 @@ namespace DMM_Line.ViewModels.Pages
 
         public void RefreshWorkspaceInfo()
         {
-            UpdateLatestFile(GetTestsDirectory(), "*.dmm", out string lastSessionName, out string lastSessionDate);
-            LastSessionName = lastSessionName;
-            LastSessionDate = lastSessionDate;
-            TestsFolderCount = CountFiles(GetTestsDirectory(), "*.dmm").ToString("0");
+            WorkspaceFileInfo? latestSession = _workspaceFileService?.GetLatestFile(GetTestsDirectory(), "*.dmm");
+            LastSessionName = latestSession?.Name ?? "-";
+            LastSessionDate = latestSession?.LastWriteTime.ToString("dd/MM/yyyy HH:mm:ss") ?? "-";
+            TestsFolderCount = (_workspaceFileService?.CountFiles(GetTestsDirectory(), "*.dmm") ?? 0).ToString("0");
 
             LastAnalysisName = string.IsNullOrWhiteSpace(_analysisViewModel?.LoadedSessionName)
                 ? "-"
@@ -107,10 +111,10 @@ namespace DMM_Line.ViewModels.Pages
                 ? "-"
                 : _analysisViewModel.SummaryTestDateValue;
 
-            UpdateLatestFile(GetReportsDirectory(), "*.pdf", out string lastReportName, out string lastReportDate);
-            LastReportName = lastReportName;
-            LastReportDate = lastReportDate;
-            ReportsFolderCount = CountFiles(GetReportsDirectory(), "*.pdf").ToString("0");
+            WorkspaceFileInfo? latestReport = _workspaceFileService?.GetLatestFile(GetReportsDirectory(), "*.pdf");
+            LastReportName = latestReport?.Name ?? "-";
+            LastReportDate = latestReport?.LastWriteTime.ToString("dd/MM/yyyy HH:mm:ss") ?? "-";
+            ReportsFolderCount = (_workspaceFileService?.CountFiles(GetReportsDirectory(), "*.pdf") ?? 0).ToString("0");
 
             OnPropertyChanged(nameof(LastSessionName));
             OnPropertyChanged(nameof(LastSessionDate));
@@ -280,36 +284,11 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(SimulationStatusState));
         }
 
-        private static string GetTestsDirectory()
-            => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DMM-Line", "Test");
+        private string GetTestsDirectory()
+            => _workspaceFileService?.GetTestsDirectory() ?? "-";
 
-        private static string GetReportsDirectory()
-            => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DMM-Line", "Report");
-
-        private static int CountFiles(string directory, string searchPattern)
-            => Directory.Exists(directory)
-                ? Directory.EnumerateFiles(directory, searchPattern).Count()
-                : 0;
-
-        private void UpdateLatestFile(string directory, string searchPattern, out string fileName, out string fileDate)
-        {
-            FileInfo? file = Directory.Exists(directory)
-                ? new DirectoryInfo(directory)
-                    .EnumerateFiles(searchPattern)
-                    .OrderByDescending(item => item.LastWriteTime)
-                    .FirstOrDefault()
-                : null;
-
-            if (file is null)
-            {
-                fileName = "-";
-                fileDate = "-";
-                return;
-            }
-
-            fileName = file.Name;
-            fileDate = file.LastWriteTime.ToString(IsPtBr ? "dd/MM/yyyy HH:mm:ss" : "yyyy-MM-dd HH:mm:ss");
-        }
+        private string GetReportsDirectory()
+            => _workspaceFileService?.GetReportsDirectory() ?? "-";
     }
 }
 

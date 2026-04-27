@@ -6,6 +6,7 @@ using DMM_Line.Common.Tests;
 using DMM_Line.ViewModels.Localization;
 using DMM_Line.ViewModels.Pages;
 using DMM_Line.ViewModels.Services;
+using DMM_Line.Common.Workspace;
 
 namespace DMM_Line.ViewModels
 {
@@ -29,7 +30,10 @@ namespace DMM_Line.ViewModels
                 new AppSettingsService(),
                 new SimulationModeService(),
                 acquisitionTestFileService: null,
-                acquisitionAnalysisService: null)
+                acquisitionAnalysisService: null,
+                workspaceFileService: null,
+                userDialogService: null,
+                shellLauncherService: null)
         {
         }
 
@@ -41,15 +45,18 @@ namespace DMM_Line.ViewModels
             IAppSettingsService appSettingsService,
             ISimulationModeService simulationModeService,
             IAcquisitionTestFileService? acquisitionTestFileService,
-            IAcquisitionAnalysisService? acquisitionAnalysisService)
+            IAcquisitionAnalysisService? acquisitionAnalysisService,
+            IWorkspaceFileService? workspaceFileService,
+            IUserDialogService? userDialogService,
+            IShellLauncherService? shellLauncherService)
             : base(localizationService)
         {
             _appThemeService = appThemeService;
             _instrumentConnectionService = instrumentConnectionService;
             _instrumentsViewModel = new InstrumentsViewModel(localizationService, instrumentConnectionService);
-            _acquisitionViewModel = new AcquisitionViewModel(localizationService, instrumentConnectionService, hp3478ASettingsService, acquisitionTestFileService);
-            _analysisViewModel = new AnalysisViewModel(localizationService, acquisitionAnalysisService, _acquisitionViewModel);
-            _homeViewModel = new HomeViewModel(localizationService, instrumentConnectionService, simulationModeService, _acquisitionViewModel, _analysisViewModel);
+            _acquisitionViewModel = new AcquisitionViewModel(localizationService, instrumentConnectionService, hp3478ASettingsService, acquisitionTestFileService, workspaceFileService, userDialogService);
+            _analysisViewModel = new AnalysisViewModel(localizationService, acquisitionAnalysisService, _acquisitionViewModel, workspaceFileService, userDialogService, shellLauncherService);
+            _homeViewModel = new HomeViewModel(localizationService, instrumentConnectionService, simulationModeService, _acquisitionViewModel, _analysisViewModel, workspaceFileService);
             _settingsViewModel = new SettingsViewModel(localizationService, appThemeService, instrumentConnectionService, hp3478ASettingsService, appSettingsService, simulationModeService);
             _currentPage = _homeViewModel;
 

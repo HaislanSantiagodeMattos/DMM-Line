@@ -9,7 +9,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DMM-Line.Common\DMM-Line.Common.csproj" />
-    <ProjectReference Include="..\DMM-Line.Models\DMM-Line.Models.csproj" />
   </ItemGroup>
 
   <ItemGroup>

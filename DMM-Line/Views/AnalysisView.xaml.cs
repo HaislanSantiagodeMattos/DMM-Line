@@ -1,6 +1,5 @@
-using System.ComponentModel;
+Ôªøusing System.ComponentModel;
 using System.Windows;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows.Controls;
@@ -10,7 +9,6 @@ using MediaVisualTreeHelper = System.Windows.Media.VisualTreeHelper;
 using DMM_Line.Common.Instruments;
 using DMM_Line.Reports;
 using DMM_Line.ViewModels.Pages;
-using Microsoft.Win32;
 using System.Globalization;
 using ScottPlot;
 using ScottPlot.Plottables;
@@ -50,6 +48,7 @@ namespace DMM_Line.Views
         {
             AttachViewModel(DataContext as AnalysisViewModel);
             UpdateMeasurementGridHeaders();
+            UpdateExportUiState();
             RefreshPlots();
         }
 
@@ -105,6 +104,7 @@ namespace DMM_Line.Views
             if (_viewModel is not null)
             {
                 _viewModel.PropertyChanged -= HandleViewModelPropertyChanged;
+                _viewModel.SessionLoaded -= HandleSessionLoaded;
             }
 
             _viewModel = newViewModel;
@@ -112,6 +112,7 @@ namespace DMM_Line.Views
             if (_viewModel is not null)
             {
                 _viewModel.PropertyChanged += HandleViewModelPropertyChanged;
+                _viewModel.SessionLoaded += HandleSessionLoaded;
             }
         }
 
@@ -125,6 +126,12 @@ namespace DMM_Line.Views
                 Dispatcher.Invoke(RefreshPlots);
             }
 
+            if (e.PropertyName is nameof(AnalysisViewModel.IsExporting) or
+                nameof(AnalysisViewModel.CanExportAnalysis))
+            {
+                Dispatcher.Invoke(UpdateExportUiState);
+            }
+
             if (e.PropertyName is nameof(AnalysisViewModel.MeasurementsColumnElapsed) or
                 nameof(AnalysisViewModel.MeasurementsColumnMeasurement) or
                 nameof(AnalysisViewModel.MeasurementsColumnUnit) or
@@ -135,43 +142,13 @@ namespace DMM_Line.Views
             }
         }
 
-        private async void OpenSession_Click(object sender, RoutedEventArgs e)
+        private void HandleSessionLoaded(object? sender, EventArgs e)
         {
-            if (_viewModel is null)
+            Dispatcher.Invoke(() =>
             {
-                return;
-            }
-
-            string testDirectory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                "DMM-Line",
-                "Test");
-            Directory.CreateDirectory(testDirectory);
-
-            OpenFileDialog dialog = new()
-            {
-                Title = "Abrir ensaio",
-                Filter = "DMM-Line Test (*.dmm)|*.dmm",
-                DefaultExt = ".dmm",
-                CheckFileExists = true,
-                InitialDirectory = testDirectory
-            };
-
-            if (dialog.ShowDialog() != true)
-            {
-                return;
-            }
-
-            try
-            {
-                await _viewModel.LoadSessionAsync(dialog.FileName);
                 RefreshPlots();
                 SelectFirstAvailableTab();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, "Abrir ensaio", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            });
         }
 
         private void ApplyConfiguration_Click(object sender, RoutedEventArgs e)
@@ -186,81 +163,31 @@ namespace DMM_Line.Views
                 return;
             }
 
-            string reportDirectory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                "DMM-Line",
-                "Report");
-            Directory.CreateDirectory(reportDirectory);
-
-            SaveFileDialog dialog = new()
-            {
-                Title = _viewModel.ExportButton,
-                Filter = "PDF (*.pdf)|*.pdf",
-                DefaultExt = ".pdf",
-                InitialDirectory = reportDirectory,
-                FileName = BuildDefaultReportFileName()
-            };
-
-            if (dialog.ShowDialog() != true)
-            {
-                return;
-            }
-
             try
             {
-                EnsureReportFileIsWritable(dialog.FileName);
-                SetExportUiState(true);
+                string? filePath = await _viewModel.BeginPdfExportAsync();
+                if (string.IsNullOrWhiteSpace(filePath))
+                {
+                    return;
+                }
+
                 AnalysisPdfReportData reportData = BuildAnalysisPdfReportData();
                 await Task.Run(() =>
                 {
                     AnalysisPdfReportDocument document = new(reportData);
-                    document.GeneratePdf(dialog.FileName);
+                    document.GeneratePdf(filePath);
                 });
-                _viewModel.NotifyPdfReportExported(dialog.FileName);
-                Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+                _viewModel.CompletePdfReportExport(filePath);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, _viewModel.ExportButton, MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-            finally
-            {
-                SetExportUiState(false);
+                _viewModel.FailPdfReportExport(ex);
             }
         }
 
-        private void EnsureReportFileIsWritable(string filePath)
+        private void UpdateExportUiState()
         {
-            if (!File.Exists(filePath))
-            {
-                return;
-            }
-
-            try
-            {
-                using FileStream stream = new(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            }
-            catch (IOException ex)
-            {
-                throw new InvalidOperationException(
-                    _viewModel?.IsPortugueseBrazil == true
-                        ? "O arquivo PDF selecionado est· aberto ou bloqueado por outro processo. Feche o arquivo e tente novamente."
-                        : "The selected PDF file is open or locked by another process. Close the file and try again.",
-                    ex);
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                throw new InvalidOperationException(
-                    _viewModel?.IsPortugueseBrazil == true
-                        ? "O arquivo PDF selecionado n„o pode ser sobrescrito no momento. Feche o arquivo e tente novamente."
-                        : "The selected PDF file cannot be overwritten right now. Close the file and try again.",
-                    ex);
-            }
-        }
-
-        private void SetExportUiState(bool isExporting)
-        {
-            btn_ExportAnalysis.IsEnabled = !isExporting && (_viewModel?.HasDocumentLoaded ?? false);
+            bool isExporting = _viewModel?.IsExporting == true;
             btn_OpenSession.IsEnabled = !isExporting;
             cb_TestsInstrumentFilter.IsEnabled = !isExporting;
             sp_ExportProgress.Visibility = isExporting ? Visibility.Visible : Visibility.Collapsed;
@@ -268,29 +195,17 @@ namespace DMM_Line.Views
             Mouse.OverrideCursor = isExporting ? Cursors.Wait : null;
         }
 
-        private string BuildDefaultReportFileName()
-        {
-            string sessionStem = Path.GetFileNameWithoutExtension(_viewModel?.LoadedSessionFileName ?? string.Empty);
-            if (string.IsNullOrWhiteSpace(sessionStem))
-            {
-                sessionStem = $"analysis_{DateTime.Now:yyyyMMdd_HHmmss}";
-            }
-
-            string sanitized = string.Concat(sessionStem.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch));
-            return $"{sanitized}_analysis.pdf";
-        }
-
         private AnalysisPdfReportData BuildAnalysisPdfReportData()
         {
             if (_viewModel is null)
             {
-                throw new InvalidOperationException("A an·lise n„o est· disponÌvel para exportaÁ„o.");
+                throw new InvalidOperationException("A an√°lise n√£o est√° dispon√≠vel para exporta√ß√£o.");
             }
 
             bool isPtBr = _viewModel.IsPortugueseBrazil;
 
             return new AnalysisPdfReportData(
-                ReportTitle: isPtBr ? "RelatÛrio de an·lise" : "Analysis report",
+                ReportTitle: isPtBr ? "Relat√≥rio de an√°lise" : "Analysis report",
                 ReportSubtitle: _viewModel.LoadedSessionName,
                 FooterText: "DMM-Line",
                 LogoBytes: LoadReportLogoBytes(),
@@ -310,11 +225,11 @@ namespace DMM_Line.Views
                 TimeSeriesFigures:
                 [
                     new AnalysisPdfReportFigure(
-                        isPtBr ? "SÈrie temporal completa" : "Complete time series",
+                        isPtBr ? "S√©rie temporal completa" : "Complete time series",
                         RenderCompleteTimeSeriesPlotBytes(1600, 900),
                         BuildCompleteTimeSeriesMetrics()),
                     new AnalysisPdfReportFigure(
-                        isPtBr ? "SÈrie temporal visualizada" : "Displayed time series",
+                        isPtBr ? "S√©rie temporal visualizada" : "Displayed time series",
                         RenderCurrentTimeSeriesPlotBytes(1600, 900),
                         BuildDisplayedTimeSeriesMetrics())
                 ],
@@ -345,7 +260,7 @@ namespace DMM_Line.Views
 
             IReadOnlyList<AnalysisViewModel.PlotSeriesDefinition> series = _viewModel.GetVisiblePlotSeries();
             string channelsLabel = _viewModel.IsPortugueseBrazil ? "Canais exibidos" : "Displayed channels";
-            string samplesLabel = _viewModel.IsPortugueseBrazil ? "SÈries com amostras" : "Series with samples";
+            string samplesLabel = _viewModel.IsPortugueseBrazil ? "S√©ries com amostras" : "Series with samples";
             metrics.Insert(0, new AnalysisPdfReportMetric(channelsLabel, string.Join(" | ", series.Select(item => item.Label))));
             metrics.Insert(1, new AnalysisPdfReportMetric(samplesLabel, series.Count.ToString(CultureInfo.InvariantCulture)));
             return metrics;
@@ -364,7 +279,7 @@ namespace DMM_Line.Views
             string cursor1Label = _viewModel.IsPortugueseBrazil ? "Cursor 1" : "Cursor 1";
             string cursor2Label = _viewModel.IsPortugueseBrazil ? "Cursor 2" : "Cursor 2";
             string deltaLabel = _viewModel.IsPortugueseBrazil ? "Delta entre cursores" : "Cursor delta";
-            string visibleRangeLabel = _viewModel.IsPortugueseBrazil ? "Faixa visÌvel" : "Visible range";
+            string visibleRangeLabel = _viewModel.IsPortugueseBrazil ? "Faixa vis√≠vel" : "Visible range";
 
             if (_cursor1Line is null || _cursor2Line is null)
             {
@@ -481,8 +396,8 @@ namespace DMM_Line.Views
                 ? new CultureInfo("pt-BR")
                 : CultureInfo.InvariantCulture;
             string samplesLabel = _viewModel.IsPortugueseBrazil ? "Amostras" : "Samples";
-            string minimumLabel = _viewModel.IsPortugueseBrazil ? "MÌnimo" : "Minimum";
-            string maximumLabel = _viewModel.IsPortugueseBrazil ? "M·ximo" : "Maximum";
+            string minimumLabel = _viewModel.IsPortugueseBrazil ? "M√≠nimo" : "Minimum";
+            string maximumLabel = _viewModel.IsPortugueseBrazil ? "M√°ximo" : "Maximum";
 
             return
             [
@@ -507,7 +422,7 @@ namespace DMM_Line.Views
                 ? new CultureInfo("pt-BR")
                 : CultureInfo.InvariantCulture;
 
-            string meanLabel = _viewModel.IsPortugueseBrazil ? "MÈdia" : "Mean";
+            string meanLabel = _viewModel.IsPortugueseBrazil ? "M√©dia" : "Mean";
             string medianLabel = _viewModel.IsPortugueseBrazil ? "Mediana" : "Median";
 
             List<AnalysisPdfReportMetric> metrics =
@@ -565,7 +480,7 @@ namespace DMM_Line.Views
             }
 
             ScottPlot.Plot plot = new();
-            ApplyStandalonePlotSurface(plot, _viewModel.PlotCardTitle, isHistogramPlot: false);
+            ApplyStandalonePlotSurface(plot, _viewModel.PlotCardTitle, isHistogramPlot: false, useTimeSeriesAxisPadding: true);
             IReadOnlyList<AnalysisViewModel.PlotSeriesDefinition> seriesList = _viewModel.GetVisiblePlotSeries();
             Color[] palette =
             [
@@ -757,6 +672,10 @@ namespace DMM_Line.Views
             if (axis is ScottPlot.AxisPanels.AxisBase axisBase)
             {
                 axisBase.IsVisible = isVisible;
+                axisBase.MinimumSize = isVisible
+                    ? ReferenceEquals(axis, plot.Axes.Left) ? 72 : 86
+                    : 0;
+                axisBase.ClipLabel = false;
             }
 
             axis.Label.Text = label;
@@ -765,7 +684,11 @@ namespace DMM_Line.Views
             plot.Axes.Color(axis, axisColor);
         }
 
-        private void ApplyStandalonePlotSurface(ScottPlot.Plot plot, string title, bool isHistogramPlot)
+        private void ApplyStandalonePlotSurface(
+            ScottPlot.Plot plot,
+            string title,
+            bool isHistogramPlot,
+            bool useTimeSeriesAxisPadding = false)
         {
             bool isDark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
             var figureColor = isDark ? Color.FromHex("#1B2230") : Colors.White;
@@ -776,7 +699,7 @@ namespace DMM_Line.Views
             plot.Title(title);
             plot.Layout.Fixed(isHistogramPlot
                 ? new PixelPadding(54, 86, 54, 40)
-                : new PixelPadding(54, 86, 40, 40));
+                : new PixelPadding(useTimeSeriesAxisPadding ? 72 : 54, 86, 40, 40));
             plot.Axes.Margins(left: 0.04, right: 0.02, bottom: 0.04, top: 0.06);
             plot.Axes.ContinuouslyAutoscale = false;
             plot.FigureBackground.Color = figureColor;
@@ -797,7 +720,7 @@ namespace DMM_Line.Views
             StreamResourceInfo? resource = Application.GetResourceStream(resourceUri);
             if (resource?.Stream is null)
             {
-                throw new FileNotFoundException("N„o foi possÌvel localizar o logo do relatÛrio.");
+                throw new FileNotFoundException("N√£o foi poss√≠vel localizar o logo do relat√≥rio.");
             }
 
             using MemoryStream buffer = new();
@@ -1165,7 +1088,7 @@ namespace DMM_Line.Views
             var scatter = plot.Plot.Add.Scatter(xs, ys, color: trendColor);
             scatter.LineWidth = 2.5f;
             scatter.MarkerSize = 0;
-            scatter.LegendText = "TendÍncia";
+            scatter.LegendText = "Tend√™ncia";
             plot.Plot.ShowLegend();
         }
 
@@ -1206,7 +1129,7 @@ namespace DMM_Line.Views
 
             if (shouldShowLine(HistogramLineKind.Mean))
             {
-                AddHistogramVerticalLine(plot, summary.Mean, ScottPlot.Color.FromHex("#2E7D32"), 2f, "MÈdia");
+                AddHistogramVerticalLine(plot, summary.Mean, ScottPlot.Color.FromHex("#2E7D32"), 2f, "M√©dia");
             }
 
             if (shouldShowLine(HistogramLineKind.Median))
@@ -1349,7 +1272,7 @@ namespace DMM_Line.Views
 
             if (summary == HistogramStatisticsSummary.Empty)
             {
-                meanText.Content = "MÈdia: -";
+                meanText.Content = "M√©dia: -";
                 medianText.Content = "Mediana: -";
                 sigma1Text.Content = "-1s, +1s: -";
                 sigma2Text.Content = "-2s, +2s: -";
@@ -1358,7 +1281,7 @@ namespace DMM_Line.Views
                 return;
             }
 
-            meanText.Content = $"MÈdia: {FormatHistogramValue(summary.Mean, unit)}";
+            meanText.Content = $"M√©dia: {FormatHistogramValue(summary.Mean, unit)}";
             medianText.Content = $"Mediana: {FormatHistogramValue(summary.Median, unit)}";
             sigma1Text.Content = summary.MinusSigma1.HasValue && summary.PlusSigma1.HasValue
                 ? $"-1s, +1s: {FormatHistogramValue(summary.MinusSigma1.Value, unit)} | {FormatHistogramValue(summary.PlusSigma1.Value, unit)}"
@@ -1400,9 +1323,10 @@ namespace DMM_Line.Views
             bool isHistogramPlot = ReferenceEquals(plot, plot_HantekHistogram) ||
                                    ReferenceEquals(plot, plot_HpHistogram) ||
                                    ReferenceEquals(plot, plot_DerivedHistogram);
+            bool isTimeSeriesPlot = ReferenceEquals(plot, plot_TimeSeries);
             plot.Plot.Layout.Fixed(isHistogramPlot
                 ? new PixelPadding(54, 86, 54, 40)
-                : new PixelPadding(54, 86, 40, 40));
+                : new PixelPadding(isTimeSeriesPlot ? 72 : 54, 86, 40, 40));
             plot.Plot.Axes.Margins(left: 0.04, right: 0.02, bottom: 0.04, top: 0.06);
             plot.Plot.Axes.ContinuouslyAutoscale = false;
             plot.Plot.FigureBackground.Color = figureColor;
@@ -1412,7 +1336,7 @@ namespace DMM_Line.Views
             ApplyPlotLabelFonts(plot);
         }
 
-        private static void ConfigureAxisAppearance(
+        private void ConfigureAxisAppearance(
             ScottPlot.WPF.WpfPlot plot,
             IAxis axis,
             string label,
@@ -1423,7 +1347,7 @@ namespace DMM_Line.Views
             {
                 axisBase.IsVisible = isVisible;
                 axisBase.MinimumSize = isVisible
-                    ? ReferenceEquals(axis, plot.Plot.Axes.Left) ? 58 : 64
+                    ? ReferenceEquals(axis, plot.Plot.Axes.Left) ? (ReferenceEquals(plot, plot_TimeSeries) ? 72 : 58) : 64
                     : 0;
             }
 
@@ -1566,7 +1490,7 @@ namespace DMM_Line.Views
                 return;
             }
 
-            txt_DerivedHistogramMean.Content = $"MÈdia: {FormatHistogramValue(summary.Mean, unit)}";
+            txt_DerivedHistogramMean.Content = $"M√©dia: {FormatHistogramValue(summary.Mean, unit)}";
             txt_DerivedHistogramMedian.Content = $"Mediana: {FormatHistogramValue(summary.Median, unit)}";
             txt_DerivedHistogramSigma1.Content = summary.MinusSigma1.HasValue && summary.PlusSigma1.HasValue
                 ? $"-1s, +1s: {FormatHistogramValue(summary.MinusSigma1.Value, unit)} | {FormatHistogramValue(summary.PlusSigma1.Value, unit)}"
@@ -1584,7 +1508,7 @@ namespace DMM_Line.Views
 
         private void ResetDerivedHistogramSummary()
         {
-            txt_DerivedHistogramMean.Content = "MÈdia: -";
+            txt_DerivedHistogramMean.Content = "M√©dia: -";
             txt_DerivedHistogramMedian.Content = "Mediana: -";
             txt_DerivedHistogramSigma1.Content = "-1s, +1s: -";
             txt_DerivedHistogramSigma2.Content = "-2s, +2s: -";
@@ -1992,5 +1916,6 @@ namespace DMM_Line.Views
         }
     }
 }
+
 
 

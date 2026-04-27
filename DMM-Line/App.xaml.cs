@@ -2,6 +2,7 @@ using System.Windows;
 using DMM_Line.Common.Configuration;
 using DMM_Line.Infrastructure.Instruments;
 using DMM_Line.Infrastructure.Tests;
+using DMM_Line.Services;
 using DMM_Line.ViewModels;
 using DMM_Line.ViewModels.Localization;
 using DMM_Line.ViewModels.Services;
@@ -31,6 +32,9 @@ namespace DMM_Line
             HybridInstrumentConnectionService instrumentConnectionService = new(simulationModeService);
             SqliteAcquisitionTestFileService acquisitionTestFileService = new();
             SqliteAcquisitionAnalysisService acquisitionAnalysisService = new();
+            WorkspaceFileService workspaceFileService = new();
+            UserDialogService userDialogService = new();
+            ShellLauncherService shellLauncherService = new();
             MainWindowViewModel mainWindowViewModel = new(
                 localizationService,
                 themeService,
@@ -39,7 +43,10 @@ namespace DMM_Line
                 appSettingsService,
                 simulationModeService,
                 acquisitionTestFileService,
-                acquisitionAnalysisService);
+                acquisitionAnalysisService,
+                workspaceFileService,
+                userDialogService,
+                shellLauncherService);
 
             SplashScreenWindow splashScreenWindow = new();
             splashScreenWindow.Show();

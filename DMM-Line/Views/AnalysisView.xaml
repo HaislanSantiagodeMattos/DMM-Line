@@ -57,7 +57,7 @@
                 <Button x:Name="btn_OpenSession"
                         MinWidth="120"
                         VerticalAlignment="Bottom"
-                        Click="OpenSession_Click"
+                        Command="{Binding OpenSessionCommand}"
                         Content="{Binding OpenButton}" />
 
                 <StackPanel x:Name="sp_TestsSessionFile"
@@ -111,7 +111,7 @@
                     <Button x:Name="btn_ExportAnalysis"
                             MinWidth="130"
                             Click="ExportAnalysis_Click"
-                            IsEnabled="{Binding HasDocumentLoaded}"
+                            IsEnabled="{Binding CanExportAnalysis}"
                             Content="{Binding ExportButton}" />
                 </StackPanel>
             </Grid>

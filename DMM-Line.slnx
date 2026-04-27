@@ -1,7 +1,9 @@
 <Solution>
   <Project Path="DMM-Line.Common/DMM-Line.Common.csproj" Id="f9b2e259-ac3d-41ed-a992-1bda2bd32d1b" />
   <Project Path="DMM-Line.Infrastructure/DMM-Line.Infrastructure.csproj" Id="510a6717-4633-48f9-9e5b-30e82e00ec65" />
-  <Project Path="DMM-Line.Models/DMM-Line.Models.csproj" Id="bdba5276-420c-485d-a121-f2cf9ad3dc6d" />
+  <Project Path="DMM-Line.Setup/DMM-Line.Setup.vdproj" Type="Installer">
+    <Build />
+  </Project>
   <Project Path="DMM-Line.ViewModels/DMM-Line.ViewModels.csproj" Id="279de6fb-565f-412a-ac88-3b846ebafcc0" />
   <Project Path="DMM-Line/DMM-Line.csproj" />
 </Solution>

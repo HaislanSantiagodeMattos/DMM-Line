@@ -1,7 +1,6 @@
 ﻿using System.Diagnostics;
 using System.ComponentModel;
 using System.IO;
-using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -126,7 +125,7 @@ namespace DMM_Line.Views
                 return;
             }
 
-            TimeSpan configuredDuration = GetSelectedPeriod();
+            TimeSpan configuredDuration = vm.GetConfiguredDuration();
             if (configuredDuration <= TimeSpan.Zero)
             {
                 string message = "Selecione um período de coleta maior que zero.";
@@ -143,7 +142,7 @@ namespace DMM_Line.Views
                 return;
             }
 
-            (bool shouldStart, IAcquisitionTestSession? testSession) = await PromptForTestSessionAsync(vm);
+            (bool shouldStart, IAcquisitionTestSession? testSession) = await vm.PrepareTestSessionAsync();
             if (!shouldStart)
             {
                 return;
@@ -861,7 +860,7 @@ namespace DMM_Line.Views
                 plot_Signal.UserInputProcessor.Enable();
                 plot_Signal.UserInputProcessor.Reset();
                 plot_Signal.Plot.Clear();
-                plot_Signal.Plot.Layout.Fixed(new PixelPadding(50, 80, 52, 40));
+                plot_Signal.Plot.Layout.Fixed(new PixelPadding(68, 80, 52, 40));
                 plot_Signal.Plot.FigureBackground.Color = figureColor;
                 plot_Signal.Plot.DataBackground.Color = dataColor;
                 plot_Signal.Plot.Axes.ContinuouslyAutoscale = false;
@@ -874,7 +873,7 @@ namespace DMM_Line.Views
                 bool showHantek = _hantekYs.Count > 0 || vm?.IsHantekConnected == true;
                 bool showHp = _hpYs.Count > 0 || vm?.IsHpConnected == true;
                 _signalRightAxis = showHantek && showHp
-                    ? plot_Signal.Plot.Axes.AddRightAxis()
+                    ? plot_Signal.Plot.Axes.Right
                     : null;
 
                 _hantekScatter = plot_Signal.Plot.Add.Scatter(_hantekXs, _hantekYs, color: hantekColor);
@@ -972,6 +971,11 @@ namespace DMM_Line.Views
                         ? GetInstrumentAxisLabel(vm, InstrumentKind.Hp3478A)
                         : string.Empty);
             }
+            else if (plot_Signal.Plot.Axes.Right is ScottPlot.AxisPanels.AxisBase rightAxisBase)
+            {
+                rightAxisBase.IsVisible = false;
+                rightAxisBase.MinimumSize = 0;
+            }
         }
 
         private void ConfigureSignalAxisAppearance(IYAxis axis, Color color, bool isVisible, string label)
@@ -980,7 +984,7 @@ namespace DMM_Line.Views
             {
                 axisBase.IsVisible = isVisible;
                 axisBase.MinimumSize = isVisible
-                    ? ReferenceEquals(axis, _signalLeftAxis) ? 50 : 60
+                    ? ReferenceEquals(axis, _signalLeftAxis) ? 68 : 60
                     : 0;
                 axisBase.ClipLabel = false;
             }
@@ -1221,14 +1225,6 @@ namespace DMM_Line.Views
             }
         }
 
-        private TimeSpan GetSelectedPeriod()
-        {
-            int hours = ParseComboValue(cb_PeriodHours);
-            int minutes = ParseComboValue(cb_PeriodMinutes);
-            int seconds = ParseComboValue(cb_PeriodSeconds);
-            return new TimeSpan(hours, minutes, seconds);
-        }
-
         private bool TryCreateChannels(AcquisitionViewModel vm, out List<AcquisitionChannel> channels, out string validationMessage)
         {
             channels = [];
@@ -1319,12 +1315,6 @@ namespace DMM_Line.Views
                 out numericValue);
         }
 
-        private static int ParseComboValue(ComboBox comboBox)
-        {
-            string? value = GetSelectedContent(comboBox);
-            return int.TryParse(value, out int parsedValue) ? parsedValue : 0;
-        }
-
         private static string? GetSelectedContent(ComboBox comboBox)
         {
             return comboBox.SelectedItem switch
@@ -1333,75 +1323,6 @@ namespace DMM_Line.Views
                 string text => text,
                 _ => null
             };
-        }
-
-        private async Task<(bool ShouldStart, IAcquisitionTestSession? Session)> PromptForTestSessionAsync(AcquisitionViewModel vm)
-        {
-            MessageBoxResult result = MessageBox.Show(
-                "Deseja salvar o ensaio?",
-                "Salvar ensaio",
-                MessageBoxButton.YesNoCancel,
-                MessageBoxImage.Question);
-
-            if (result == MessageBoxResult.Cancel)
-            {
-                return (false, null);
-            }
-
-            if (result == MessageBoxResult.No)
-            {
-                return (true, null);
-            }
-
-            if (vm.AcquisitionTestFileService is null)
-            {
-                MessageBox.Show(
-                    "O serviço de salvamento do ensaio não está disponível.",
-                    "Salvar ensaio",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-                return (false, null);
-            }
-
-            string initialDirectory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                "DMM-Line",
-                "Test");
-            Directory.CreateDirectory(initialDirectory);
-
-            SaveFileDialog saveFileDialog = new()
-            {
-                Title = "Salvar ensaio",
-                Filter = "DMM-Line Test (*.dmm)|*.dmm",
-                DefaultExt = ".dmm",
-                AddExtension = true,
-                InitialDirectory = initialDirectory,
-                FileName = $"Ensaio_{DateTime.Now:yyyyMMdd_HHmmss}.dmm",
-                OverwritePrompt = true
-            };
-
-            if (saveFileDialog.ShowDialog() != true)
-            {
-                return (false, null);
-            }
-
-            try
-            {
-                IAcquisitionTestSession session = await vm.AcquisitionTestFileService.CreateSessionAsync(
-                    saveFileDialog.FileName,
-                    vm.CreateHantekTestConfiguration(),
-                    vm.CreateHpTestConfiguration());
-                return (true, session);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    $"Falha ao criar o arquivo do ensaio: {ex.Message}",
-                    "Salvar ensaio",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-                return (false, null);
-            }
         }
 
         private sealed class AcquisitionChannel
