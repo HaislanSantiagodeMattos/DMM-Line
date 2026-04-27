@@ -985,15 +985,19 @@ namespace DMM_Line.Views
             }
 
             AnalysisViewModel.HistogramDefinition histogram = _viewModel.GetHistogram(kind);
-            if (histogram.Values.Length > 0)
+            double[] sanitizedValues = histogram.Values
+                .Where(value => !double.IsNaN(value) && !double.IsInfinity(value) && Math.Abs(value) < 1e30d)
+                .ToArray();
+
+            if (sanitizedValues.Length > 0)
             {
                 Color color = kind == InstrumentKind.HantekHdm3065
                     ? ScottPlot.Colors.DodgerBlue
                     : ScottPlot.Colors.OrangeRed;
 
-                int binCount = Math.Clamp((int)Math.Sqrt(histogram.Values.Length), 8, 24);
-                double minimum = histogram.Values.Min();
-                double maximum = histogram.Values.Max();
+                int binCount = Math.Clamp((int)Math.Sqrt(sanitizedValues.Length), 8, 24);
+                double minimum = sanitizedValues.Min();
+                double maximum = sanitizedValues.Max();
 
                 if (maximum <= minimum)
                 {
@@ -1001,19 +1005,27 @@ namespace DMM_Line.Views
                     maximum += 0.5d;
                 }
 
+                if (maximum <= minimum || double.IsNaN(minimum) || double.IsNaN(maximum) || double.IsInfinity(minimum) || double.IsInfinity(maximum))
+                {
+                    ResetHistogramSummary(kind);
+                    AddEmptyState(plot, _viewModel.PlotEmptyMessage);
+                    plot.Refresh();
+                    return;
+                }
+
                 var statsHistogram = ScottPlot.Statistics.Histogram.WithBinCount(
                     binCount,
                     minimum,
                     maximum);
 
-                statsHistogram.AddRange(histogram.Values);
+                statsHistogram.AddRange(sanitizedValues);
 
                 var histogramBars = plot.Plot.Add.Histogram(statsHistogram, color, false);
                 histogramBars.BarWidthFraction = 0.9;
 
-                AppendHistogramBarCounts(plot, histogram.Values, minimum, maximum, binCount);
-                AppendHistogramTrendCurve(plot, histogram.Values, minimum, maximum, binCount, kind);
-                HistogramStatisticsSummary summary = AppendHistogramStatistics(plot, histogram.Values, kind);
+                AppendHistogramBarCounts(plot, sanitizedValues, minimum, maximum, binCount);
+                AppendHistogramTrendCurve(plot, sanitizedValues, minimum, maximum, binCount, kind);
+                HistogramStatisticsSummary summary = AppendHistogramStatistics(plot, sanitizedValues, kind);
                 UpdateHistogramSummary(kind, summary, histogram.Unit);
                 plot.Plot.XLabel(histogram.Unit);
                 plot.Plot.YLabel("Contagem");

@@ -124,12 +124,15 @@ namespace DMM_Line.ViewModels
 
         private void HandleConnectionStateChanged(object? sender, InstrumentConnectionStateChangedEventArgs e)
         {
-            OnPropertyChanged(nameof(IsAcquisitionEnabled));
-
-            if (!IsAcquisitionEnabled && ReferenceEquals(CurrentPage, _acquisitionViewModel))
+            DispatchToUi(() =>
             {
-                CurrentPage = _homeViewModel;
-            }
+                OnPropertyChanged(nameof(IsAcquisitionEnabled));
+
+                if (!IsAcquisitionEnabled && ReferenceEquals(CurrentPage, _acquisitionViewModel))
+                {
+                    CurrentPage = _homeViewModel;
+                }
+            });
         }
 
         private sealed class FallbackThemeService : IAppThemeService

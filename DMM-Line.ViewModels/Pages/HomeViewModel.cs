@@ -268,14 +268,17 @@ namespace DMM_Line.ViewModels.Pages
 
         private void HandleConnectionStateChanged(object? sender, InstrumentConnectionStateChangedEventArgs e)
         {
-            OnPropertyChanged(nameof(HantekStatus));
-            OnPropertyChanged(nameof(HpStatus));
-            OnPropertyChanged(nameof(HantekStatusState));
-            OnPropertyChanged(nameof(HpStatusState));
-            OnPropertyChanged(nameof(HantekConfigurationSummary));
-            OnPropertyChanged(nameof(HpConfigurationSummary));
-            OnPropertyChanged(nameof(AcquisitionStatus));
-            OnPropertyChanged(nameof(AcquisitionStatusState));
+            DispatchToUi(() =>
+            {
+                OnPropertyChanged(nameof(HantekStatus));
+                OnPropertyChanged(nameof(HpStatus));
+                OnPropertyChanged(nameof(HantekStatusState));
+                OnPropertyChanged(nameof(HpStatusState));
+                OnPropertyChanged(nameof(HantekConfigurationSummary));
+                OnPropertyChanged(nameof(HpConfigurationSummary));
+                OnPropertyChanged(nameof(AcquisitionStatus));
+                OnPropertyChanged(nameof(AcquisitionStatusState));
+            });
         }
 
         private void HandleSimulationModeChanged(object? sender, EventArgs e)

@@ -264,8 +264,11 @@ namespace DMM_Line.ViewModels.Pages
                 return;
             }
 
-            OnPropertyChanged(nameof(IsHpConnected));
-            ExecuteHpCalibrationCommand.NotifyCanExecuteChanged();
+            DispatchToUi(() =>
+            {
+                OnPropertyChanged(nameof(IsHpConnected));
+                ExecuteHpCalibrationCommand.NotifyCanExecuteChanged();
+            });
         }
 
         private void SaveSettings()

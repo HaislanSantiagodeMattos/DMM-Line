@@ -152,7 +152,7 @@ namespace DMM_Line.Infrastructure.Tests
                     DateTime.Parse(reader.GetString(0), null, System.Globalization.DateTimeStyles.RoundtripKind),
                     reader.GetDouble(1),
                     reader.GetString(2),
-                    reader.IsDBNull(3) ? null : reader.GetDouble(3),
+                    ReadNullableNumeric(reader, 3),
                     ReadNullableString(reader, 4)));
             }
 
@@ -204,6 +204,24 @@ namespace DMM_Line.Infrastructure.Tests
         private static bool ReadBoolean(SqliteDataReader reader, int ordinal)
         {
             return !reader.IsDBNull(ordinal) && reader.GetInt64(ordinal) != 0;
+        }
+
+        private static double? ReadNullableNumeric(SqliteDataReader reader, int ordinal)
+        {
+            if (reader.IsDBNull(ordinal))
+            {
+                return null;
+            }
+
+            double value = reader.GetDouble(ordinal);
+            return IsUsableNumericValue(value) ? value : null;
+        }
+
+        private static bool IsUsableNumericValue(double value)
+        {
+            return !double.IsNaN(value) &&
+                   !double.IsInfinity(value) &&
+                   Math.Abs(value) < 1e30d;
         }
     }
 }

@@ -4,6 +4,7 @@ using DMM_Line.Common.Instruments;
 using DMM_Line.Common.Tests;
 using DMM_Line.Common.Workspace;
 using DMM_Line.ViewModels.Formatting;
+using DMM_Line.ViewModels.Instruments;
 using DMM_Line.ViewModels.Localization;
 using DMM_Line.ViewModels.Services;
 
@@ -67,35 +68,14 @@ namespace DMM_Line.ViewModels.Pages
             HantekSampleRows = new ObservableCollection<AcquisitionSampleRow>();
             HpSampleRows = new ObservableCollection<AcquisitionSampleRow>();
 
-            HantekNplcOptions = new ObservableCollection<string>(["0.02 PLC", "0.2 PLC", "1 PLC", "10 PLC", "100 PLC"]);
+            HantekNplcOptions = new ObservableCollection<string>(HantekHdm3065Functions.NplcOptions);
             HantekSampleRateOptions = new ObservableCollection<string>();
-            HantekMeasurementTypeOptions = new ObservableCollection<string>(
-            [
-                "⎓ V DC",
-                "∿ V AC",
-                "⎓ A DC",
-                "∿ A AC",
-                "Ω 2W Resistance",
-                "Ω 4W Resistance",
-                "ƒ Frequency",
-                "∥ Capacitance",
-                "•))) Continuity",
-                "▶| Diode Test",
-                "°C Temperature"
-            ]);
+            HantekMeasurementTypeOptions = new ObservableCollection<string>(HantekHdm3065Functions.MeasurementTypeOptions);
             HantekRangeOptions = new ObservableCollection<string>();
 
-            HpResolutionOptions = new ObservableCollection<string>(["3.5 digits", "4.5 digits", "5.5 digits"]);
+            HpResolutionOptions = new ObservableCollection<string>(Hp3478AFunctions.ResolutionOptions);
             HpSampleRateOptions = new ObservableCollection<string>();
-            HpMeasurementTypeOptions = new ObservableCollection<string>(
-            [
-                "⎓ V DC",
-                "∿ V AC",
-                "⎓ A DC",
-                "∿ A AC",
-                "Ω 2W Resistance",
-                "Ω 4W Resistance"
-            ]);
+            HpMeasurementTypeOptions = new ObservableCollection<string>(Hp3478AFunctions.MeasurementTypeOptions);
             HpRangeOptions = new ObservableCollection<string>();
 
             if (_instrumentConnectionService is not null)
@@ -423,16 +403,16 @@ namespace DMM_Line.ViewModels.Pages
                 return;
             }
 
-            string function = MapHantekFunction(measurementType);
+            string function = HantekHdm3065Functions.MapFunction(measurementType);
             bool functionChanged = !string.Equals(_lastAppliedHantekFunction, function, StringComparison.OrdinalIgnoreCase);
             if (functionChanged)
             {
-                string configureCommand = BuildHantekConfigureCommand(function);
+                string configureCommand = HantekHdm3065Functions.BuildConfigureCommand(function);
                 await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, configureCommand);
                 _lastAppliedHantekFunction = function;
             }
 
-            if (functionChanged && SupportsNplc(function) && !string.IsNullOrWhiteSpace(nplc))
+            if (functionChanged && HantekHdm3065Functions.SupportsNplc(function) && !string.IsNullOrWhiteSpace(nplc))
             {
                 string nplcValue = nplc.Replace(" PLC", string.Empty, StringComparison.OrdinalIgnoreCase);
                 await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, $"SENS:{function}:NPLC {nplcValue}");
@@ -462,47 +442,10 @@ namespace DMM_Line.ViewModels.Pages
                 return;
             }
 
-            string functionCode = measurementType switch
-            {
-                var text when text.Contains("V DC", StringComparison.OrdinalIgnoreCase) => "F1",
-                var text when text.Contains("V AC", StringComparison.OrdinalIgnoreCase) => "F2",
-                var text when text.Contains("2W", StringComparison.OrdinalIgnoreCase) => "F3",
-                var text when text.Contains("4W", StringComparison.OrdinalIgnoreCase) => "F4",
-                var text when text.Contains("A DC", StringComparison.OrdinalIgnoreCase) => "F5",
-                var text when text.Contains("A AC", StringComparison.OrdinalIgnoreCase) => "F6",
-                _ => "F1"
-            };
-
-            string digitsCode = resolution switch
-            {
-                "3.5 digits" => "N3",
-                "4.5 digits" => "N4",
-                "5.5 digits" => "N5",
-                _ => "N4"
-            };
-
-            string rangeCode = range switch
-            {
-                null or "" => "RA",
-                "Auto" => "RA",
-                "30 mV" => "R-2",
-                "300 mV" => "R-1",
-                "3 V" => "R0",
-                "30 V" => "R1",
-                "300 V" => "R2",
-                "300 mA" => "R-1",
-                "3 A" => "R0",
-                "30 Ω" => "R1",
-                "300 Ω" => "R2",
-                "3 kΩ" => "R3",
-                "30 kΩ" => "R4",
-                "300 kΩ" => "R5",
-                "3 MΩ" => "R6",
-                "30 MΩ" => "R7",
-                _ => "RA"
-            };
-
-            string triggerCode = ShouldUseHpFastTrigger(measurementType, range) ? "T5" : "T3";
+            string functionCode = Hp3478AFunctions.GetFunctionCode(measurementType);
+            string digitsCode = Hp3478AFunctions.GetDigitsCode(resolution);
+            string rangeCode = Hp3478AFunctions.GetRangeCode(range);
+            string triggerCode = Hp3478AFunctions.ShouldUseFastTrigger(measurementType, range) ? "T5" : "T3";
             await _instrumentConnectionService.WriteAsync(InstrumentKind.Hp3478A, $"{functionCode}{rangeCode}{digitsCode}{triggerCode}");
             _lastConfirmedHpRange = null;
             UpdateDisplay(InstrumentKind.Hp3478A, measurementType, range, resolution, sampleRate);
@@ -532,12 +475,24 @@ namespace DMM_Line.ViewModels.Pages
 
             int effectiveCount = Math.Max(sampleCount, 1);
             int fetchTimeoutMilliseconds = CalculateHantekFetchTimeoutMilliseconds(effectiveCount);
-            string response = await _instrumentConnectionService.QueryWithTimeoutAsync(
+            string? response = await _instrumentConnectionService.TryQueryWithTimeoutAsync(
                 InstrumentKind.HantekHdm3065,
                 $"ABOR;:TRIG:SOUR IMM;COUN 1;:SAMP:COUN {effectiveCount};:INIT;:FETC?",
                 fetchTimeoutMilliseconds,
                 cancellationToken);
-            return ParseHantekBatchResponse(response);
+
+            if (string.IsNullOrWhiteSpace(response))
+            {
+                response = await _instrumentConnectionService.TryQueryWithTimeoutAsync(
+                    InstrumentKind.HantekHdm3065,
+                    $"ABOR;:TRIG:SOUR IMM;COUN 1;:SAMP:COUN {effectiveCount};:INIT;:FETC?",
+                    Math.Min(fetchTimeoutMilliseconds * 2, 15000),
+                    cancellationToken);
+            }
+
+            return string.IsNullOrWhiteSpace(response)
+                ? []
+                : ParseHantekBatchResponse(response);
         }
 
         public async Task StartHantekBufferedAcquisitionAsync(int sampleCount, CancellationToken cancellationToken = default)
@@ -824,17 +779,7 @@ namespace DMM_Line.ViewModels.Pages
 
         private void UpdateHantekSampleRateOptions(string? nplc)
         {
-            string[] options = nplc switch
-            {
-                "0.02 PLC" => ["50 Sa/s", "10 Sa/s", "5 Sa/s", "2 Sa/s", "1 Sa/s"],
-                "0.2 PLC" => ["10 Sa/s", "5 Sa/s", "2 Sa/s", "1 Sa/s"],
-                "1 PLC" => ["5 Sa/s", "2 Sa/s", "1 Sa/s"],
-                "10 PLC" => ["2 Sa/s", "1 Sa/s"],
-                "100 PLC" => ["1 Sa/s"],
-                _ => []
-            };
-
-            ReplaceOptions(HantekSampleRateOptions, options);
+            ReplaceOptions(HantekSampleRateOptions, HantekHdm3065Functions.GetSampleRateOptions(nplc));
             if (SelectedHantekSampleRate is null || !HantekSampleRateOptions.Contains(SelectedHantekSampleRate))
             {
                 SelectedHantekSampleRate = HantekSampleRateOptions.FirstOrDefault();
@@ -859,9 +804,11 @@ namespace DMM_Line.ViewModels.Pages
 
         private void UpdateHpSampleRateOptions(string? resolution, string? measurementType, string? range)
         {
-            string[] options = GetHpSupportedSampleRates(resolution, measurementType, range);
-
-            ReplaceOptions(HpSampleRateOptions, options);
+            ReplaceOptions(HpSampleRateOptions, Hp3478AFunctions.GetSupportedSampleRates(
+                resolution,
+                measurementType,
+                range,
+                _hp3478ASettingsService.PowerLineFrequency));
             if (SelectedHpSampleRate is null || !HpSampleRateOptions.Contains(SelectedHpSampleRate))
             {
                 SelectedHpSampleRate = HpSampleRateOptions.FirstOrDefault();
@@ -872,75 +819,24 @@ namespace DMM_Line.ViewModels.Pages
 
         private void UpdateHantekRangeOptions(string? measurementType)
         {
-            string[] correctedOptions = GetHantekRangeOptionsV2(measurementType);
-            ReplaceOptions(HantekRangeOptions, correctedOptions);
+            ReplaceOptions(HantekRangeOptions, HantekHdm3065Functions.GetRangeOptions(measurementType));
             if (SelectedHantekRange is null || !HantekRangeOptions.Contains(SelectedHantekRange))
             {
                 SelectedHantekRange = HantekRangeOptions.FirstOrDefault();
             }
 
             OnPropertyChanged(nameof(IsHantekRangeEnabled));
-
-#if false
-            string[] options = measurementType switch
-            {
-                var text when IsText(text, "V DC") => ["100 mV", "1 V", "10 V", "100 V", "1000 V"],
-                var text when IsText(text, "V AC") => ["100 mV", "1 V", "10 V", "100 V", "750 V"],
-                var text when IsText(text, "A DC") || IsText(text, "A AC") => ["Auto", "100 μA", "1 mA", "10 mA", "100 mA", "1 A", "3 A"],
-                var text when IsText(text, "2W Resistance") || IsText(text, "4W Resistance") => ["Auto", "100 Ω", "1 kΩ", "10 kΩ", "100 kΩ", "1 MΩ", "10 MΩ", "100 MΩ"],
-                var text when IsText(text, "Frequency") => ["Auto", "100 Hz", "1 kHz", "10 kHz", "100 kHz", "1 MHz"],
-                var text when IsText(text, "Capacitance") => ["Auto", "1 nF", "10 nF", "100 nF", "1 μF", "10 μF", "100 μF"],
-                var text when IsText(text, "Continuity") => ["Auto"],
-                var text when IsText(text, "Diode Test") => ["Auto"],
-                var text when IsText(text, "Temperature") => ["Auto"],
-                _ => []
-            };
-
-            ReplaceOptions(HantekRangeOptions, options);
-            if (SelectedHantekRange is null || !HantekRangeOptions.Contains(SelectedHantekRange))
-            {
-                SelectedHantekRange = null;
-            }
-
-            OnPropertyChanged(nameof(IsHantekRangeEnabled));
-#endif
         }
 
         private void UpdateHpRangeOptions(string? measurementType)
         {
-            string[] options = measurementType switch
-            {
-                var text when IsText(text, "V DC") => ["Auto", "30 mV", "300 mV", "3 V", "30 V", "300 V"],
-                var text when IsText(text, "V AC") => ["Auto", "300 mV", "3 V", "30 V", "300 V"],
-                var text when IsText(text, "A DC") || IsText(text, "A AC") => ["Auto", "300 mA", "3 A"],
-                var text when IsText(text, "2W Resistance") || IsText(text, "4W Resistance") => ["Auto", "30 Ω", "300 Ω", "3 kΩ", "30 kΩ", "300 kΩ", "3 MΩ", "30 MΩ"],
-                _ => []
-            };
-
-            ReplaceOptions(HpRangeOptions, options);
+            ReplaceOptions(HpRangeOptions, Hp3478AFunctions.GetRangeOptions(measurementType));
             if (SelectedHpRange is null || !HpRangeOptions.Contains(SelectedHpRange))
             {
                 SelectedHpRange = null;
             }
 
             OnPropertyChanged(nameof(IsHpRangeEnabled));
-        }
-
-        private static string[] GetHantekRangeOptionsV2(string? measurementType)
-        {
-            return measurementType switch
-            {
-                var text when IsText(text, "V DC") => ["100 mV", "1 V", "10 V", "100 V", "1000 V"],
-                var text when IsText(text, "V AC") => ["100 mV", "1 V", "10 V", "100 V", "750 V"],
-                var text when IsText(text, "A DC") || IsText(text, "A AC") => ["100 μA", "1 mA", "10 mA", "100 mA", "1 A", "3 A", "10 A"],
-                var text when IsText(text, "2W Resistance") || IsText(text, "4W Resistance") => ["100 Ω", "1 kΩ", "10 kΩ", "100 kΩ", "1 MΩ", "10 MΩ", "100 MΩ"],
-                var text when IsText(text, "Frequency") => ["100 mV", "1 V", "10 V", "100 V", "750 V"],
-                var text when IsText(text, "Capacitance") => ["1 nF", "10 nF", "100 nF", "1 μF", "10 μF", "100 μF"],
-                var text when IsText(text, "Continuity") => [],
-                var text when IsText(text, "Diode Test") => [],
-                var text when IsText(text, "Temperature") => [],
-                _ => []
-            };
         }
 
         private static bool IsText(string? source, string fragment)
@@ -963,43 +859,6 @@ namespace DMM_Line.ViewModels.Pages
             };
         }
 
-        private string[] GetHpSupportedSampleRates(string? resolution, string? measurementType, string? range)
-        {
-            double theoreticalMax = GetHpTheoreticalMaxRate(resolution);
-            string[] baseOptions = ["48 rdg/s", "16 rdg/s", "5 rdg/s", "2 rdg/s", "1 rdg/s"];
-
-            if (theoreticalMax <= 0)
-            {
-                return [];
-            }
-
-            bool isAcMeasurement = IsText(measurementType, "V AC") || IsText(measurementType, "A AC");
-            bool isHighOhmsRange =
-                IsText(measurementType, "Resistance") &&
-                (string.Equals(range, "3 MΩ", StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(range, "30 MΩ", StringComparison.OrdinalIgnoreCase));
-
-            // Single Trigger on AC and high-ohms is slower because the 3478A inserts extra delays.
-            // If the app later chooses Fast Trigger (T5), these delays are omitted again.
-            if (isAcMeasurement || isHighOhmsRange)
-            {
-                return baseOptions.Where(option => ParseRateValue(option) <= theoreticalMax).ToArray();
-            }
-
-            return baseOptions.Where(option => ParseRateValue(option) <= theoreticalMax).ToArray();
-        }
-
-        private static bool ShouldUseHpFastTrigger(string measurementType, string? range)
-        {
-            return IsText(measurementType, "V AC") ||
-                   IsText(measurementType, "A AC") ||
-                   IsText(measurementType, "Resistance") ||
-                   (IsText(measurementType, "Resistance") &&
-                    (string.Equals(range, "3 MΩ", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(range, "30 MΩ", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(range, "Auto", StringComparison.OrdinalIgnoreCase)));
-        }
-
         private string BuildHpSampleRateInfo(string? resolution, string? measurementType, string? range)
         {
             if (string.IsNullOrWhiteSpace(resolution) || string.IsNullOrWhiteSpace(measurementType))
@@ -1009,7 +868,11 @@ namespace DMM_Line.ViewModels.Pages
                     : "Select the resolution and measurement function to view the theoretical maximum rate.";
             }
 
-            string[] options = GetHpSupportedSampleRates(resolution, measurementType, range);
+            string[] options = Hp3478AFunctions.GetSupportedSampleRates(
+                resolution,
+                measurementType,
+                range,
+                _hp3478ASettingsService.PowerLineFrequency);
             if (options.Length == 0)
             {
                 return IsPtBr
@@ -1017,36 +880,17 @@ namespace DMM_Line.ViewModels.Pages
                     : "No acquisition rate available for this combination.";
             }
 
-            double theoreticalMax = GetHpTheoreticalMaxRate(resolution);
+            double theoreticalMax = Hp3478AFunctions.GetTheoreticalMaxRate(
+                resolution,
+                _hp3478ASettingsService.PowerLineFrequency);
             string maxRate = theoreticalMax.ToString(theoreticalMax % 1 == 0 ? "0" : "0.0", CultureInfo.InvariantCulture);
-            string mainsText = _hp3478ASettingsService.PowerLineFrequency == HpPowerLineFrequency.Hz60 ? "60 Hz" : "50 Hz";
-            string triggerInfo = ShouldUseHpFastTrigger(measurementType, range)
+            string triggerInfo = Hp3478AFunctions.ShouldUseFastTrigger(measurementType, range)
                 ? (IsPtBr ? "com Fast Trigger (T5)" : "with Fast Trigger (T5)")
                 : (IsPtBr ? "com Single Trigger (T3)" : "with Single Trigger (T3)");
 
             return IsPtBr
                 ? $"Taxa máxima teórica: {maxRate} {triggerInfo}. A taxa real também depende da controladora GPIB."
                 : $"Theoretical maximum rate: {maxRate} {triggerInfo}. Actual throughput also depends on the GPIB controller.";
-        }
-
-        private double GetHpTheoreticalMaxRate(string? resolution)
-        {
-            return (_hp3478ASettingsService.PowerLineFrequency, resolution) switch
-            {
-                (HpPowerLineFrequency.Hz60, "3.5 digits") => 60.0,
-                (HpPowerLineFrequency.Hz60, "4.5 digits") => 20.0,
-                (HpPowerLineFrequency.Hz60, "5.5 digits") => 2.3,
-                (HpPowerLineFrequency.Hz50, "3.5 digits") => 50.0,
-                (HpPowerLineFrequency.Hz50, "4.5 digits") => 17.0,
-                (HpPowerLineFrequency.Hz50, "5.5 digits") => 1.9,
-                _ => 0.0
-            };
-        }
-
-        private static double ParseRateValue(string option)
-        {
-            string numericText = option.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
-            return double.Parse(numericText, CultureInfo.InvariantCulture);
         }
 
         private static void ReplaceOptions(ObservableCollection<string> target, IEnumerable<string> values)
@@ -1067,18 +911,7 @@ namespace DMM_Line.ViewModels.Pages
 
             try
             {
-                string command = function switch
-                {
-                    "VOLT:DC" => "SENS:VOLT:DC:RANG?",
-                    "VOLT:AC" => "SENS:VOLT:AC:RANG?",
-                    "CURR:DC" => "SENS:CURR:DC:RANG?",
-                    "CURR:AC" => "SENS:CURR:AC:RANG?",
-                    "RES" => "SENS:RES:RANG?",
-                    "FRES" => "SENS:FRES:RANG?",
-                    "CAP" => "SENS:CAP:RANG?",
-                    "FREQ" => "SENS:FREQ:VOLT:RANG?",
-                    _ => string.Empty
-                };
+                string command = HantekHdm3065Functions.GetRangeQueryCommand(function);
 
                 if (string.IsNullOrWhiteSpace(command))
                 {
@@ -1103,7 +936,7 @@ namespace DMM_Line.ViewModels.Pages
                 return;
             }
 
-            if (!TryConvertHantekRangeToScpiValue(requestedRange, out string requestedValue) ||
+            if (!HantekHdm3065Functions.TryConvertRangeToScpiValue(requestedRange, out string requestedValue) ||
                 !double.TryParse(requestedValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double requestedNumericValue))
             {
                 return;
@@ -1116,7 +949,7 @@ namespace DMM_Line.ViewModels.Pages
             }
 
             string confirmedConfiguration = confirmedNumericValue.Value.ToString("G", CultureInfo.InvariantCulture);
-            _lastConfirmedHantekRange = TryFormatHantekConfirmedRange(function, confirmedNumericValue.Value) ?? confirmedConfiguration;
+            _lastConfirmedHantekRange = HantekHdm3065Functions.TryFormatConfirmedRange(function, confirmedNumericValue.Value) ?? confirmedConfiguration;
 
             if (Math.Abs(confirmedNumericValue.Value - requestedNumericValue) <= Math.Max(1e-9, Math.Abs(requestedNumericValue) * 1e-6))
             {
@@ -1127,25 +960,6 @@ namespace DMM_Line.ViewModels.Pages
                 IsPtBr
                     ? $"O HDM3065 não confirmou a faixa solicitada. Solicitação: {requestedRange}. Retorno do instrumento: {confirmedConfiguration}"
                     : $"The HDM3065 did not confirm the requested range. Requested: {requestedRange}. Instrument response: {confirmedConfiguration}");
-        }
-
-        private static string BuildHantekConfigureCommand(string function)
-        {
-            return function switch
-            {
-                "VOLT:DC" => "CONF:VOLT:DC",
-                "VOLT:AC" => "CONF:VOLT:AC",
-                "CURR:DC" => "CONF:CURR:DC",
-                "CURR:AC" => "CONF:CURR:AC",
-                "RES" => "CONF:RES",
-                "FRES" => "CONF:FRES",
-                "CAP" => "CONF:CAP",
-                "FREQ" => "CONF:FREQ",
-                "CONT" => "CONF:CONT",
-                "DIOD" => "CONF:DIOD",
-                "TEMP" => "CONF:TEMP",
-                _ => "CONF:VOLT:DC"
-            };
         }
 
         private async Task ApplyRangeAsync(InstrumentKind kind, string function, string? range)
@@ -1160,14 +974,12 @@ namespace DMM_Line.ViewModels.Pages
                 return;
             }
 
-            if (!TryConvertHantekRangeToScpiLiteral(range, out string rangeLiteral))
+            if (!HantekHdm3065Functions.TryConvertRangeToScpiLiteral(range, out string rangeLiteral))
             {
                 throw new InvalidOperationException($"Range invalido para o HDM3065: {range}");
             }
 
-            string rangeCommand = function == "FREQ"
-                ? $"SENS:FREQ:VOLT:RANG {rangeLiteral}"
-                : $"SENS:{function}:RANG {rangeLiteral}";
+            string rangeCommand = HantekHdm3065Functions.BuildRangeCommand(function, rangeLiteral);
 
             try
             {
@@ -1207,12 +1019,12 @@ namespace DMM_Line.ViewModels.Pages
         {
             if (!TryParseConfiguredSampleRate(SelectedHantekSampleRate, out double samplesPerSecond) || samplesPerSecond <= 0)
             {
-                return 5000;
+                return 8000;
             }
 
             double expectedDurationMilliseconds = (sampleCount / samplesPerSecond) * 1000d;
-            double timeoutWithMargin = expectedDurationMilliseconds + Math.Max(4000d, expectedDurationMilliseconds);
-            return (int)Math.Clamp(Math.Ceiling(timeoutWithMargin), 5000d, 60000d);
+            double timeoutWithMargin = expectedDurationMilliseconds + Math.Max(6000d, expectedDurationMilliseconds * 3d);
+            return (int)Math.Clamp(Math.Ceiling(timeoutWithMargin), 8000d, 60000d);
         }
 
         private static bool TryParseConfiguredSampleRate(string? sampleRate, out double samplesPerSecond)
@@ -1225,138 +1037,6 @@ namespace DMM_Line.ViewModels.Pages
 
             string token = sampleRate.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
             return double.TryParse(token.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out samplesPerSecond);
-        }
-
-        private static bool TryConvertHantekRangeToScpiValue(string range, out string numericRange)
-        {
-            numericRange = string.Empty;
-
-            string[] tokens = range.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (tokens.Length == 0)
-            {
-                return false;
-            }
-
-            if (!double.TryParse(tokens[0].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
-            {
-                return false;
-            }
-
-            double multiplier = tokens.Length > 1 ? tokens[1].ToLowerInvariant() switch
-            {
-                "uv" => 1e-6,
-                "μv" => 1e-6,
-                "mv" => 1e-3,
-                "v" => 1d,
-                "ua" => 1e-6,
-                "μa" => 1e-6,
-                "ma" => 1e-3,
-                "a" => 1d,
-                "ohm" => 1d,
-                "ω" => 1d,
-                "kohm" => 1e3,
-                "kω" => 1e3,
-                "mohm" => 1e6,
-                "mω" => 1e6,
-                "nf" => 1e-9,
-                "uf" => 1e-6,
-                "μf" => 1e-6,
-                _ => 1d
-            } : 1d;
-
-            double effectiveValue = value * multiplier;
-            numericRange = effectiveValue.ToString("0.############################", CultureInfo.InvariantCulture);
-            return true;
-        }
-
-        private static bool TryConvertHantekRangeToScpiLiteral(string range, out string rangeLiteral)
-        {
-            rangeLiteral = range switch
-            {
-                "100 mV" => "100 mV",
-                "1 V" => "1 V",
-                "10 V" => "10 V",
-                "100 V" => "100 V",
-                "750 V" => "750 V",
-                "1000 V" => "1000 V",
-                "100 μA" => "100 uA",
-                "1 mA" => "1 mA",
-                "10 mA" => "10 mA",
-                "100 mA" => "100 mA",
-                "1 A" => "1 A",
-                "3 A" => "3 A",
-                "10 A" => "10 A",
-                "100 Ω" => "100 OHM",
-                "1 kΩ" => "1 KOHM",
-                "10 kΩ" => "10 KOHM",
-                "100 kΩ" => "100 KOHM",
-                "1 MΩ" => "1 MOHM",
-                "10 MΩ" => "10 MOHM",
-                "100 MΩ" => "100 MOHM",
-                "1 nF" => "1 nF",
-                "10 nF" => "10 nF",
-                "100 nF" => "100 nF",
-                "1 μF" => "1 uF",
-                "10 μF" => "10 uF",
-                "100 μF" => "100 uF",
-                _ => string.Empty
-            };
-
-            return !string.IsNullOrWhiteSpace(rangeLiteral);
-        }
-
-        private static string? TryFormatHantekConfirmedRange(string function, double confirmedRange)
-        {
-            return function switch
-            {
-                "VOLT:DC" => MatchConfirmedRange(confirmedRange, ["100 mV", "1 V", "10 V", "100 V", "1000 V"]),
-                "VOLT:AC" => MatchConfirmedRange(confirmedRange, ["100 mV", "1 V", "10 V", "100 V", "750 V"]),
-                "CURR:DC" or "CURR:AC" => MatchConfirmedRange(confirmedRange, ["100 μA", "1 mA", "10 mA", "100 mA", "1 A", "3 A", "10 A"]),
-                "RES" or "FRES" => MatchConfirmedRange(confirmedRange, ["100 Ω", "1 kΩ", "10 kΩ", "100 kΩ", "1 MΩ", "10 MΩ", "100 MΩ"]),
-                "CAP" => MatchConfirmedRange(confirmedRange, ["1 nF", "10 nF", "100 nF", "1 μF", "10 μF", "100 μF"]),
-                "FREQ" => MatchConfirmedRange(confirmedRange, ["100 mV", "1 V", "10 V", "100 V", "750 V"]),
-                _ => null
-            };
-        }
-
-        private static string? MatchConfirmedRange(double confirmedRange, IReadOnlyList<string> candidates)
-        {
-            foreach (string candidate in candidates)
-            {
-                if (!TryConvertHantekRangeToScpiValue(candidate, out string scpiValue) ||
-                    !double.TryParse(scpiValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double candidateValue))
-                {
-                    continue;
-                }
-
-                if (Math.Abs(candidateValue - confirmedRange) <= Math.Max(1e-9, Math.Abs(candidateValue) * 1e-6))
-                {
-                    return candidate;
-                }
-            }
-
-            return null;
-        }
-
-        private static string MapHantekFunction(string measurementType)
-        {
-            if (measurementType.Contains("V DC", StringComparison.OrdinalIgnoreCase)) return "VOLT:DC";
-            if (measurementType.Contains("V AC", StringComparison.OrdinalIgnoreCase)) return "VOLT:AC";
-            if (measurementType.Contains("A DC", StringComparison.OrdinalIgnoreCase)) return "CURR:DC";
-            if (measurementType.Contains("A AC", StringComparison.OrdinalIgnoreCase)) return "CURR:AC";
-            if (measurementType.Contains("4W", StringComparison.OrdinalIgnoreCase)) return "FRES";
-            if (measurementType.Contains("Resistance", StringComparison.OrdinalIgnoreCase) || measurementType.Contains("Ω", StringComparison.OrdinalIgnoreCase)) return "RES";
-            if (measurementType.Contains("Frequency", StringComparison.OrdinalIgnoreCase)) return "FREQ";
-            if (measurementType.Contains("Capacitance", StringComparison.OrdinalIgnoreCase)) return "CAP";
-            if (measurementType.Contains("Continuity", StringComparison.OrdinalIgnoreCase)) return "CONT";
-            if (measurementType.Contains("Diode", StringComparison.OrdinalIgnoreCase)) return "DIOD";
-            if (measurementType.Contains("Temperature", StringComparison.OrdinalIgnoreCase)) return "TEMP";
-            return "VOLT:DC";
-        }
-
-        private static bool SupportsNplc(string function)
-        {
-            return function is "VOLT:DC" or "CURR:DC" or "RES" or "FRES" or "TEMP";
         }
 
         private static IReadOnlyList<string> ParseHantekBatchResponse(string response)
@@ -1390,26 +1070,29 @@ namespace DMM_Line.ViewModels.Pages
 
         private void HandleConnectionStateChanged(object? sender, InstrumentConnectionStateChangedEventArgs e)
         {
-            OnPropertyChanged(nameof(IsHantekConnected));
-            OnPropertyChanged(nameof(IsHpConnected));
-            OnPropertyChanged(nameof(CanStartAcquisition));
-            OnPropertyChanged(nameof(CanPauseAcquisition));
-            OnPropertyChanged(nameof(CanStopAcquisition));
-
-            if (!IsHantekConnected)
+            DispatchToUi(() =>
             {
-                _lastAppliedHantekFunction = null;
-                _lastConfirmedHantekRange = null;
-                ClearDisplay(InstrumentKind.HantekHdm3065);
-                HantekSampleRows.Clear();
-            }
+                OnPropertyChanged(nameof(IsHantekConnected));
+                OnPropertyChanged(nameof(IsHpConnected));
+                OnPropertyChanged(nameof(CanStartAcquisition));
+                OnPropertyChanged(nameof(CanPauseAcquisition));
+                OnPropertyChanged(nameof(CanStopAcquisition));
 
-            if (!IsHpConnected)
-            {
-                _lastConfirmedHpRange = null;
-                ClearDisplay(InstrumentKind.Hp3478A);
-                HpSampleRows.Clear();
-            }
+                if (!IsHantekConnected)
+                {
+                    _lastAppliedHantekFunction = null;
+                    _lastConfirmedHantekRange = null;
+                    ClearDisplay(InstrumentKind.HantekHdm3065);
+                    HantekSampleRows.Clear();
+                }
+
+                if (!IsHpConnected)
+                {
+                    _lastConfirmedHpRange = null;
+                    ClearDisplay(InstrumentKind.Hp3478A);
+                    HpSampleRows.Clear();
+                }
+            });
         }
 
         private void HandleHp3478ASettingsChanged(object? sender, EventArgs e)

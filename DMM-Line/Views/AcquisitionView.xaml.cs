@@ -309,7 +309,8 @@ namespace DMM_Line.Views
             double samplesPerSecond,
             CancellationToken cancellationToken)
         {
-            int batchSize = (int)Math.Clamp(Math.Round(samplesPerSecond * 0.2d), 4, 20);
+            double batchWindowSeconds = vm.IsHpConnected ? 0.1d : 0.2d;
+            int batchSize = (int)Math.Clamp(Math.Round(samplesPerSecond * batchWindowSeconds), 3, vm.IsHpConnected ? 10 : 20);
 
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -1122,6 +1123,23 @@ namespace DMM_Line.Views
             }
             catch (OperationCanceledException)
             {
+            }
+            catch (Exception ex)
+            {
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    if (vm.IsHantekConnected)
+                    {
+                        vm.SetInstrumentConfigurationError(InstrumentKind.HantekHdm3065, ex.Message);
+                    }
+
+                    if (vm.IsHpConnected)
+                    {
+                        vm.SetInstrumentConfigurationError(InstrumentKind.Hp3478A, ex.Message);
+                    }
+
+                    vm.StopAcquisition();
+                });
             }
             finally
             {
