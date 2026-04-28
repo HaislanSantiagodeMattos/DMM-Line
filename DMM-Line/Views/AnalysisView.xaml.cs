@@ -6,6 +6,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Resources;
 using MediaVisualTreeHelper = System.Windows.Media.VisualTreeHelper;
+using MediaRenderTargetBitmap = System.Windows.Media.Imaging.RenderTargetBitmap;
+using MediaPixelFormats = System.Windows.Media.PixelFormats;
+using MediaPngBitmapEncoder = System.Windows.Media.Imaging.PngBitmapEncoder;
+using MediaBitmapFrame = System.Windows.Media.Imaging.BitmapFrame;
 using DMM_Line.Common.Instruments;
 using DMM_Line.Reports;
 using DMM_Line.ViewModels.Pages;
@@ -289,13 +293,29 @@ namespace DMM_Line.Views
                 ];
             }
 
-            return
+            List<AnalysisPdfReportMetric> metrics =
             [
                 new AnalysisPdfReportMetric(cursor1Label, $"{_cursor1Line.X.ToString("0.000", culture)} s"),
                 new AnalysisPdfReportMetric(cursor2Label, $"{_cursor2Line.X.ToString("0.000", culture)} s"),
                 new AnalysisPdfReportMetric(deltaLabel, $"{Math.Abs(_cursor2Line.X - _cursor1Line.X).ToString("0.000", culture)} s"),
                 new AnalysisPdfReportMetric(visibleRangeLabel, FormatVisibleAxisRange(culture))
             ];
+
+            if (_viewModel.HasSeriesForInstrument(InstrumentKind.HantekHdm3065))
+            {
+                metrics.Add(new AnalysisPdfReportMetric(
+                    _viewModel.GetCursorAverageLabel(InstrumentKind.HantekHdm3065),
+                    _viewModel.GetCursorAverageDisplay(InstrumentKind.HantekHdm3065, _cursor1Line.X, _cursor2Line.X)));
+            }
+
+            if (_viewModel.HasSeriesForInstrument(InstrumentKind.Hp3478A))
+            {
+                metrics.Add(new AnalysisPdfReportMetric(
+                    _viewModel.GetCursorAverageLabel(InstrumentKind.Hp3478A),
+                    _viewModel.GetCursorAverageDisplay(InstrumentKind.Hp3478A, _cursor1Line.X, _cursor2Line.X)));
+            }
+
+            return metrics;
         }
 
         private IReadOnlyList<AnalysisPdfReportSection> BuildStatisticsSections()
@@ -615,51 +635,37 @@ namespace DMM_Line.Views
 
         private byte[] RenderCurrentTimeSeriesPlotBytes(int width, int height)
         {
-            if (_cursor1Line is null || _cursor2Line is null)
+            if (border_TimeSeriesVisualCaptureHost.ActualWidth > 0 &&
+                border_TimeSeriesVisualCaptureHost.ActualHeight > 0)
             {
-                return RenderPlotBytes(plot_TimeSeries, width, height);
+                UpdateCursorOverlay();
+                plot_TimeSeries.UpdateLayout();
+                canvas_TimeSeriesCursorOverlay.UpdateLayout();
+                grid_TimeSeriesVisualHost.UpdateLayout();
+                border_TimeSeriesVisualCaptureHost.UpdateLayout();
+                return RenderFrameworkElementBytes(border_TimeSeriesVisualCaptureHost);
             }
 
-            Color cursor1Color = _cursor1Line.LineColor;
-            Color cursor2Color = _cursor2Line.LineColor;
-            float cursor1Width = _cursor1Line.LineWidth;
-            float cursor2Width = _cursor2Line.LineWidth;
-            string cursor1Text = _cursor1Line.Text;
-            string cursor2Text = _cursor2Line.Text;
-            bool cursor1Visible = _cursor1Line.IsVisible;
-            bool cursor2Visible = _cursor2Line.IsVisible;
-            LinePattern cursor1Pattern = _cursor1Line.LinePattern;
-            LinePattern cursor2Pattern = _cursor2Line.LinePattern;
+            return RenderPlotBytes(plot_TimeSeries, width, height);
+        }
 
-            try
-            {
-                _cursor1Line.LineColor = GetCursorStyle(1).ScottColor;
-                _cursor2Line.LineColor = GetCursorStyle(2).ScottColor;
-                _cursor1Line.LineWidth = 3;
-                _cursor2Line.LineWidth = 3;
-                _cursor1Line.LinePattern = LinePattern.Dashed;
-                _cursor2Line.LinePattern = LinePattern.Dashed;
-                _cursor1Line.IsVisible = true;
-                _cursor2Line.IsVisible = true;
-                _cursor1Line.Text = "1";
-                _cursor2Line.Text = "2";
-                plot_TimeSeries.Refresh();
-                return RenderPlotBytes(plot_TimeSeries, width, height);
-            }
-            finally
-            {
-                _cursor1Line.LineColor = cursor1Color;
-                _cursor2Line.LineColor = cursor2Color;
-                _cursor1Line.LineWidth = cursor1Width;
-                _cursor2Line.LineWidth = cursor2Width;
-                _cursor1Line.LinePattern = cursor1Pattern;
-                _cursor2Line.LinePattern = cursor2Pattern;
-                _cursor1Line.IsVisible = cursor1Visible;
-                _cursor2Line.IsVisible = cursor2Visible;
-                _cursor1Line.Text = cursor1Text;
-                _cursor2Line.Text = cursor2Text;
-                plot_TimeSeries.Refresh();
-            }
+        private static byte[] RenderFrameworkElementBytes(FrameworkElement element)
+        {
+            DpiScale dpi = MediaVisualTreeHelper.GetDpi(element);
+            double logicalWidth = Math.Max(1d, element.ActualWidth);
+            double logicalHeight = Math.Max(1d, element.ActualHeight);
+            int pixelWidth = Math.Max(1, (int)Math.Ceiling(logicalWidth * dpi.DpiScaleX));
+            int pixelHeight = Math.Max(1, (int)Math.Ceiling(logicalHeight * dpi.DpiScaleY));
+
+            MediaRenderTargetBitmap bitmap = new(pixelWidth, pixelHeight, 96d * dpi.DpiScaleX, 96d * dpi.DpiScaleY, MediaPixelFormats.Pbgra32);
+            bitmap.Render(element);
+
+            MediaPngBitmapEncoder encoder = new();
+            encoder.Frames.Add(MediaBitmapFrame.Create(bitmap));
+
+            using MemoryStream stream = new();
+            encoder.Save(stream);
+            return stream.ToArray();
         }
 
         private static void ConfigureStandaloneAxis(
@@ -1386,6 +1392,8 @@ namespace DMM_Line.Views
             txt_Cursor1Info.FontFamily = symbolFont;
             txt_Cursor2Info.FontFamily = symbolFont;
             txt_CursorDeltaInfo.FontFamily = symbolFont;
+            txt_CursorHantekAverageInfo.FontFamily = symbolFont;
+            txt_CursorHpAverageInfo.FontFamily = symbolFont;
             txt_TimeSeriesCursor1Overlay.FontFamily = symbolFont;
             txt_TimeSeriesCursor2Overlay.FontFamily = symbolFont;
         }
@@ -1767,6 +1775,8 @@ namespace DMM_Line.Views
 
         private void UpdateCursorInfo()
         {
+            const string DeltaSymbol = "\u0394";
+
             CultureInfo culture = _viewModel?.IsPortugueseBrazil == true
                 ? new CultureInfo("pt-BR")
                 : CultureInfo.InvariantCulture;
@@ -1778,8 +1788,46 @@ namespace DMM_Line.Views
                 ? "Cursor 2: -"
                 : $"Cursor 2: {_cursor2Line.X.ToString("0.000", culture)} s";
             txt_CursorDeltaInfo.Content = _cursor1Line is null || _cursor2Line is null
-                ? "?: -"
-                : $"?: {Math.Abs(_cursor2Line.X - _cursor1Line.X).ToString("0.000", culture)} s";
+                ? $"{DeltaSymbol}: -"
+                : $"{DeltaSymbol}: {Math.Abs(_cursor2Line.X - _cursor1Line.X).ToString("0.000", culture)} s";
+
+            UpdateCursorAverageInfo();
+        }
+
+        private void UpdateCursorAverageInfo()
+        {
+            if (_viewModel is null || _cursor1Line is null || _cursor2Line is null)
+            {
+                txt_CursorHantekAverageInfo.Visibility = Visibility.Collapsed;
+                txt_CursorHpAverageInfo.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            bool hasHantek = _viewModel.HasSeriesForInstrument(InstrumentKind.HantekHdm3065);
+            bool hasHp = _viewModel.HasSeriesForInstrument(InstrumentKind.Hp3478A);
+
+            txt_CursorHantekAverageInfo.Visibility = hasHantek ? Visibility.Visible : Visibility.Collapsed;
+            txt_CursorHpAverageInfo.Visibility = hasHp ? Visibility.Visible : Visibility.Collapsed;
+
+            if (hasHantek)
+            {
+                string averageLabel = _viewModel.GetCursorAverageLabel(InstrumentKind.HantekHdm3065);
+                string averageText = _viewModel.GetCursorAverageDisplay(
+                    InstrumentKind.HantekHdm3065,
+                    _cursor1Line.X,
+                    _cursor2Line.X);
+                txt_CursorHantekAverageInfo.Content = $"{averageLabel}: {averageText}";
+            }
+
+            if (hasHp)
+            {
+                string averageLabel = _viewModel.GetCursorAverageLabel(InstrumentKind.Hp3478A);
+                string averageText = _viewModel.GetCursorAverageDisplay(
+                    InstrumentKind.Hp3478A,
+                    _cursor1Line.X,
+                    _cursor2Line.X);
+                txt_CursorHpAverageInfo.Content = $"{averageLabel}: {averageText}";
+            }
         }
 
         private void UpdateCursorOverlay()

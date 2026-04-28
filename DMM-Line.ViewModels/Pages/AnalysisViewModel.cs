@@ -592,6 +592,54 @@ namespace DMM_Line.ViewModels.Pages
                 : new HistogramDefinition(series.Ys, series.Unit);
         }
 
+        public bool HasSeriesForInstrument(InstrumentKind kind)
+        {
+            return GetSeries(kind)?.NumericSamples.Count > 0;
+        }
+
+        public string GetCursorAverageDisplay(InstrumentKind kind, double start, double end)
+        {
+            ChannelSeries? series = GetSeries(kind);
+            if (series is null || series.NumericSamples.Count == 0)
+            {
+                return "-";
+            }
+
+            double rangeStart = Math.Min(start, end);
+            double rangeEnd = Math.Max(start, end);
+            List<double> valuesInRange = series.NumericSamples
+                .Where(sample => sample.ElapsedSeconds >= rangeStart && sample.ElapsedSeconds <= rangeEnd)
+                .Select(sample => sample.NumericValue)
+                .ToList();
+
+            if (valuesInRange.Count == 0)
+            {
+                return "-";
+            }
+
+            DisplayScale scale = ResolveDisplayScale(series);
+            CultureInfo culture = IsPtBr ? new CultureInfo("pt-BR") : CultureInfo.InvariantCulture;
+            return (valuesInRange.Average() * scale.Multiplier).ToString("0.###", culture);
+        }
+
+        public string GetCursorAverageLabel(InstrumentKind kind)
+        {
+            ChannelSeries? series = GetSeries(kind);
+            if (series is null || series.NumericSamples.Count == 0)
+            {
+                return kind == InstrumentKind.HantekHdm3065 ? "HDM3065" : "HP 3478A";
+            }
+
+            DisplayScale scale = ResolveDisplayScale(series);
+            string metricLabel = "AVG";
+            string unit = CompactDecoratedUnit(MeasurementPresentation.DecorateDisplayedUnit(series.MeasurementType, scale.DisplayUnit));
+            string instrumentName = kind == InstrumentKind.HantekHdm3065 ? "HDM3065" : "HP 3478A";
+
+            return string.IsNullOrWhiteSpace(unit)
+                ? $"{instrumentName}-{metricLabel}"
+                : $"{instrumentName}-{metricLabel} {unit}";
+        }
+
         public HistogramSpecificationDefinition? GetHistogramSpecification(InstrumentKind kind)
         {
             if (_document is null)
@@ -1616,6 +1664,16 @@ namespace DMM_Line.ViewModels.Pages
                 .Trim();
 
             return normalized;
+        }
+
+        private static string CompactDecoratedUnit(string? unit)
+        {
+            if (string.IsNullOrWhiteSpace(unit))
+            {
+                return string.Empty;
+            }
+
+            return unit.Replace(" ", string.Empty, StringComparison.Ordinal);
         }
 
         private static string FormatNullable(double? value, string format)
