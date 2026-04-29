@@ -18,6 +18,17 @@ namespace DMM_Line.ViewModels.Pages
         private IReadOnlyList<HpPowerLineFrequencyOption> _availableHpPowerLineFrequencies;
         private string _hpCalibrationStatus;
 
+        public SettingsViewModel()
+            : this(
+                new LocalizationService(),
+                new DesignThemeService(),
+                instrumentConnectionService: null,
+                new Hp3478ASettingsService(),
+                new AppSettingsService(),
+                new SimulationModeService())
+        {
+        }
+
         public SettingsViewModel(
             LocalizationService localizationService,
             IAppThemeService appThemeService,
@@ -47,8 +58,8 @@ namespace DMM_Line.ViewModels.Pages
 
             _availableHpPowerLineFrequencies = BuildHpPowerLineFrequencyOptions();
             _hpCalibrationStatus = IsPtBr
-                ? "A frequência configurada deve corresponder à chave interna de 50/60 Hz do instrumento."
-                : "The configured frequency must match the instrument internal 50/60 Hz setting.";
+                ? "A frequência configurada deve corresponder à seleção física de 50/60 Hz do instrumento."
+                : "The configured frequency must match the instrument's physical 50/60 Hz setting.";
 
             ExecuteHpCalibrationCommand = new AsyncRelayCommand(ExecuteHpCalibrationAsync, () => IsHpConnected);
 
@@ -120,8 +131,8 @@ namespace DMM_Line.ViewModels.Pages
                 SaveSettings();
                 OnPropertyChanged(nameof(SelectedHpPowerLineFrequency));
                 HpCalibrationStatus = IsPtBr
-                    ? "A nova frequência será usada para limitar a taxa do HP 3478A na aquisição."
-                    : "The new frequency will be used to limit the HP 3478A sample rate in acquisition.";
+                    ? "A nova frequência será usada para limitar a taxa de amostragem do HP 3478A durante a aquisição."
+                    : "The new frequency will be used to limit the HP 3478A sample rate during acquisition.";
             }
         }
 
@@ -161,22 +172,22 @@ namespace DMM_Line.ViewModels.Pages
         public string Hp3478ASettingsTitle => IsPtBr ? "HP 3478A" : "HP 3478A";
 
         public string Hp3478ASettingsDescription => IsPtBr
-            ? "Defina a frequência da rede elétrica usada pelo instrumento e execute a calibração remota quando o procedimento de bancada estiver preparado."
-            : "Set the mains frequency used by the instrument and execute remote calibration when the bench procedure is prepared.";
+            ? "Defina a frequência da rede elétrica usada pelo instrumento."
+            : "Set the mains frequency used by the instrument.";
 
         public string HpPowerLineFrequencyTitle => IsPtBr ? "Frequência da rede elétrica" : "Power line frequency";
 
         public string HpPowerLineFrequencyDescription => IsPtBr
-            ? "Esse valor deve corresponder à seleção física de 50/60 Hz do HP 3478A."
-            : "This value must match the HP 3478A physical 50/60 Hz selection.";
+            ? "Esse valor deve corresponder à seleção física de 50/60 Hz no HP 3478A."
+            : "This value must match the physical 50/60 Hz setting on the HP 3478A.";
 
         public string HpCalibrationButtonText => IsPtBr ? "Executar calibração" : "Run calibration";
 
         public string SimulationModeTitle => IsPtBr ? "Modo de simulação" : "Simulation mode";
 
         public string SimulationModeDescription => IsPtBr
-            ? "Ative para operar a aplicação sem instrumentos físicos, usando leituras simuladas."
-            : "Enable to operate the application without physical instruments, using simulated readings.";
+            ? "Ative para usar o aplicativo sem instrumentos físicos, com leituras simuladas."
+            : "Enable this option to use the application without physical instruments, with simulated readings.";
 
         public string SimulationModeStatus => IsSimulationModeEnabled
             ? (IsPtBr ? "Simulação ativa." : "Simulation enabled.")
@@ -279,6 +290,21 @@ namespace DMM_Line.ViewModels.Pages
                     _appThemeService.CurrentTheme,
                     _hp3478ASettingsService.PowerLineFrequency,
                     _simulationModeService.IsEnabled));
+        }
+
+        private sealed class DesignThemeService : IAppThemeService
+        {
+            private AppThemeOption _currentTheme = AppThemeOption.Dark;
+
+            public event EventHandler<AppThemeOption>? ThemeChanged;
+
+            public AppThemeOption CurrentTheme => _currentTheme;
+
+            public void SetTheme(AppThemeOption theme)
+            {
+                _currentTheme = theme;
+                ThemeChanged?.Invoke(this, theme);
+            }
         }
     }
 

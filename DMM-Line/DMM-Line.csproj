@@ -36,6 +36,7 @@
     <None Remove="Assets\Images\dmm_logo1_48x96.ico" />
     <None Remove="Assets\Images\dmm_logo2.png" />
     <None Remove="Assets\Images\HP3478A_2.jpg" />
+    <None Remove="Assets\Images\TY720.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -66,6 +67,7 @@
     <Resource Include="Assets\Images\Logo_300.png" />
     <Resource Include="Assets\Images\Logo_450.png" />
     <Resource Include="Assets\Images\Logo_450_dark.png" />
+    <Resource Include="Assets\Images\TY720.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -73,6 +75,10 @@
     <PackageReference Include="SkiaSharp" Version="3.119.0" />
     <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="3.119.0" />
     <PackageReference Include="WPF-UI" Version="4.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Docs\TY720\" />
   </ItemGroup>
 
 </Project>

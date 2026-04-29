@@ -349,6 +349,12 @@
                                                Opacity="0.78"
                                                Visibility="Collapsed"
                                                Content="HDM3065: -" />
+                                        <Label x:Name="txt_CursorTy720AverageInfo"
+                                               Margin="18,0,0,0"
+                                               Padding="0"
+                                               Opacity="0.78"
+                                               Visibility="Collapsed"
+                                               Content="TY720: -" />
                                         <Label x:Name="txt_CursorHpAverageInfo"
                                                Margin="18,0,0,0"
                                                Padding="0"
@@ -644,6 +650,126 @@
                                               IsReadOnly="True"
                                               VerticalAlignment="Stretch"
                                               ItemsSource="{Binding HpMeasurementRows}">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Tempo (s)"
+                                                                Binding="{Binding ElapsedSeconds}"
+                                                                Width="0.9*" />
+                                            <DataGridTextColumn Header="Medição"
+                                                                Binding="{Binding Measurement}"
+                                                                Width="1.1*" />
+                                            <DataGridTextColumn Header="Unidade"
+                                                                Binding="{Binding Unit}"
+                                                                Width="0.8*" />
+                                            <DataGridTextColumn Header="Data e hora"
+                                                                Binding="{Binding SampleTimestamp}"
+                                                                Width="1.6*" />
+                                            <DataGridTextColumn Header="Leitura bruta"
+                                                                Binding="{Binding RawMeasurement}"
+                                                                Width="1.4*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="tab_Ty720Histogram"
+                                     Header="{Binding Ty720HistogramTabTitle}">
+                                <Grid x:Name="grid_Ty720Histogram"
+                                      Margin="0,8,0,0"
+                                      VerticalAlignment="Stretch">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <WrapPanel x:Name="wp_Ty720HistogramToggles"
+                                               Margin="0,0,0,10"
+                                               ItemHeight="28"
+                                               ItemWidth="110">
+                                        <CheckBox x:Name="chk_Ty720HistogramMeanLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="Média" />
+                                        <CheckBox x:Name="chk_Ty720HistogramMedianLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="Mediana" />
+                                        <CheckBox x:Name="chk_Ty720HistogramSigma1Line"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="-1s, +1s" />
+                                        <CheckBox x:Name="chk_Ty720HistogramSigma2Line"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="-2s, +2s" />
+                                        <CheckBox x:Name="chk_Ty720HistogramLslLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="LSL" />
+                                        <CheckBox x:Name="chk_Ty720HistogramUslLine"
+                                                  IsChecked="False"
+                                                  Checked="HistogramLineToggle_Changed"
+                                                  Unchecked="HistogramLineToggle_Changed"
+                                                  Content="USL" />
+                                    </WrapPanel>
+                                    <scottplot:WpfPlot x:Name="plot_Ty720Histogram"
+                                                       Grid.Row="1"
+                                                       MinHeight="260"
+                                                       VerticalAlignment="Stretch" />
+                                    <WrapPanel x:Name="wp_Ty720HistogramStats"
+                                               Grid.Row="2"
+                                               Margin="0,12,0,0"
+                                               ItemHeight="24"
+                                               ItemWidth="180">
+                                        <Label x:Name="txt_Ty720HistogramMean"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Média aritmética dos valores medidos."
+                                               Content="Média: -" />
+                                        <Label x:Name="txt_Ty720HistogramMedian"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Mediana da distribuição, separando 50% inferior e 50% superior."
+                                               Content="Mediana: -" />
+                                        <Label x:Name="txt_Ty720HistogramSigma1"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Faixa de um desvio padrão em torno da média."
+                                               Content="-1s, +1s: -" />
+                                        <Label x:Name="txt_Ty720HistogramSigma2"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Faixa de dois desvios padrão em torno da média."
+                                               Content="-2s, +2s: -" />
+                                        <Label x:Name="txt_Ty720HistogramLsl"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Lower Specification Limit: limite inferior de especificação."
+                                               Content="LSL: -" />
+                                        <Label x:Name="txt_Ty720HistogramUsl"
+                                               Margin="0,0,12,6"
+                                               Padding="0"
+                                               ToolTip="Upper Specification Limit: limite superior de especificação."
+                                               Content="USL: -" />
+                                    </WrapPanel>
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="tab_Ty720Measurements"
+                                     Header="{Binding Ty720MeasurementsTabTitle}">
+                                <Grid x:Name="grid_Ty720Measurements"
+                                      Margin="0,8,0,0"
+                                      VerticalAlignment="Stretch">
+                                    <DataGrid x:Name="dg_Ty720Measurements"
+                                              AutoGenerateColumns="False"
+                                              AlternationCount="2"
+                                              CanUserAddRows="False"
+                                              CanUserDeleteRows="False"
+                                              IsReadOnly="True"
+                                              VerticalAlignment="Stretch"
+                                              ItemsSource="{Binding Ty720MeasurementRows}">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Tempo (s)"
                                                                 Binding="{Binding ElapsedSeconds}"

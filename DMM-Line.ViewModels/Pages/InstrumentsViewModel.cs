@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using DMM_Line.Common.Instruments;
+using DMM_Line.ViewModels.Instruments;
 using DMM_Line.ViewModels.Localization;
 
 namespace DMM_Line.ViewModels.Pages
@@ -8,12 +9,16 @@ namespace DMM_Line.ViewModels.Pages
     {
         private readonly IInstrumentConnectionService? _instrumentConnectionService;
         private string _hantekAddress;
+        private string _ty720Address;
         private string _hpAddress;
         private string _hantekStatus;
+        private string _ty720Status;
         private string _hpStatus;
         private string _hantekStatusState;
+        private string _ty720StatusState;
         private string _hpStatusState;
         private string? _detectedHantekResourceName;
+        private string? _detectedTy720ResourceName;
         private string? _detectedHpResourceName;
 
         public InstrumentsViewModel()
@@ -28,15 +33,23 @@ namespace DMM_Line.ViewModels.Pages
         {
             _instrumentConnectionService = instrumentConnectionService;
             _hantekAddress = T("InstrumentsHantekAddressValue");
+            _ty720Address = Ty720Functions.DefaultResourceName;
             _hpAddress = T("InstrumentsHpAddressValue");
             _hantekStatus = T("InstrumentsHantekStatus");
+            _ty720Status = IsPtBr
+                ? "Pronto para detectar a porta serial do TY720 e iniciar a comunicação RR."
+                : "Ready to detect the TY720 serial port and start RR communication.";
             _hpStatus = T("InstrumentsHpStatus");
             _hantekStatusState = "Neutral";
+            _ty720StatusState = "Neutral";
             _hpStatusState = "Neutral";
 
             DetectHantekCommand = new AsyncRelayCommand(DetectHantekAsync);
             ConnectHantekCommand = new AsyncRelayCommand(ConnectHantekAsync);
             DisconnectHantekCommand = new AsyncRelayCommand(DisconnectHantekAsync);
+            DetectTy720Command = new AsyncRelayCommand(DetectTy720Async);
+            ConnectTy720Command = new AsyncRelayCommand(ConnectTy720Async);
+            DisconnectTy720Command = new AsyncRelayCommand(DisconnectTy720Async);
             DetectHpCommand = new AsyncRelayCommand(DetectHpAsync);
             ConnectHpCommand = new AsyncRelayCommand(ConnectHpAsync);
             DisconnectHpCommand = new AsyncRelayCommand(DisconnectHpAsync);
@@ -53,6 +66,13 @@ namespace DMM_Line.ViewModels.Pages
         public string HantekInterfaceLabel => T("InstrumentsHantekInterfaceLabel");
         public string HantekAddressLabel => T("InstrumentsHantekAddressLabel");
         public string HantekInterfaceValue => T("InstrumentsHantekInterfaceValue");
+        public string Ty720Summary => IsPtBr
+            ? "Multímetro portátil com comunicação serial via adaptador Yokogawa 92015. A função e a faixa são definidas no painel frontal do instrumento."
+            : "Handheld multimeter with serial communication through the Yokogawa 92015 adapter. Function and range are defined on the instrument front panel.";
+        public string Ty720InterfaceLabel => IsPtBr ? "Interface" : "Interface";
+        public string Ty720AddressLabel => IsPtBr ? "Porta serial" : "Serial port";
+        public string Ty720InterfaceValue => Ty720Functions.InterfaceName;
+        public string Ty720CommunicationValue => Ty720Functions.CommunicationSummary;
         public string HpSummary => T("InstrumentsHpSummary");
         public string HpInterfaceLabel => T("InstrumentsHpInterfaceLabel");
         public string HpAddressLabel => T("InstrumentsHpAddressLabel");
@@ -61,6 +81,9 @@ namespace DMM_Line.ViewModels.Pages
         public IAsyncRelayCommand DetectHantekCommand { get; }
         public IAsyncRelayCommand ConnectHantekCommand { get; }
         public IAsyncRelayCommand DisconnectHantekCommand { get; }
+        public IAsyncRelayCommand DetectTy720Command { get; }
+        public IAsyncRelayCommand ConnectTy720Command { get; }
+        public IAsyncRelayCommand DisconnectTy720Command { get; }
         public IAsyncRelayCommand DetectHpCommand { get; }
         public IAsyncRelayCommand ConnectHpCommand { get; }
         public IAsyncRelayCommand DisconnectHpCommand { get; }
@@ -77,6 +100,12 @@ namespace DMM_Line.ViewModels.Pages
             set => SetProperty(ref _hpAddress, value);
         }
 
+        public string Ty720AddressValue
+        {
+            get => _ty720Address;
+            set => SetProperty(ref _ty720Address, value);
+        }
+
         public string HantekStatus
         {
             get => _hantekStatus;
@@ -89,6 +118,12 @@ namespace DMM_Line.ViewModels.Pages
             private set => SetProperty(ref _hpStatus, value);
         }
 
+        public string Ty720Status
+        {
+            get => _ty720Status;
+            private set => SetProperty(ref _ty720Status, value);
+        }
+
         public string HantekStatusState
         {
             get => _hantekStatusState;
@@ -99,6 +134,12 @@ namespace DMM_Line.ViewModels.Pages
         {
             get => _hpStatusState;
             private set => SetProperty(ref _hpStatusState, value);
+        }
+
+        public string Ty720StatusState
+        {
+            get => _ty720StatusState;
+            private set => SetProperty(ref _ty720StatusState, value);
         }
 
         private async Task DetectHantekAsync()
@@ -135,6 +176,33 @@ namespace DMM_Line.ViewModels.Pages
             HpStatus = await ExecuteAsync(InstrumentKind.Hp3478A, HpAddressValue, detectOnly: true);
         }
 
+        private async Task DetectTy720Async()
+        {
+            Ty720StatusState = "Neutral";
+            Ty720Status = IsPtBr ? "Detectando o TY720..." : "Detecting the TY720...";
+            Ty720Status = await ExecuteAsync(InstrumentKind.YokogawaTy720, Ty720AddressValue, detectOnly: true);
+        }
+
+        private async Task ConnectTy720Async()
+        {
+            Ty720StatusState = "Neutral";
+            Ty720Status = IsPtBr ? "Conectando ao TY720..." : "Connecting to the TY720...";
+            Ty720Status = await ExecuteAsync(InstrumentKind.YokogawaTy720, Ty720AddressValue, detectOnly: false);
+            Ty720StatusState = _instrumentConnectionService?.IsConnected(InstrumentKind.YokogawaTy720) == true
+                ? "Success"
+                : "Failure";
+        }
+
+        private async Task DisconnectTy720Async()
+        {
+            Ty720Status = await DisconnectAsync(
+                InstrumentKind.YokogawaTy720,
+                IsPtBr ? "TY720 desconectado." : "TY720 disconnected.");
+            Ty720StatusState = _instrumentConnectionService?.IsConnected(InstrumentKind.YokogawaTy720) == true
+                ? "Failure"
+                : "Neutral";
+        }
+
         private async Task ConnectHpAsync()
         {
             HpStatusState = "Neutral";
@@ -160,15 +228,19 @@ namespace DMM_Line.ViewModels.Pages
             if (_instrumentConnectionService is null)
             {
                 return IsPtBr
-                    ? "Serviço de comunicação não inicializado."
+                    ? "O serviço de comunicação não foi inicializado."
                     : "Communication service not initialized.";
             }
 
             if (string.IsNullOrWhiteSpace(address))
             {
                 return IsPtBr
-                    ? "Informe um recurso VISA ou endereço GPIB válido."
-                    : "Provide a valid VISA resource or GPIB address.";
+                    ? kind == InstrumentKind.YokogawaTy720
+                        ? "Informe uma porta serial válida, por exemplo COM3."
+                        : "Informe um recurso VISA ou um endereço GPIB válido."
+                    : kind == InstrumentKind.YokogawaTy720
+                        ? "Provide a valid serial port such as COM3."
+                        : "Provide a valid VISA resource or GPIB address.";
             }
 
             try
@@ -177,6 +249,8 @@ namespace DMM_Line.ViewModels.Pages
                     ? address.Trim()
                     : kind == InstrumentKind.HantekHdm3065
                         ? _detectedHantekResourceName ?? address.Trim()
+                        : kind == InstrumentKind.YokogawaTy720
+                            ? _detectedTy720ResourceName ?? address.Trim()
                         : _detectedHpResourceName ?? address.Trim();
 
                 InstrumentConnectionSettings settings = new(kind, effectiveAddress);
@@ -191,6 +265,11 @@ namespace DMM_Line.ViewModels.Pages
                         _detectedHantekResourceName = result.ResolvedResourceName;
                         HantekAddressValue = result.ResolvedResourceName;
                     }
+                    else if (kind == InstrumentKind.YokogawaTy720)
+                    {
+                        _detectedTy720ResourceName = result.ResolvedResourceName;
+                        Ty720AddressValue = result.ResolvedResourceName;
+                    }
                     else
                     {
                         _detectedHpResourceName = result.ResolvedResourceName;
@@ -203,6 +282,10 @@ namespace DMM_Line.ViewModels.Pages
                     if (kind == InstrumentKind.HantekHdm3065)
                     {
                         _detectedHantekResourceName = result.ResolvedResourceName ?? _detectedHantekResourceName;
+                    }
+                    else if (kind == InstrumentKind.YokogawaTy720)
+                    {
+                        _detectedTy720ResourceName = result.ResolvedResourceName ?? _detectedTy720ResourceName;
                     }
                     else
                     {
@@ -221,8 +304,8 @@ namespace DMM_Line.ViewModels.Pages
             catch (BadImageFormatException)
             {
                 return IsPtBr
-                    ? "A biblioteca VISA instalada não é compatível com a arquitetura da aplicação."
-                    : "The installed VISA library is not compatible with the application architecture.";
+                    ? "A biblioteca VISA instalada não é compatível com a arquitetura do aplicativo."
+                    : "The installed VISA library is not compatible with the application's architecture.";
             }
             catch (Exception ex)
             {
@@ -235,7 +318,7 @@ namespace DMM_Line.ViewModels.Pages
             if (_instrumentConnectionService is null)
             {
                 return IsPtBr
-                    ? "Serviço de comunicação não inicializado."
+                    ? "O serviço de comunicação não foi inicializado."
                     : "Communication service not initialized.";
             }
 
@@ -265,6 +348,11 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(HantekInterfaceLabel));
             OnPropertyChanged(nameof(HantekAddressLabel));
             OnPropertyChanged(nameof(HantekInterfaceValue));
+            OnPropertyChanged(nameof(Ty720Summary));
+            OnPropertyChanged(nameof(Ty720InterfaceLabel));
+            OnPropertyChanged(nameof(Ty720AddressLabel));
+            OnPropertyChanged(nameof(Ty720InterfaceValue));
+            OnPropertyChanged(nameof(Ty720CommunicationValue));
             OnPropertyChanged(nameof(HpSummary));
             OnPropertyChanged(nameof(HpInterfaceLabel));
             OnPropertyChanged(nameof(HpAddressLabel));

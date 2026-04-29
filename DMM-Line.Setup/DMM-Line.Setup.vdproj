@@ -770,7 +770,7 @@
         {
             "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_9D2DCC289F9945D58018199D98011B95"
             {
-            "SourcePath" = "8:..\\DMM-Line\\obj\\Release\\net10.0-windows\\apphost.exe"
+            "SourcePath" = "8:..\\DMM-Line\\bin\\Debug\\net10.0-windows\\DMM-Line.exe"
             "TargetName" = "8:"
             "Tag" = "8:"
             "Folder" = "8:_89D18FB04D0241DA9B91A2917F457F6E"
@@ -788,7 +788,7 @@
             "IsDependency" = "11:FALSE"
             "IsolateTo" = "8:"
             "ProjectOutputGroupRegister" = "3:1"
-            "OutputConfiguration" = "8:Release|Any CPU"
+            "OutputConfiguration" = "8:Debug|Any CPU"
             "OutputGroupCanonicalName" = "8:PublishItems"
             "OutputProjectGuid" = "8:{EF0415E8-CE02-E680-081B-8627AA9C62AB}"
             "ShowKeyOutput" = "11:TRUE"

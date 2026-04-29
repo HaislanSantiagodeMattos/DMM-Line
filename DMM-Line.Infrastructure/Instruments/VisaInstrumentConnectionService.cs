@@ -7,6 +7,7 @@ namespace DMM_Line.Infrastructure.Instruments
     public sealed class VisaInstrumentConnectionService : IInstrumentConnectionService
     {
         private readonly ConcurrentDictionary<InstrumentKind, InstrumentConnectionContext> _connections = new();
+        private readonly ConcurrentDictionary<InstrumentKind, Ty720ConnectionContext> _ty720Connections = new();
         public event EventHandler<InstrumentConnectionStateChangedEventArgs>? ConnectionStateChanged;
 
         public async Task<InstrumentConnectionResult> DetectAsync(InstrumentConnectionSettings settings, CancellationToken cancellationToken = default)
@@ -19,6 +20,7 @@ namespace DMM_Line.Infrastructure.Instruments
                 {
                     return settings.Kind switch
                     {
+                        InstrumentKind.YokogawaTy720 => DetectTy720(settings),
                         InstrumentKind.HantekHdm3065 => DetectHantek(settings),
                         _ => DetectHp(settings)
                     };
@@ -38,6 +40,31 @@ namespace DMM_Line.Infrastructure.Instruments
 
                 try
                 {
+                    if (settings.Kind == InstrumentKind.YokogawaTy720)
+                    {
+                        Ty720ConnectionContext ty720Context = CreateTy720Context(settings);
+
+                        if (_ty720Connections.TryRemove(settings.Kind, out Ty720ConnectionContext? oldTy720Context))
+                        {
+                            oldTy720Context.Dispose();
+                        }
+
+                        _ty720Connections[settings.Kind] = ty720Context;
+                        ConnectionStateChanged?.Invoke(
+                            this,
+                            new InstrumentConnectionStateChangedEventArgs(
+                                settings.Kind,
+                                isConnected: true,
+                                ty720Context.Settings.ResourceName,
+                                ty720Context.Identity));
+
+                        return new InstrumentConnectionResult(
+                            true,
+                            $"TY720 conectado via {ty720Context.Settings.ResourceName}. {ty720Context.Identity}",
+                            ty720Context.Identity,
+                            ty720Context.Settings.ResourceName);
+                    }
+
                     InstrumentConnectionContext newContext = settings.Kind switch
                     {
                         InstrumentKind.HantekHdm3065 => CreateHantekContext(settings),
@@ -115,11 +142,44 @@ namespace DMM_Line.Infrastructure.Instruments
                         this,
                         new InstrumentConnectionStateChangedEventArgs(kind, isConnected: false));
                 }
+
+                if (_ty720Connections.TryRemove(kind, out Ty720ConnectionContext? ty720Context))
+                {
+                    try
+                    {
+                        ty720Context.Session.Write("RR,0");
+                    }
+                    catch
+                    {
+                    }
+
+                    ty720Context.Dispose();
+                    ConnectionStateChanged?.Invoke(
+                        this,
+                        new InstrumentConnectionStateChangedEventArgs(kind, isConnected: false));
+                }
             }, cancellationToken);
         }
 
         public async Task<string> QueryAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)
         {
+            if (kind == InstrumentKind.YokogawaTy720)
+            {
+                Ty720ConnectionContext ty720Context = GetRequiredTy720Context(kind);
+                await ty720Context.SyncRoot.WaitAsync(cancellationToken);
+
+                try
+                {
+                    return await Task.Run(
+                        () => ty720Context.Session.Query(command, ty720Context.Settings.TimeoutMilliseconds),
+                        cancellationToken);
+                }
+                finally
+                {
+                    ty720Context.SyncRoot.Release();
+                }
+            }
+
             InstrumentConnectionContext context = GetRequiredContext(kind);
             await context.SyncRoot.WaitAsync(cancellationToken);
 
@@ -137,6 +197,23 @@ namespace DMM_Line.Infrastructure.Instruments
 
         public async Task<string> QueryWithTimeoutAsync(InstrumentKind kind, string command, int timeoutMilliseconds, CancellationToken cancellationToken = default)
         {
+            if (kind == InstrumentKind.YokogawaTy720)
+            {
+                Ty720ConnectionContext ty720Context = GetRequiredTy720Context(kind);
+                await ty720Context.SyncRoot.WaitAsync(cancellationToken);
+
+                try
+                {
+                    return await Task.Run(
+                        () => ty720Context.Session.Query(command, timeoutMilliseconds),
+                        cancellationToken);
+                }
+                finally
+                {
+                    ty720Context.SyncRoot.Release();
+                }
+            }
+
             InstrumentConnectionContext context = GetRequiredContext(kind);
             await context.SyncRoot.WaitAsync(cancellationToken);
 
@@ -154,6 +231,23 @@ namespace DMM_Line.Infrastructure.Instruments
 
         public async Task<string?> TryQueryWithTimeoutAsync(InstrumentKind kind, string command, int timeoutMilliseconds, CancellationToken cancellationToken = default)
         {
+            if (kind == InstrumentKind.YokogawaTy720)
+            {
+                Ty720ConnectionContext ty720Context = GetRequiredTy720Context(kind);
+                await ty720Context.SyncRoot.WaitAsync(cancellationToken);
+
+                try
+                {
+                    return await Task.Run(
+                        () => ty720Context.Session.TryQuery(command, timeoutMilliseconds),
+                        cancellationToken);
+                }
+                finally
+                {
+                    ty720Context.SyncRoot.Release();
+                }
+            }
+
             InstrumentConnectionContext context = GetRequiredContext(kind);
             await context.SyncRoot.WaitAsync(cancellationToken);
 
@@ -171,6 +265,11 @@ namespace DMM_Line.Infrastructure.Instruments
 
         public async Task<string> QueryBinaryBlockAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)
         {
+            if (kind == InstrumentKind.YokogawaTy720)
+            {
+                throw new NotSupportedException("O TY720 não suporta leitura em bloco binário.");
+            }
+
             InstrumentConnectionContext context = GetRequiredContext(kind);
             await context.SyncRoot.WaitAsync(cancellationToken);
 
@@ -188,6 +287,23 @@ namespace DMM_Line.Infrastructure.Instruments
 
         public async Task<string> ReadAsync(InstrumentKind kind, CancellationToken cancellationToken = default)
         {
+            if (kind == InstrumentKind.YokogawaTy720)
+            {
+                Ty720ConnectionContext ty720Context = GetRequiredTy720Context(kind);
+                await ty720Context.SyncRoot.WaitAsync(cancellationToken);
+
+                try
+                {
+                    return await Task.Run(
+                        () => ty720Context.Session.Read(),
+                        cancellationToken);
+                }
+                finally
+                {
+                    ty720Context.SyncRoot.Release();
+                }
+            }
+
             InstrumentConnectionContext context = GetRequiredContext(kind);
             await context.SyncRoot.WaitAsync(cancellationToken);
 
@@ -205,6 +321,11 @@ namespace DMM_Line.Infrastructure.Instruments
 
         public async Task TriggerAsync(InstrumentKind kind, CancellationToken cancellationToken = default)
         {
+            if (kind == InstrumentKind.YokogawaTy720)
+            {
+                return;
+            }
+
             InstrumentConnectionContext context = GetRequiredContext(kind);
             await context.SyncRoot.WaitAsync(cancellationToken);
 
@@ -232,6 +353,25 @@ namespace DMM_Line.Infrastructure.Instruments
 
         public async Task WriteAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)
         {
+            if (kind == InstrumentKind.YokogawaTy720)
+            {
+                Ty720ConnectionContext ty720Context = GetRequiredTy720Context(kind);
+                await ty720Context.SyncRoot.WaitAsync(cancellationToken);
+
+                try
+                {
+                    await Task.Run(
+                        () => ty720Context.Session.Write(command),
+                        cancellationToken);
+                }
+                finally
+                {
+                    ty720Context.SyncRoot.Release();
+                }
+
+                return;
+            }
+
             InstrumentConnectionContext context = GetRequiredContext(kind);
             await context.SyncRoot.WaitAsync(cancellationToken);
 
@@ -259,7 +399,50 @@ namespace DMM_Line.Infrastructure.Instruments
 
         public bool IsConnected(InstrumentKind kind)
         {
-            return _connections.ContainsKey(kind);
+            return _connections.ContainsKey(kind) || _ty720Connections.ContainsKey(kind);
+        }
+
+        private static InstrumentConnectionResult DetectTy720(InstrumentConnectionSettings settings)
+        {
+            List<string> candidates = BuildTy720Candidates(settings).ToList();
+            List<string> failures = new();
+
+            foreach (string candidate in candidates)
+            {
+                try
+                {
+                    using Ty720SerialSession session = new(candidate, settings.TimeoutMilliseconds);
+                    string? response = session.TryQuery("RR,1", settings.TimeoutMilliseconds);
+                    if (!string.IsNullOrWhiteSpace(response) &&
+                        response.StartsWith("RR,", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new InstrumentConnectionResult(
+                            true,
+                            $"TY720 detectado em {candidate}.",
+                            "Yokogawa,TY720,Serial,92015",
+                            candidate);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    failures.Add($"{candidate}: {ex.Message}");
+                }
+            }
+
+            if (candidates.Count == 0)
+            {
+                return new InstrumentConnectionResult(
+                    false,
+                    "Nenhuma porta serial foi encontrada para procurar o TY720.");
+            }
+
+            string details = failures.Count > 0
+                ? $" Tentativas: {string.Join(" | ", failures.Take(3))}"
+                : string.Empty;
+
+            return new InstrumentConnectionResult(
+                false,
+                $"Nenhum TY720 respondeu nas portas seriais disponíveis.{details}");
         }
 
         private static InstrumentConnectionResult DetectHp(InstrumentConnectionSettings settings)
@@ -393,6 +576,21 @@ namespace DMM_Line.Infrastructure.Instruments
             return new InstrumentConnectionContext(normalizedSettings, session, identity: null, autoReconnect: false);
         }
 
+        private static Ty720ConnectionContext CreateTy720Context(InstrumentConnectionSettings settings)
+        {
+            InstrumentConnectionResult detection = DetectTy720(settings);
+            if (!detection.Success)
+            {
+                throw new InvalidOperationException(detection.Message);
+            }
+
+            string resolvedResource = detection.ResolvedResourceName ?? settings.ResourceName;
+            InstrumentConnectionSettings normalizedSettings = settings with { ResourceName = resolvedResource };
+            Ty720SerialSession session = new(resolvedResource, settings.TimeoutMilliseconds);
+            _ = session.TryQuery("RR,0", Math.Min(settings.TimeoutMilliseconds, 1000));
+            return new Ty720ConnectionContext(normalizedSettings, session, detection.Identity ?? "Yokogawa,TY720,Serial,92015");
+        }
+
         private static IEnumerable<string> BuildHantekCandidates(InstrumentConnectionSettings settings)
         {
             string trimmed = settings.ResourceName.Trim();
@@ -442,6 +640,26 @@ namespace DMM_Line.Infrastructure.Instruments
                 if (yielded.Add(resource))
                 {
                     yield return resource;
+                }
+            }
+        }
+
+        private static IEnumerable<string> BuildTy720Candidates(InstrumentConnectionSettings settings)
+        {
+            string trimmed = settings.ResourceName.Trim();
+            HashSet<string> yielded = new(StringComparer.OrdinalIgnoreCase);
+
+            if (!string.IsNullOrWhiteSpace(trimmed))
+            {
+                yielded.Add(trimmed);
+                yield return trimmed;
+            }
+
+            foreach (string portName in Ty720SerialSession.FindPorts())
+            {
+                if (yielded.Add(portName))
+                {
+                    yield return portName;
                 }
             }
         }
@@ -511,6 +729,16 @@ namespace DMM_Line.Infrastructure.Instruments
             throw new InvalidOperationException($"O instrumento '{kind}' nao esta conectado.");
         }
 
+        private Ty720ConnectionContext GetRequiredTy720Context(InstrumentKind kind)
+        {
+            if (_ty720Connections.TryGetValue(kind, out Ty720ConnectionContext? context))
+            {
+                return context;
+            }
+
+            throw new InvalidOperationException($"O instrumento '{kind}' nao esta conectado.");
+        }
+
         private sealed class InstrumentConnectionContext : IDisposable
         {
             public InstrumentConnectionContext(
@@ -556,6 +784,33 @@ namespace DMM_Line.Infrastructure.Instruments
             public void TryReturnToLocalByScpi()
             {
                 Session.TryReturnToLocalByScpi();
+            }
+        }
+
+        private sealed class Ty720ConnectionContext : IDisposable
+        {
+            public Ty720ConnectionContext(
+                InstrumentConnectionSettings settings,
+                Ty720SerialSession session,
+                string identity)
+            {
+                Settings = settings;
+                Session = session;
+                Identity = identity;
+            }
+
+            public InstrumentConnectionSettings Settings { get; }
+
+            public Ty720SerialSession Session { get; }
+
+            public string Identity { get; }
+
+            public SemaphoreSlim SyncRoot { get; } = new(1, 1);
+
+            public void Dispose()
+            {
+                Session.Dispose();
+                SyncRoot.Dispose();
             }
         }
     }

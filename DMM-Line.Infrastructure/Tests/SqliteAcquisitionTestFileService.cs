@@ -10,6 +10,7 @@ namespace DMM_Line.Infrastructure.Tests
         public async Task<IAcquisitionTestSession> CreateSessionAsync(
             string filePath,
             HantekTestConfiguration hantekConfiguration,
+            Ty720TestConfiguration ty720Configuration,
             HpTestConfiguration hpConfiguration,
             CancellationToken cancellationToken = default)
         {
@@ -34,7 +35,7 @@ namespace DMM_Line.Infrastructure.Tests
             await using SqliteConnection connection = new(builder.ConnectionString);
             await connection.OpenAsync(cancellationToken);
             await CreateSchemaAsync(connection, cancellationToken);
-            await InsertConfigurationAsync(connection, hantekConfiguration, hpConfiguration, cancellationToken);
+            await InsertConfigurationAsync(connection, hantekConfiguration, ty720Configuration, hpConfiguration, cancellationToken);
 
             return new SqliteAcquisitionTestSession(builder.ConnectionString, filePath);
         }
@@ -65,6 +66,16 @@ namespace DMM_Line.Infrastructure.Tests
                     SavedAtUtc TEXT NOT NULL
                 );
 
+                CREATE TABLE Ty720Configuration (
+                    Id INTEGER PRIMARY KEY CHECK (Id = 1),
+                    IsConnected INTEGER NOT NULL,
+                    MeasurementType TEXT NULL,
+                    SampleRate TEXT NULL,
+                    ConnectionMode TEXT NULL,
+                    ResourceName TEXT NULL,
+                    SavedAtUtc TEXT NOT NULL
+                );
+
                 CREATE TABLE HantekMeasurements (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     SampleTimestamp TEXT NOT NULL,
@@ -82,6 +93,15 @@ namespace DMM_Line.Infrastructure.Tests
                     NumericValue REAL NULL,
                     Unit TEXT NULL
                 );
+
+                CREATE TABLE Ty720Measurements (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    SampleTimestamp TEXT NOT NULL,
+                    ElapsedSeconds REAL NOT NULL,
+                    RawMeasurement TEXT NOT NULL,
+                    NumericValue REAL NULL,
+                    Unit TEXT NULL
+                );
                 """;
 
             await using SqliteCommand command = connection.CreateCommand();
@@ -92,6 +112,7 @@ namespace DMM_Line.Infrastructure.Tests
         private static async Task InsertConfigurationAsync(
             SqliteConnection connection,
             HantekTestConfiguration hantekConfiguration,
+            Ty720TestConfiguration ty720Configuration,
             HpTestConfiguration hpConfiguration,
             CancellationToken cancellationToken)
         {
@@ -127,6 +148,34 @@ namespace DMM_Line.Infrastructure.Tests
             hantekCommand.Parameters.AddWithValue("$confirmedRangeValue", (object?)hantekConfiguration.ConfirmedRange ?? DBNull.Value);
             hantekCommand.Parameters.AddWithValue("$savedAtUtc", savedAtUtc);
             await hantekCommand.ExecuteNonQueryAsync(cancellationToken);
+
+            await using SqliteCommand ty720Command = connection.CreateCommand();
+            ty720Command.CommandText =
+                """
+                INSERT INTO Ty720Configuration (
+                    Id,
+                    IsConnected,
+                    MeasurementType,
+                    SampleRate,
+                    ConnectionMode,
+                    ResourceName,
+                    SavedAtUtc)
+                VALUES (
+                    1,
+                    $isConnected,
+                    $measurementType,
+                    $sampleRate,
+                    $connectionMode,
+                    $resourceName,
+                    $savedAtUtc);
+                """;
+            ty720Command.Parameters.AddWithValue("$isConnected", ty720Configuration.IsConnected ? 1 : 0);
+            ty720Command.Parameters.AddWithValue("$measurementType", (object?)ty720Configuration.MeasurementType ?? DBNull.Value);
+            ty720Command.Parameters.AddWithValue("$sampleRate", (object?)ty720Configuration.SampleRate ?? DBNull.Value);
+            ty720Command.Parameters.AddWithValue("$connectionMode", (object?)ty720Configuration.ConnectionMode ?? DBNull.Value);
+            ty720Command.Parameters.AddWithValue("$resourceName", (object?)ty720Configuration.ResourceName ?? DBNull.Value);
+            ty720Command.Parameters.AddWithValue("$savedAtUtc", savedAtUtc);
+            await ty720Command.ExecuteNonQueryAsync(cancellationToken);
 
             await using SqliteCommand hpCommand = connection.CreateCommand();
             hpCommand.CommandText =
@@ -241,6 +290,8 @@ namespace DMM_Line.Infrastructure.Tests
             {
                 string tableName = envelope.Kind == InstrumentKind.HantekHdm3065
                     ? "HantekMeasurements"
+                    : envelope.Kind == InstrumentKind.YokogawaTy720
+                        ? "Ty720Measurements"
                     : "HpMeasurements";
 
                 await using SqliteCommand command = connection.CreateCommand();

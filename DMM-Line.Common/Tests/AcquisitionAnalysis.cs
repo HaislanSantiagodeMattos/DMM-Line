@@ -11,8 +11,10 @@ namespace DMM_Line.Common.Tests
         string FilePath,
         DateTime LoadedAtUtc,
         HantekTestConfiguration HantekConfiguration,
+        Ty720TestConfiguration Ty720Configuration,
         HpTestConfiguration HpConfiguration,
         IReadOnlyList<AcquisitionAnalysisSample> HantekSamples,
+        IReadOnlyList<AcquisitionAnalysisSample> Ty720Samples,
         IReadOnlyList<AcquisitionAnalysisSample> HpSamples);
 
     public sealed record AcquisitionAnalysisSample(

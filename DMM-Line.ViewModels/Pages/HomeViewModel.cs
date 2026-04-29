@@ -55,17 +55,22 @@ namespace DMM_Line.ViewModels.Pages
         public string Title => T("HomeTitle");
         public string Subtitle => IsPtBr
             ? "Resumo operacional da bancada, da aquisição e dos arquivos recentes."
-            : "Operational summary of the bench, acquisition, and recent files.";
+            : "Operational summary of the bench, the acquisition, and recent files.";
 
         public string HantekTitle => "HDM3065";
+        public string Ty720Title => "Yokogawa TY720";
         public string HpTitle => "HP 3478A";
         public string HantekStatus => FormatConnectionStatus(InstrumentKind.HantekHdm3065);
+        public string Ty720Status => FormatConnectionStatus(InstrumentKind.YokogawaTy720);
         public string HpStatus => FormatConnectionStatus(InstrumentKind.Hp3478A);
         public string HantekStatusState => IsConnected(InstrumentKind.HantekHdm3065) ? "Success" : "Neutral";
+        public string Ty720StatusState => IsConnected(InstrumentKind.YokogawaTy720) ? "Success" : "Neutral";
         public string HpStatusState => IsConnected(InstrumentKind.Hp3478A) ? "Success" : "Neutral";
         public string HantekConfigurationLabel => IsPtBr ? "Configuração ativa" : "Active configuration";
+        public string Ty720ConfigurationLabel => IsPtBr ? "Modo monitorado" : "Monitored mode";
         public string HpConfigurationLabel => IsPtBr ? "Configuração ativa" : "Active configuration";
         public string HantekConfigurationSummary => BuildHantekConfigurationSummary();
+        public string Ty720ConfigurationSummary => BuildTy720ConfigurationSummary();
         public string HpConfigurationSummary => BuildHpConfigurationSummary();
 
         public string AcquisitionTitle => IsPtBr ? "Estado operacional" : "Operational state";
@@ -77,10 +82,10 @@ namespace DMM_Line.ViewModels.Pages
             : (IsPtBr ? "Inativo" : "Disabled");
         public string SimulationStatusState => _simulationModeService?.IsEnabled == true ? "Warning" : "Neutral";
 
-        public string LastSessionTitle => IsPtBr ? "Última sessão .dmm" : "Latest .dmm session";
+        public string LastSessionTitle => IsPtBr ? "Último arquivo .dmm" : "Most recent .dmm file";
         public string LastSessionName { get; private set; } = "-";
         public string LastSessionDate { get; private set; } = "-";
-        public string LastAnalysisTitle => IsPtBr ? "Última análise aberta" : "Latest open analysis";
+        public string LastAnalysisTitle => IsPtBr ? "Última análise aberta" : "Most recently opened analysis";
         public string LastAnalysisName { get; private set; } = "-";
         public string LastAnalysisDate { get; private set; } = "-";
 
@@ -88,7 +93,7 @@ namespace DMM_Line.ViewModels.Pages
         public string TestsFolderCount { get; private set; } = "0";
         public string TestsFolderPath => GetTestsDirectory();
 
-        public string LastReportTitle => IsPtBr ? "Último PDF exportado" : "Latest exported PDF";
+        public string LastReportTitle => IsPtBr ? "Último PDF exportado" : "Most recently exported PDF";
         public string LastReportName { get; private set; } = "-";
         public string LastReportDate { get; private set; } = "-";
         public string ReportsFolderTitle => IsPtBr ? "PDFs exportados" : "Exported PDFs";
@@ -125,6 +130,7 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(LastReportDate));
             OnPropertyChanged(nameof(ReportsFolderCount));
             OnPropertyChanged(nameof(HantekConfigurationSummary));
+            OnPropertyChanged(nameof(Ty720ConfigurationSummary));
             OnPropertyChanged(nameof(HpConfigurationSummary));
             OnPropertyChanged(nameof(AcquisitionStatus));
             OnPropertyChanged(nameof(AcquisitionStatusState));
@@ -137,10 +143,13 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(Subtitle));
             OnPropertyChanged(nameof(HantekStatus));
+            OnPropertyChanged(nameof(Ty720Status));
             OnPropertyChanged(nameof(HpStatus));
             OnPropertyChanged(nameof(HantekConfigurationLabel));
+            OnPropertyChanged(nameof(Ty720ConfigurationLabel));
             OnPropertyChanged(nameof(HpConfigurationLabel));
             OnPropertyChanged(nameof(HantekConfigurationSummary));
+            OnPropertyChanged(nameof(Ty720ConfigurationSummary));
             OnPropertyChanged(nameof(HpConfigurationSummary));
             OnPropertyChanged(nameof(AcquisitionTitle));
             OnPropertyChanged(nameof(AcquisitionStatus));
@@ -174,6 +183,17 @@ namespace DMM_Line.ViewModels.Pages
                 _acquisitionViewModel?.SelectedHpResolution,
                 _acquisitionViewModel?.SelectedHpSampleRate,
                 _acquisitionViewModel?.SelectedHpRange);
+        }
+
+        private string BuildTy720ConfigurationSummary()
+        {
+            return BuildConfigurationSummary(
+                InstrumentKind.YokogawaTy720,
+                _acquisitionViewModel?.Ty720DisplayStatus,
+                MeasurementPresentation.NormalizeMeasurementType(_acquisitionViewModel?.SelectedTy720MeasurementType),
+                IsPtBr ? "Painel frontal" : "Front panel",
+                _acquisitionViewModel?.SelectedTy720SampleRate,
+                range: null);
         }
 
         private string BuildConfigurationSummary(
@@ -233,9 +253,9 @@ namespace DMM_Line.ViewModels.Pages
                 return IsPtBr ? "Aquisição em andamento" : "Acquisition running";
             }
 
-            if (IsConnected(InstrumentKind.HantekHdm3065) || IsConnected(InstrumentKind.Hp3478A))
+            if (IsConnected(InstrumentKind.HantekHdm3065) || IsConnected(InstrumentKind.YokogawaTy720) || IsConnected(InstrumentKind.Hp3478A))
             {
-                return IsPtBr ? "Pronto para adquirir" : "Ready to acquire";
+                return IsPtBr ? "Pronto para iniciar a aquisição" : "Ready to start acquisition";
             }
 
             return IsPtBr ? "Aguardando instrumentos" : "Waiting for instruments";
@@ -271,10 +291,13 @@ namespace DMM_Line.ViewModels.Pages
             DispatchToUi(() =>
             {
                 OnPropertyChanged(nameof(HantekStatus));
+                OnPropertyChanged(nameof(Ty720Status));
                 OnPropertyChanged(nameof(HpStatus));
                 OnPropertyChanged(nameof(HantekStatusState));
+                OnPropertyChanged(nameof(Ty720StatusState));
                 OnPropertyChanged(nameof(HpStatusState));
                 OnPropertyChanged(nameof(HantekConfigurationSummary));
+                OnPropertyChanged(nameof(Ty720ConfigurationSummary));
                 OnPropertyChanged(nameof(HpConfigurationSummary));
                 OnPropertyChanged(nameof(AcquisitionStatus));
                 OnPropertyChanged(nameof(AcquisitionStatusState));

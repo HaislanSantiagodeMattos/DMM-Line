@@ -5,9 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-             xmlns:viewModels="clr-namespace:DMM_Line.ViewModels.Pages;assembly=DMM-Line.ViewModels"
              mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance Type=viewModels:SettingsViewModel, IsDesignTimeCreatable=True}"
              d:Background="#FFF8FAFD"
              d:DesignHeight="520"
              d:DesignWidth="960">
@@ -27,12 +25,13 @@
                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                    Content="{Binding Title}"
                    d:Content="Configurações" />
-            <TextBlock x:Name="txt_SettingsSubtitle"
-                       Margin="0,8,0,0"
-                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                       Opacity="0.72"
-                       Text="{Binding Subtitle}"
-                       d:Text="Preferências gerais da aplicação, incluindo idioma, comportamento visual e parâmetros do HP 3478A." />
+            <Label x:Name="txt_SettingsSubtitle"
+                   Margin="0,8,0,0"
+                   Padding="0"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                   Opacity="0.72"
+                   Content="{Binding Subtitle}"
+                   d:Content="Preferências gerais da aplicação, incluindo idioma, comportamento visual e parâmetros do HP 3478A." />
         </StackPanel>
 
         <Grid Grid.Row="1"
@@ -46,6 +45,7 @@
             <ui:Card x:Name="card_SettingsPreferences"
                      Grid.Column="0"
                      Padding="24"
+                     VerticalAlignment="Top"
                      d:Background="#FFFFFFFF"
                      d:BorderBrush="#FFD6E0EA">
                 <StackPanel x:Name="sp_SettingsPreferences">
@@ -117,6 +117,7 @@
             <ui:Card x:Name="card_Hp3478ASettings"
                      Grid.Column="2"
                      Padding="24"
+                     VerticalAlignment="Top"
                      d:Background="#FFFFFFFF"
                      d:BorderBrush="#FFD6E0EA">
                 <StackPanel x:Name="sp_Hp3478ASettings">
@@ -130,7 +131,7 @@
                                Margin="0,10,0,0"
                                Opacity="0.72"
                                Text="{Binding Hp3478ASettingsDescription}"
-                               d:Text="Defina a frequência da rede elétrica usada pelo instrumento e execute a calibração remota quando o procedimento de bancada estiver preparado." />
+                               d:Text="Defina a frequência da rede elétrica usada pelo instrumento." />
 
                     <Label x:Name="lbl_HpPowerLineFrequencyTitle"
                            Margin="0,24,0,0"
@@ -153,21 +154,6 @@
                               SelectedValue="{Binding SelectedHpPowerLineFrequency, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                               SelectedValuePath="Value" />
 
-                    <Button x:Name="btn_HpCalibration"
-                            Margin="0,28,0,0"
-                            HorizontalAlignment="Left"
-                            Command="{Binding ExecuteHpCalibrationCommand}"
-                            Content="{Binding HpCalibrationButtonText}"
-                            IsEnabled="{Binding IsHpConnected}"
-                            MinWidth="220"
-                            Padding="14,8" />
-
-                    <TextBlock x:Name="txt_HpCalibrationStatus"
-                               Margin="0,14,0,0"
-                               Opacity="0.72"
-                               TextWrapping="Wrap"
-                               Text="{Binding HpCalibrationStatus}"
-                               d:Text="A frequência configurada deve corresponder à chave interna de 50/60 Hz do instrumento." />
                 </StackPanel>
             </ui:Card>
         </Grid>

@@ -8,6 +8,7 @@ using DMM_Line.Common.Instruments;
 using DMM_Line.Common.Theming;
 using DMM_Line.Common.Tests;
 using DMM_Line.ViewModels.Formatting;
+using DMM_Line.ViewModels.Instruments;
 using DMM_Line.ViewModels.Pages;
 using ScottPlot;
 using Wpf.Ui.Appearance;
@@ -22,6 +23,8 @@ namespace DMM_Line.Views
         private const string PlotSymbolFontName = "Segoe UI Symbol";
         private readonly List<double> _hantekXs = [];
         private readonly List<double> _hantekYs = [];
+        private readonly List<double> _ty720Xs = [];
+        private readonly List<double> _ty720Ys = [];
         private readonly List<double> _hpXs = [];
         private readonly List<double> _hpYs = [];
         private readonly List<PendingSample> _pendingSamples = [];
@@ -29,6 +32,7 @@ namespace DMM_Line.Views
         private readonly object _pendingSamplesLock = new();
         private readonly SemaphoreSlim _configurationApplyLock = new(1, 1);
         private ScottPlot.Plottables.Scatter? _hantekScatter;
+        private ScottPlot.Plottables.Scatter? _ty720Scatter;
         private ScottPlot.Plottables.Scatter? _hpScatter;
         private IYAxis? _signalLeftAxis;
         private IYAxis? _signalRightAxis;
@@ -77,6 +81,8 @@ namespace DMM_Line.Views
             cb_HantekSampleRate.SelectionChanged += AcquisitionConfiguration_SelectionChanged;
             cb_HantekMeasurementType.SelectionChanged += AcquisitionConfiguration_SelectionChanged;
             cb_HantekRange.SelectionChanged += AcquisitionConfiguration_SelectionChanged;
+            cb_Ty720MeasurementType.SelectionChanged += AcquisitionConfiguration_SelectionChanged;
+            cb_Ty720SampleRate.SelectionChanged += AcquisitionConfiguration_SelectionChanged;
             cb_HpResolution.SelectionChanged += AcquisitionConfiguration_SelectionChanged;
             cb_HpSampleRate.SelectionChanged += AcquisitionConfiguration_SelectionChanged;
             cb_HpMeasurementType.SelectionChanged += AcquisitionConfiguration_SelectionChanged;
@@ -115,6 +121,11 @@ namespace DMM_Line.Views
                 if (vm.IsHantekConnected && string.IsNullOrWhiteSpace(vm.HantekDisplayStatus))
                 {
                     vm.SetInstrumentConfigurationError(InstrumentKind.HantekHdm3065, validationMessage);
+                }
+
+                if (vm.IsTy720Connected && string.IsNullOrWhiteSpace(vm.Ty720DisplayStatus))
+                {
+                    vm.SetInstrumentConfigurationError(InstrumentKind.YokogawaTy720, validationMessage);
                 }
 
                 if (vm.IsHpConnected && string.IsNullOrWhiteSpace(vm.HpDisplayStatus))
@@ -164,6 +175,8 @@ namespace DMM_Line.Views
 
             _hantekXs.Clear();
             _hantekYs.Clear();
+            _ty720Xs.Clear();
+            _ty720Ys.Clear();
             _hpXs.Clear();
             _hpYs.Clear();
 
@@ -567,6 +580,7 @@ namespace DMM_Line.Views
                 rawMeasurement = channel.Kind switch
                 {
                     InstrumentKind.HantekHdm3065 => await vm.ReadHantekMeasurementAsync(cancellationToken),
+                    InstrumentKind.YokogawaTy720 => await vm.ReadTy720MeasurementAsync(cancellationToken),
                     InstrumentKind.Hp3478A => await vm.ReadHpMeasurementAsync(cancellationToken),
                     _ => string.Empty
                 };
@@ -584,8 +598,12 @@ namespace DMM_Line.Views
 
             if (!TryParseMeasurement(rawMeasurement, out double numericValue))
             {
-                vm.SetInstrumentConfigurationError(channel.Kind, $"Leitura inválida: {rawMeasurement}");
-                return false;
+                if (!(channel.Kind == InstrumentKind.YokogawaTy720 &&
+                      Ty720Functions.TryParseRealtimeResponse(rawMeasurement, out numericValue, out _, out _, out _)))
+                {
+                    vm.SetInstrumentConfigurationError(channel.Kind, $"Leitura inválida: {rawMeasurement}");
+                    return false;
+                }
             }
 
             DateTime sampleTime = DateTime.Now;
@@ -597,6 +615,11 @@ namespace DMM_Line.Views
                 {
                     _hantekXs.Add(sampleSeconds);
                     _hantekYs.Add(numericValue);
+                }
+                else if (channel.Kind == InstrumentKind.YokogawaTy720)
+                {
+                    _ty720Xs.Add(sampleSeconds);
+                    _ty720Ys.Add(numericValue);
                 }
                 else
                 {
@@ -649,8 +672,12 @@ namespace DMM_Line.Views
 
             if (!TryParseMeasurement(rawMeasurement, out double numericValue))
             {
-                vm.SetInstrumentConfigurationError(kind, $"Leitura inválida: {rawMeasurement}");
-                return false;
+                if (!(kind == InstrumentKind.YokogawaTy720 &&
+                      Ty720Functions.TryParseRealtimeResponse(rawMeasurement, out numericValue, out _, out _, out _)))
+                {
+                    vm.SetInstrumentConfigurationError(kind, $"Leitura inválida: {rawMeasurement}");
+                    return false;
+                }
             }
 
             DateTime sampleTime = DateTime.Now;
@@ -662,6 +689,11 @@ namespace DMM_Line.Views
                 {
                     _hantekXs.Add(sampleSeconds);
                     _hantekYs.Add(numericValue);
+                }
+                else if (kind == InstrumentKind.YokogawaTy720)
+                {
+                    _ty720Xs.Add(sampleSeconds);
+                    _ty720Ys.Add(numericValue);
                 }
                 else
                 {
@@ -724,6 +756,12 @@ namespace DMM_Line.Views
                         GetSelectedContent(cb_HantekSampleRate),
                         GetSelectedContent(cb_HantekMeasurementType),
                         GetSelectedContent(cb_HantekRange));
+                }
+                else if (sender == cb_Ty720MeasurementType || sender == cb_Ty720SampleRate)
+                {
+                    await vm.ApplyTy720ConfigurationAsync(
+                        GetSelectedContent(cb_Ty720SampleRate),
+                        GetSelectedContent(cb_Ty720MeasurementType));
                 }
                 else if (sender == cb_HpResolution || sender == cb_HpSampleRate || sender == cb_HpMeasurementType || sender == cb_HpRange)
                 {
@@ -791,7 +829,7 @@ namespace DMM_Line.Views
             {
                 ApplyAcquisitionButtonTheme();
                 ConfigureSignalPlot(DataContext as AcquisitionViewModel);
-                if (_hantekYs.Count > 0 || _hpYs.Count > 0)
+                if (_hantekYs.Count > 0 || _ty720Ys.Count > 0 || _hpYs.Count > 0)
                 {
                     RefreshSignalPlot(DataContext as AcquisitionViewModel);
                 }
@@ -854,6 +892,7 @@ namespace DMM_Line.Views
             var gridColor = isDark ? Color.FromHex("#344051") : Color.FromHex("#D6E0EA");
             var textColor = isDark ? Color.FromHex("#E8ECF4") : Color.FromHex("#1A237E");
             var hantekColor = isDark ? Color.FromHex("#61B2FF") : Color.FromHex("#1D4ED8");
+            var ty720Color = isDark ? Color.FromHex("#34D399") : Color.FromHex("#047857");
             var hpColor = isDark ? Color.FromHex("#F59E0B") : Color.FromHex("#C2410C");
 
             lock (_plotLock)
@@ -872,8 +911,10 @@ namespace DMM_Line.Views
                 ApplyPlotLabelFonts();
                 _signalLeftAxis = plot_Signal.Plot.Axes.Left;
                 bool showHantek = _hantekYs.Count > 0 || vm?.IsHantekConnected == true;
+                bool showTy720 = _ty720Ys.Count > 0 || vm?.IsTy720Connected == true;
                 bool showHp = _hpYs.Count > 0 || vm?.IsHpConnected == true;
-                _signalRightAxis = showHantek && showHp
+                bool needsRightAxis = (showHantek && showHp) || (showTy720 && showHp);
+                _signalRightAxis = needsRightAxis
                     ? plot_Signal.Plot.Axes.Right
                     : null;
 
@@ -884,20 +925,27 @@ namespace DMM_Line.Views
                 _hantekScatter.Axes.XAxis = plot_Signal.Plot.Axes.Bottom;
                 _hantekScatter.Axes.YAxis = _signalLeftAxis;
 
+                _ty720Scatter = plot_Signal.Plot.Add.Scatter(_ty720Xs, _ty720Ys, color: ty720Color);
+                _ty720Scatter.LegendText = vm?.Ty720TabTitle ?? "TY720";
+                _ty720Scatter.LineWidth = 2.8f;
+                _ty720Scatter.MarkerSize = 4;
+                _ty720Scatter.Axes.XAxis = plot_Signal.Plot.Axes.Bottom;
+                _ty720Scatter.Axes.YAxis = showHantek ? _signalLeftAxis : (showHp ? _signalRightAxis ?? _signalLeftAxis : _signalLeftAxis);
+
                 _hpScatter = plot_Signal.Plot.Add.Scatter(_hpXs, _hpYs, color: hpColor);
                 _hpScatter.LegendText = vm?.HpTabTitle ?? "HP 3478A";
                 _hpScatter.LineWidth = 2.8f;
                 _hpScatter.MarkerSize = 4;
                 _hpScatter.Axes.XAxis = plot_Signal.Plot.Axes.Bottom;
-                _hpScatter.Axes.YAxis = showHantek && showHp ? _signalRightAxis! : _signalLeftAxis;
+                _hpScatter.Axes.YAxis = needsRightAxis ? _signalRightAxis! : _signalLeftAxis;
 
-                ConfigureSignalAxes(vm, hantekColor, hpColor, showHantek, showHp);
-                UpdateSignalPlotLabels(vm, showHantek, showHp);
+                ConfigureSignalAxes(vm, hantekColor, hpColor, showHantek || showTy720, showHp);
+                UpdateSignalPlotLabels(vm, showHantek || showTy720, showHp);
 
-                if (_hantekYs.Count > 0 || _hpYs.Count > 0)
+                if (_hantekYs.Count > 0 || _ty720Ys.Count > 0 || _hpYs.Count > 0)
                 {
                     plot_Signal.Plot.ShowLegend();
-                    ApplySignalAutoScaleIfEnabled(showHantek, showHp);
+                    ApplySignalAutoScaleIfEnabled(showHantek || showTy720, showHp);
                 }
 
                 plot_Signal.Refresh();
@@ -909,13 +957,14 @@ namespace DMM_Line.Views
             lock (_plotLock)
             {
                 bool showHantek = _hantekYs.Count > 0 || vm?.IsHantekConnected == true;
+                bool showTy720 = _ty720Ys.Count > 0 || vm?.IsTy720Connected == true;
                 bool showHp = _hpYs.Count > 0 || vm?.IsHpConnected == true;
-                UpdateSignalPlotLabels(vm, showHantek, showHp);
+                UpdateSignalPlotLabels(vm, showHantek || showTy720, showHp);
 
-                bool hasData = _hantekYs.Count > 0 || _hpYs.Count > 0;
+                bool hasData = _hantekYs.Count > 0 || _ty720Ys.Count > 0 || _hpYs.Count > 0;
                 if (hasData)
                 {
-                    ApplySignalAutoScaleIfEnabled(showHantek, showHp);
+                    ApplySignalAutoScaleIfEnabled(showHantek || showTy720, showHp);
                     plot_Signal.Plot.ShowLegend();
                 }
 
@@ -1036,10 +1085,14 @@ namespace DMM_Line.Views
         {
             string? measurementType = kind == InstrumentKind.HantekHdm3065
                 ? GetSelectedContent(cb_HantekMeasurementType)
+                : kind == InstrumentKind.YokogawaTy720
+                    ? GetSelectedContent(cb_Ty720MeasurementType)
                 : GetSelectedContent(cb_HpMeasurementType);
 
             string unit = kind == InstrumentKind.HantekHdm3065
                 ? NormalizeAxisUnit(vm?.HantekDisplayUnit)
+                : kind == InstrumentKind.YokogawaTy720
+                    ? NormalizeAxisUnit(vm?.Ty720DisplayUnit)
                 : NormalizeAxisUnit(vm?.HpDisplayUnit);
 
             if (string.IsNullOrWhiteSpace(unit))
@@ -1180,7 +1233,7 @@ namespace DMM_Line.Views
 
         private void AcquisitionViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName is nameof(AcquisitionViewModel.IsHantekConnected) or nameof(AcquisitionViewModel.IsHpConnected))
+            if (e.PropertyName is nameof(AcquisitionViewModel.IsHantekConnected) or nameof(AcquisitionViewModel.IsTy720Connected) or nameof(AcquisitionViewModel.IsHpConnected))
             {
                 Dispatcher.Invoke(SyncConnectedTabs);
             }
@@ -1193,10 +1246,33 @@ namespace DMM_Line.Views
                 return;
             }
 
-            int selectedIndex = vm.IsHantekConnected ? 0 : vm.IsHpConnected ? 1 : 0;
-            tab_AcquisitionMeterConfiguration.SelectedIndex = selectedIndex;
-            tab_MeterDisplays.SelectedIndex = selectedIndex;
-            tab_SamplesGrids.SelectedIndex = selectedIndex;
+            if (vm.IsHantekConnected)
+            {
+                tab_AcquisitionMeterConfiguration.SelectedItem = tab_HantekConfiguration;
+                tab_MeterDisplays.SelectedItem = tab_HantekDisplay;
+                tab_SamplesGrids.SelectedItem = tab_HantekSamples;
+                return;
+            }
+
+            if (vm.IsHpConnected)
+            {
+                tab_AcquisitionMeterConfiguration.SelectedItem = tab_HpConfiguration;
+                tab_MeterDisplays.SelectedItem = tab_HpDisplay;
+                tab_SamplesGrids.SelectedItem = tab_HpSamples;
+                return;
+            }
+
+            if (vm.IsTy720Connected)
+            {
+                tab_AcquisitionMeterConfiguration.SelectedItem = tab_Ty720Configuration;
+                tab_MeterDisplays.SelectedItem = tab_Ty720Display;
+                tab_SamplesGrids.SelectedItem = tab_Ty720Samples;
+                return;
+            }
+
+            tab_AcquisitionMeterConfiguration.SelectedIndex = 0;
+            tab_MeterDisplays.SelectedIndex = 0;
+            tab_SamplesGrids.SelectedIndex = 0;
         }
 
         private void ApplySampleColumnHeaders()
@@ -1209,6 +1285,13 @@ namespace DMM_Line.Views
             col_HantekMeasurement.Header = vm.SampleMeasurementColumn;
             col_HantekUnit.Header = vm.SampleUnitColumn;
             col_HantekDateTime.Header = vm.SampleDateTimeColumn;
+
+            if (dg_Ty720Samples.Columns.Count >= 3)
+            {
+                dg_Ty720Samples.Columns[0].Header = vm.SampleMeasurementColumn;
+                dg_Ty720Samples.Columns[1].Header = vm.SampleUnitColumn;
+                dg_Ty720Samples.Columns[2].Header = vm.SampleDateTimeColumn;
+            }
 
             col_HpMeasurement.Header = vm.SampleMeasurementColumn;
             col_HpUnit.Header = vm.SampleUnitColumn;
@@ -1258,6 +1341,19 @@ namespace DMM_Line.Views
                 else
                 {
                     channels.Add(hantekChannel!);
+                }
+            }
+
+            if (vm.IsTy720Connected)
+            {
+                if (!TryBuildChannel(InstrumentKind.YokogawaTy720, vm.SelectedTy720MeasurementType, vm.SelectedTy720SampleRate, out AcquisitionChannel? ty720Channel, out validationMessage))
+                {
+                    vm.SetInstrumentConfigurationError(InstrumentKind.YokogawaTy720, validationMessage);
+                    validationMessages.Add(validationMessage);
+                }
+                else
+                {
+                    channels.Add(ty720Channel!);
                 }
             }
 

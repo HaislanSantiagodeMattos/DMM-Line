@@ -308,6 +308,13 @@ namespace DMM_Line.Views
                     _viewModel.GetCursorAverageDisplay(InstrumentKind.HantekHdm3065, _cursor1Line.X, _cursor2Line.X)));
             }
 
+            if (_viewModel.HasSeriesForInstrument(InstrumentKind.YokogawaTy720))
+            {
+                metrics.Add(new AnalysisPdfReportMetric(
+                    _viewModel.GetCursorAverageLabel(InstrumentKind.YokogawaTy720),
+                    _viewModel.GetCursorAverageDisplay(InstrumentKind.YokogawaTy720, _cursor1Line.X, _cursor2Line.X)));
+            }
+
             if (_viewModel.HasSeriesForInstrument(InstrumentKind.Hp3478A))
             {
                 metrics.Add(new AnalysisPdfReportMetric(
@@ -335,6 +342,16 @@ namespace DMM_Line.Views
                     BuildHistogramMetrics(
                         _viewModel.GetHistogram(InstrumentKind.HantekHdm3065),
                         _viewModel.GetHistogramSpecification(InstrumentKind.HantekHdm3065))));
+            }
+
+            if (_viewModel.HasTy720Measurements)
+            {
+                sections.Add(new AnalysisPdfReportSection(
+                    _viewModel.Ty720HistogramTabTitle,
+                    RenderPlotBytes(plot_Ty720Histogram, 1400, 850),
+                    BuildHistogramMetrics(
+                        _viewModel.GetHistogram(InstrumentKind.YokogawaTy720),
+                        _viewModel.GetHistogramSpecification(InstrumentKind.YokogawaTy720))));
             }
 
             if (_viewModel.HasHpMeasurements)
@@ -743,6 +760,7 @@ namespace DMM_Line.Views
             ConfigureDerivedTimeSeriesPlot();
             ConfigureDerivedStatisticsPlot();
             ConfigureHistogramPlot(plot_HantekHistogram, InstrumentKind.HantekHdm3065, _viewModel?.HantekHistogramTabTitle ?? "HDM3065 histogram");
+            ConfigureHistogramPlot(plot_Ty720Histogram, InstrumentKind.YokogawaTy720, _viewModel?.Ty720HistogramTabTitle ?? "TY720 histogram");
             ConfigureHistogramPlot(plot_HpHistogram, InstrumentKind.Hp3478A, _viewModel?.HpHistogramTabTitle ?? "HP 3478A histogram");
         }
 
@@ -757,6 +775,7 @@ namespace DMM_Line.Views
             ConfigureDerivedTimeSeriesPlot();
             ConfigureDerivedStatisticsPlot();
             ConfigureHistogramPlot(plot_HantekHistogram, InstrumentKind.HantekHdm3065, _viewModel.HantekHistogramTabTitle);
+            ConfigureHistogramPlot(plot_Ty720Histogram, InstrumentKind.YokogawaTy720, _viewModel.Ty720HistogramTabTitle);
             ConfigureHistogramPlot(plot_HpHistogram, InstrumentKind.Hp3478A, _viewModel.HpHistogramTabTitle);
         }
 
@@ -769,6 +788,7 @@ namespace DMM_Line.Views
 
             ConfigureDerivedStatisticsPlot();
             ConfigureHistogramPlot(plot_HantekHistogram, InstrumentKind.HantekHdm3065, _viewModel.HantekHistogramTabTitle);
+            ConfigureHistogramPlot(plot_Ty720Histogram, InstrumentKind.YokogawaTy720, _viewModel.Ty720HistogramTabTitle);
             ConfigureHistogramPlot(plot_HpHistogram, InstrumentKind.Hp3478A, _viewModel.HpHistogramTabTitle);
         }
 
@@ -780,6 +800,7 @@ namespace DMM_Line.Views
             }
 
             ApplyMeasurementHeaders(dg_HantekMeasurements);
+            ApplyMeasurementHeaders(dg_Ty720Measurements);
             ApplyMeasurementHeaders(dg_HpMeasurements);
         }
 
@@ -800,6 +821,7 @@ namespace DMM_Line.Views
         private void UpdateAnalysisTabsVisibility()
         {
             bool hasHantek = _viewModel?.HasHantekMeasurements == true;
+            bool hasTy720 = _viewModel?.HasTy720Measurements == true;
             bool hasHp = _viewModel?.HasHpMeasurements == true;
             bool hasDerived = _viewModel?.HasSelectedDerivedQuantity == true;
 
@@ -807,6 +829,8 @@ namespace DMM_Line.Views
             tab_DerivedStatistics.Visibility = hasDerived ? Visibility.Visible : Visibility.Collapsed;
             tab_HantekHistogram.Visibility = hasHantek ? Visibility.Visible : Visibility.Collapsed;
             tab_HantekMeasurements.Visibility = hasHantek ? Visibility.Visible : Visibility.Collapsed;
+            tab_Ty720Histogram.Visibility = hasTy720 ? Visibility.Visible : Visibility.Collapsed;
+            tab_Ty720Measurements.Visibility = hasTy720 ? Visibility.Visible : Visibility.Collapsed;
             tab_HpHistogram.Visibility = hasHp ? Visibility.Visible : Visibility.Collapsed;
             tab_HpMeasurements.Visibility = hasHp ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -911,9 +935,11 @@ namespace DMM_Line.Views
 
             IReadOnlyList<AnalysisViewModel.PlotSeriesDefinition> seriesList = _viewModel.GetVisiblePlotSeries();
             bool hasHantekSeries = seriesList.Any(series => series.Kind == InstrumentKind.HantekHdm3065);
+            bool hasTy720Series = seriesList.Any(series => series.Kind == InstrumentKind.YokogawaTy720);
             bool hasHpSeries = seriesList.Any(series => series.Kind == InstrumentKind.Hp3478A);
+            bool hasLeftAxisSeries = hasHantekSeries || hasTy720Series;
             var leftAxis = plot_TimeSeries.Plot.Axes.Left;
-            IYAxis? rightAxis = hasHantekSeries && hasHpSeries
+            IYAxis? rightAxis = hasHpSeries && hasLeftAxisSeries
                 ? plot_TimeSeries.Plot.Axes.Right
                 : null;
 
@@ -925,7 +951,7 @@ namespace DMM_Line.Views
                 scatter.LineWidth = 2.8f;
                 scatter.MarkerSize = 3;
                 scatter.Axes.XAxis = plot_TimeSeries.Plot.Axes.Bottom;
-                scatter.Axes.YAxis = series.Kind == InstrumentKind.Hp3478A && hasHantekSeries
+                scatter.Axes.YAxis = series.Kind == InstrumentKind.Hp3478A && rightAxis is not null
                     ? rightAxis!
                     : leftAxis;
             }
@@ -936,9 +962,11 @@ namespace DMM_Line.Views
                 leftAxis,
                 hasHantekSeries
                     ? seriesList.First(series => series.Kind == InstrumentKind.HantekHdm3065).Unit
+                    : hasTy720Series
+                        ? seriesList.First(series => series.Kind == InstrumentKind.YokogawaTy720).Unit
                     : seriesList.FirstOrDefault()?.Unit ?? string.Empty,
-                hasHantekSeries ? ScottPlot.Colors.DodgerBlue : ScottPlot.Colors.OrangeRed,
-                hasHantekSeries || !hasHpSeries);
+                hasHantekSeries ? ScottPlot.Colors.DodgerBlue : hasTy720Series ? ScottPlot.Colors.ForestGreen : ScottPlot.Colors.OrangeRed,
+                hasLeftAxisSeries || !hasHpSeries);
 
             if (rightAxis is not null)
             {
@@ -954,7 +982,7 @@ namespace DMM_Line.Views
             {
                 plot_TimeSeries.Plot.ShowLegend();
                 plot_TimeSeries.Plot.Axes.AutoScaleX(plot_TimeSeries.Plot.Axes.Bottom);
-                if (hasHantekSeries || !hasHpSeries)
+                if (hasLeftAxisSeries || !hasHpSeries)
                 {
                     plot_TimeSeries.Plot.Axes.AutoScaleY(leftAxis);
                 }
@@ -999,6 +1027,8 @@ namespace DMM_Line.Views
             {
                 Color color = kind == InstrumentKind.HantekHdm3065
                     ? ScottPlot.Colors.DodgerBlue
+                    : kind == InstrumentKind.YokogawaTy720
+                        ? ScottPlot.Colors.ForestGreen
                     : ScottPlot.Colors.OrangeRed;
 
                 int binCount = Math.Clamp((int)Math.Sqrt(sanitizedValues.Length), 8, 24);
@@ -1101,6 +1131,8 @@ namespace DMM_Line.Views
 
             Color trendColor = kind == InstrumentKind.HantekHdm3065
                 ? ScottPlot.Color.FromHex("#FF8F00")
+                : kind == InstrumentKind.YokogawaTy720
+                    ? ScottPlot.Color.FromHex("#2E7D32")
                 : ScottPlot.Color.FromHex("#C62828");
 
             var scatter = plot.Plot.Add.Scatter(xs, ys, color: trendColor);
@@ -1281,12 +1313,42 @@ namespace DMM_Line.Views
 
         private void UpdateHistogramSummary(InstrumentKind kind, HistogramStatisticsSummary summary, string unit)
         {
-            System.Windows.Controls.Label meanText = kind == InstrumentKind.HantekHdm3065 ? txt_HantekHistogramMean : txt_HpHistogramMean;
-            System.Windows.Controls.Label medianText = kind == InstrumentKind.HantekHdm3065 ? txt_HantekHistogramMedian : txt_HpHistogramMedian;
-            System.Windows.Controls.Label sigma1Text = kind == InstrumentKind.HantekHdm3065 ? txt_HantekHistogramSigma1 : txt_HpHistogramSigma1;
-            System.Windows.Controls.Label sigma2Text = kind == InstrumentKind.HantekHdm3065 ? txt_HantekHistogramSigma2 : txt_HpHistogramSigma2;
-            System.Windows.Controls.Label lslText = kind == InstrumentKind.HantekHdm3065 ? txt_HantekHistogramLsl : txt_HpHistogramLsl;
-            System.Windows.Controls.Label uslText = kind == InstrumentKind.HantekHdm3065 ? txt_HantekHistogramUsl : txt_HpHistogramUsl;
+            System.Windows.Controls.Label meanText = kind switch
+            {
+                InstrumentKind.HantekHdm3065 => txt_HantekHistogramMean,
+                InstrumentKind.YokogawaTy720 => txt_Ty720HistogramMean,
+                _ => txt_HpHistogramMean
+            };
+            System.Windows.Controls.Label medianText = kind switch
+            {
+                InstrumentKind.HantekHdm3065 => txt_HantekHistogramMedian,
+                InstrumentKind.YokogawaTy720 => txt_Ty720HistogramMedian,
+                _ => txt_HpHistogramMedian
+            };
+            System.Windows.Controls.Label sigma1Text = kind switch
+            {
+                InstrumentKind.HantekHdm3065 => txt_HantekHistogramSigma1,
+                InstrumentKind.YokogawaTy720 => txt_Ty720HistogramSigma1,
+                _ => txt_HpHistogramSigma1
+            };
+            System.Windows.Controls.Label sigma2Text = kind switch
+            {
+                InstrumentKind.HantekHdm3065 => txt_HantekHistogramSigma2,
+                InstrumentKind.YokogawaTy720 => txt_Ty720HistogramSigma2,
+                _ => txt_HpHistogramSigma2
+            };
+            System.Windows.Controls.Label lslText = kind switch
+            {
+                InstrumentKind.HantekHdm3065 => txt_HantekHistogramLsl,
+                InstrumentKind.YokogawaTy720 => txt_Ty720HistogramLsl,
+                _ => txt_HpHistogramLsl
+            };
+            System.Windows.Controls.Label uslText = kind switch
+            {
+                InstrumentKind.HantekHdm3065 => txt_HantekHistogramUsl,
+                InstrumentKind.YokogawaTy720 => txt_Ty720HistogramUsl,
+                _ => txt_HpHistogramUsl
+            };
 
             if (summary == HistogramStatisticsSummary.Empty)
             {
@@ -1339,6 +1401,7 @@ namespace DMM_Line.Views
             plot.UserInputProcessor.Reset();
             plot.Plot.Title(title);
             bool isHistogramPlot = ReferenceEquals(plot, plot_HantekHistogram) ||
+                                   ReferenceEquals(plot, plot_Ty720Histogram) ||
                                    ReferenceEquals(plot, plot_HpHistogram) ||
                                    ReferenceEquals(plot, plot_DerivedHistogram);
             bool isTimeSeriesPlot = ReferenceEquals(plot, plot_TimeSeries);
@@ -1393,6 +1456,7 @@ namespace DMM_Line.Views
             txt_Cursor2Info.FontFamily = symbolFont;
             txt_CursorDeltaInfo.FontFamily = symbolFont;
             txt_CursorHantekAverageInfo.FontFamily = symbolFont;
+            txt_CursorTy720AverageInfo.FontFamily = symbolFont;
             txt_CursorHpAverageInfo.FontFamily = symbolFont;
             txt_TimeSeriesCursor1Overlay.FontFamily = symbolFont;
             txt_TimeSeriesCursor2Overlay.FontFamily = symbolFont;
@@ -1645,6 +1709,12 @@ namespace DMM_Line.Views
                 (InstrumentKind.HantekHdm3065, HistogramLineKind.Sigma2) => chk_HantekHistogramSigma2Line.IsChecked == true,
                 (InstrumentKind.HantekHdm3065, HistogramLineKind.Lsl) => chk_HantekHistogramLslLine.IsChecked == true,
                 (InstrumentKind.HantekHdm3065, HistogramLineKind.Usl) => chk_HantekHistogramUslLine.IsChecked == true,
+                (InstrumentKind.YokogawaTy720, HistogramLineKind.Mean) => chk_Ty720HistogramMeanLine.IsChecked == true,
+                (InstrumentKind.YokogawaTy720, HistogramLineKind.Median) => chk_Ty720HistogramMedianLine.IsChecked == true,
+                (InstrumentKind.YokogawaTy720, HistogramLineKind.Sigma1) => chk_Ty720HistogramSigma1Line.IsChecked == true,
+                (InstrumentKind.YokogawaTy720, HistogramLineKind.Sigma2) => chk_Ty720HistogramSigma2Line.IsChecked == true,
+                (InstrumentKind.YokogawaTy720, HistogramLineKind.Lsl) => chk_Ty720HistogramLslLine.IsChecked == true,
+                (InstrumentKind.YokogawaTy720, HistogramLineKind.Usl) => chk_Ty720HistogramUslLine.IsChecked == true,
                 (InstrumentKind.Hp3478A, HistogramLineKind.Mean) => chk_HpHistogramMeanLine.IsChecked == true,
                 (InstrumentKind.Hp3478A, HistogramLineKind.Median) => chk_HpHistogramMedianLine.IsChecked == true,
                 (InstrumentKind.Hp3478A, HistogramLineKind.Sigma1) => chk_HpHistogramSigma1Line.IsChecked == true,
@@ -1799,14 +1869,17 @@ namespace DMM_Line.Views
             if (_viewModel is null || _cursor1Line is null || _cursor2Line is null)
             {
                 txt_CursorHantekAverageInfo.Visibility = Visibility.Collapsed;
+                txt_CursorTy720AverageInfo.Visibility = Visibility.Collapsed;
                 txt_CursorHpAverageInfo.Visibility = Visibility.Collapsed;
                 return;
             }
 
             bool hasHantek = _viewModel.HasSeriesForInstrument(InstrumentKind.HantekHdm3065);
+            bool hasTy720 = _viewModel.HasSeriesForInstrument(InstrumentKind.YokogawaTy720);
             bool hasHp = _viewModel.HasSeriesForInstrument(InstrumentKind.Hp3478A);
 
             txt_CursorHantekAverageInfo.Visibility = hasHantek ? Visibility.Visible : Visibility.Collapsed;
+            txt_CursorTy720AverageInfo.Visibility = hasTy720 ? Visibility.Visible : Visibility.Collapsed;
             txt_CursorHpAverageInfo.Visibility = hasHp ? Visibility.Visible : Visibility.Collapsed;
 
             if (hasHantek)
@@ -1817,6 +1890,16 @@ namespace DMM_Line.Views
                     _cursor1Line.X,
                     _cursor2Line.X);
                 txt_CursorHantekAverageInfo.Content = $"{averageLabel}: {averageText}";
+            }
+
+            if (hasTy720)
+            {
+                string averageLabel = _viewModel.GetCursorAverageLabel(InstrumentKind.YokogawaTy720);
+                string averageText = _viewModel.GetCursorAverageDisplay(
+                    InstrumentKind.YokogawaTy720,
+                    _cursor1Line.X,
+                    _cursor2Line.X);
+                txt_CursorTy720AverageInfo.Content = $"{averageLabel}: {averageText}";
             }
 
             if (hasHp)
@@ -1910,6 +1993,12 @@ namespace DMM_Line.Views
 
             if (_viewModel.HasHantekMeasurements)
             {
+                return;
+            }
+
+            if (_viewModel.HasTy720Measurements)
+            {
+                tab_AnalysisPlots.SelectedItem = tab_Ty720Histogram;
                 return;
             }
 

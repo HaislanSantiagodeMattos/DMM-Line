@@ -88,6 +88,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <ui:Card x:Name="card_HantekStatus"
@@ -134,7 +135,55 @@
                            MaxHeight="94"
                            Opacity="0.9"
                            RenderOptions.BitmapScalingMode="HighQuality"
-                           Source="pack://application:,,,/DMM-Line;component/Assets/Images/Hantek3065.png" />
+                           Source="/Assets/Images/Hantek3065.png" />
+                </Grid>
+            </ui:Card>
+
+            <ui:Card x:Name="card_Ty720Status"
+                     Grid.Column="2"
+                     Margin="0,0,12,0"
+                     Padding="18"
+                     VerticalAlignment="Stretch">
+                <Grid x:Name="grid_Ty720StatusContent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="126" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel x:Name="sp_Ty720Status">
+                        <Label x:Name="lbl_Ty720Title"
+                               Padding="0"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               Content="{Binding Ty720Title}" />
+                        <Border x:Name="border_Ty720StatusPill"
+                                Margin="0,12,0,0"
+                                Style="{StaticResource StatusPillStyle}"
+                                Tag="{Binding Ty720StatusState}">
+                            <TextBlock x:Name="txt_Ty720Status"
+                                       Style="{StaticResource StatusPillTextStyle}"
+                                       Text="{Binding Ty720Status}" />
+                        </Border>
+                        <Label x:Name="lbl_Ty720Configuration"
+                               Margin="0,12,0,0"
+                               Padding="0"
+                               Foreground="{DynamicResource ShellSecondaryForegroundBrush}"
+                               Content="{Binding Ty720ConfigurationLabel}" />
+                        <TextBlock x:Name="txt_Ty720ConfigurationSummary"
+                                   Margin="0,4,0,0"
+                                   Foreground="{DynamicResource ShellPrimaryForegroundBrush}"
+                                   Text="{Binding Ty720ConfigurationSummary}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Image x:Name="img_Ty720Status"
+                           Grid.Column="1"
+                           Margin="14,6,0,0"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           MaxWidth="112"
+                           MaxHeight="94"
+                           Opacity="0.9"
+                           RenderOptions.BitmapScalingMode="HighQuality"
+                           Source="/Assets/Images/TY720.png" />
                 </Grid>
             </ui:Card>
 
@@ -182,12 +231,12 @@
                            MaxHeight="94"
                            Opacity="0.9"
                            RenderOptions.BitmapScalingMode="HighQuality"
-                           Source="pack://application:,,,/DMM-Line;component/Assets/Images/HP3478A_2.jpg" />
+                           Source="/Assets/Images/HP3478A.png" />
                 </Grid>
             </ui:Card>
 
             <ui:Card x:Name="card_SimulationStatus"
-                     Grid.Column="2"
+                     Grid.Column="3"
                      Padding="18"
                      VerticalAlignment="Stretch">
                 <StackPanel x:Name="sp_SimulationStatus">

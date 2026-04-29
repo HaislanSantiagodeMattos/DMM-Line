@@ -21,6 +21,11 @@ namespace DMM_Line.Infrastructure.Instruments
                     "HDM3065 simulado detectado.",
                     "Hantek,HDM3065,SIM,1.0",
                     "SIM::HDM3065"),
+                InstrumentKind.YokogawaTy720 => new(
+                    true,
+                    "TY720 simulado detectado.",
+                    "Yokogawa,TY720,SIM,1.0",
+                    "SIM::TY720"),
                 InstrumentKind.Hp3478A => new(
                     true,
                     "HP 3478A simulado detectado.",
@@ -45,12 +50,20 @@ namespace DMM_Line.Infrastructure.Instruments
                     return existing;
                 });
 
-            state.ResourceName = settings.Kind == InstrumentKind.HantekHdm3065 ? "SIM::HDM3065" : "SIM::HP3478A";
+            state.ResourceName = settings.Kind switch
+            {
+                InstrumentKind.HantekHdm3065 => "SIM::HDM3065",
+                InstrumentKind.YokogawaTy720 => "SIM::TY720",
+                _ => "SIM::HP3478A"
+            };
             state.IsConnected = true;
 
-            string identity = settings.Kind == InstrumentKind.HantekHdm3065
-                ? "Hantek,HDM3065,SIM,1.0"
-                : "HP3478A,SIM,1.0";
+            string identity = settings.Kind switch
+            {
+                InstrumentKind.HantekHdm3065 => "Hantek,HDM3065,SIM,1.0",
+                InstrumentKind.YokogawaTy720 => "Yokogawa,TY720,SIM,1.0",
+                _ => "HP3478A,SIM,1.0"
+            };
 
             ConnectionStateChanged?.Invoke(
                 this,
@@ -59,7 +72,12 @@ namespace DMM_Line.Infrastructure.Instruments
             return Task.FromResult(
                 new InstrumentConnectionResult(
                     true,
-                    settings.Kind == InstrumentKind.HantekHdm3065 ? "HDM3065 simulado conectado." : "HP 3478A simulado conectado.",
+                    settings.Kind switch
+                    {
+                        InstrumentKind.HantekHdm3065 => "HDM3065 simulado conectado.",
+                        InstrumentKind.YokogawaTy720 => "TY720 simulado conectado.",
+                        _ => "HP 3478A simulado conectado."
+                    },
                     identity,
                     state.ResourceName));
         }
@@ -147,6 +165,8 @@ namespace DMM_Line.Infrastructure.Instruments
             {
                 return state.Kind == InstrumentKind.HantekHdm3065
                     ? "Hantek,HDM3065,SIM,1.0"
+                    : state.Kind == InstrumentKind.YokogawaTy720
+                        ? "Yokogawa,TY720,SIM,1.0"
                     : "HP3478A,SIM,1.0";
             }
 
@@ -158,6 +178,11 @@ namespace DMM_Line.Infrastructure.Instruments
             if (normalized == "READ?")
             {
                 return GenerateReading(state);
+            }
+
+            if (state.Kind == InstrumentKind.YokogawaTy720 && normalized == "RR,1")
+            {
+                return GenerateTy720RealtimeResponse(state);
             }
 
             return string.Empty;
@@ -195,6 +220,18 @@ namespace DMM_Line.Infrastructure.Instruments
                 return;
             }
 
+            if (state.Kind == InstrumentKind.YokogawaTy720)
+            {
+                state.LastTy720Command = upper;
+
+                if (upper == "RR,0")
+                {
+                    return;
+                }
+
+                return;
+            }
+
             if (state.Kind == InstrumentKind.Hp3478A)
             {
                 state.LastHpCommand = upper;
@@ -216,10 +253,56 @@ namespace DMM_Line.Infrastructure.Instruments
                 double t = state.SampleIndex / 12d;
                 double value = state.Kind == InstrumentKind.HantekHdm3065
                     ? GenerateHantekValue(state, t)
+                    : state.Kind == InstrumentKind.YokogawaTy720
+                        ? GenerateTy720Value(state, t)
                     : GenerateHpValue(state, t);
 
                 state.LastValue = value;
                 return value.ToString("0.000000", CultureInfo.InvariantCulture);
+            }
+        }
+
+        private static string GenerateTy720RealtimeResponse(SimulatedInstrumentState state)
+        {
+            lock (state.SyncRoot)
+            {
+                state.SampleIndex++;
+                double t = state.SampleIndex / 10d;
+                double value = GenerateTy720Value(state, t);
+                state.LastValue = value;
+
+                (string prefix, double scaledValue) = Math.Abs(value) switch
+                {
+                    >= 1000d => ("k", value / 1000d),
+                    < 1d and >= 0.001d => ("m", value * 1000d),
+                    < 0.001d => ("u", value * 1_000_000d),
+                    _ => (string.Empty, value)
+                };
+
+                string unit = state.MeasurementFunction switch
+                {
+                    "ACA" or "DCA" => "A",
+                    "OHM" => "OHM",
+                    "CAP" => "F",
+                    "FRQ" => "Hz",
+                    "TEMP" => "C",
+                    _ => "V"
+                };
+
+                string function = state.MeasurementFunction switch
+                {
+                    "DCA" => "DC",
+                    "ACA" => "AC",
+                    "OHM" => "OHM",
+                    "CAP" => "CAP",
+                    "FRQ" => "FRQ",
+                    "TEMP" => "TEMP",
+                    _ => "DC"
+                };
+
+                string sign = scaledValue < 0 ? "-" : "+";
+                string digits = Math.Abs(scaledValue).ToString("000.00", CultureInfo.InvariantCulture);
+                return $"RR,N,{sign}{digits}{prefix}{unit}{function}7";
             }
         }
 
@@ -249,6 +332,21 @@ namespace DMM_Line.Infrastructure.Instruments
                 "OHM2W" => 1004.0 + (Math.Sin(t * 0.2) * 4.2),
                 "OHM4W" => 1001.0 + (Math.Sin(t * 0.2) * 1.5),
                 _ => 4.10 - (t * 0.0022) + (Math.Sin(t * 0.9) * 0.012)
+            };
+        }
+
+        private static double GenerateTy720Value(SimulatedInstrumentState state, double t)
+        {
+            return state.MeasurementFunction switch
+            {
+                "AC" => 127.1 + (Math.Sin(t) * 0.4),
+                "DCA" => 0.084 + (Math.Sin(t * 0.8) * 0.006),
+                "ACA" => 0.091 + (Math.Sin(t * 0.7) * 0.007),
+                "OHM" => 999.0 + (Math.Sin(t * 0.25) * 2.8),
+                "CAP" => 0.0000011 + (Math.Sin(t * 0.22) * 0.00000004),
+                "FRQ" => 60.0 + (Math.Sin(t * 0.15) * 0.02),
+                "TEMP" => 25.0 + (Math.Sin(t * 0.1) * 0.5),
+                _ => 5.02 + (Math.Sin(t * 0.9) * 0.015)
             };
         }
 
@@ -286,6 +384,8 @@ namespace DMM_Line.Infrastructure.Instruments
 
             public string LastHpCommand { get; set; } = string.Empty;
 
+            public string LastTy720Command { get; set; } = string.Empty;
+
             public int SampleIndex { get; set; }
 
             public double LastValue { get; set; }
@@ -293,9 +393,14 @@ namespace DMM_Line.Infrastructure.Instruments
             public void Reset()
             {
                 MeasurementFunction = Kind == InstrumentKind.Hp3478A ? "VDC" : "VOLT:DC";
+                if (Kind == InstrumentKind.YokogawaTy720)
+                {
+                    MeasurementFunction = "DC";
+                }
                 HantekNplc = 10d;
                 Range = "AUTO";
                 LastHpCommand = string.Empty;
+                LastTy720Command = string.Empty;
                 SampleIndex = 0;
                 LastValue = 0d;
             }

@@ -7,6 +7,7 @@ namespace DMM_Line.Common.Tests
         Task<IAcquisitionTestSession> CreateSessionAsync(
             string filePath,
             HantekTestConfiguration hantekConfiguration,
+            Ty720TestConfiguration ty720Configuration,
             HpTestConfiguration hpConfiguration,
             CancellationToken cancellationToken = default);
     }
@@ -30,6 +31,13 @@ namespace DMM_Line.Common.Tests
         string? SampleRate,
         string? Range,
         string? ConfirmedRange);
+
+    public sealed record Ty720TestConfiguration(
+        bool IsConnected,
+        string? MeasurementType,
+        string? SampleRate,
+        string? ConnectionMode,
+        string? ResourceName);
 
     public sealed record HpTestConfiguration(
         bool IsConnected,

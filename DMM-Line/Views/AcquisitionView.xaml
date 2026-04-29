@@ -110,9 +110,10 @@
                                 </Grid.RowDefinitions>
 
                                 <StackPanel>
-                                    <TextBlock Opacity="0.72"
-                                               Text="{Binding HantekMeasurementTypeLabel}"
-                                               d:Text="Função de medição" />
+                                    <Label x:Name="lb_FuncMedicaoHDM3065" Opacity="0.72"
+                                           Padding="0"
+                                           Content="{Binding HantekMeasurementTypeLabel}"
+                                           d:Content="Função de medição" />
                                     <ComboBox x:Name="cb_HantekMeasurementType"
                                               Margin="0,6,0,0"
                                               ItemsSource="{Binding HantekMeasurementTypeOptions}"
@@ -120,9 +121,10 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Opacity="0.72"
-                                               Text="{Binding HantekRangeLabel}"
-                                               d:Text="Range" />
+                                    <Label x:Name="lb_RageHDM3065" Opacity="0.72"
+                                           Padding="0"
+                                           Content="{Binding HantekRangeLabel}"
+                                           d:Content="Range" />
                                     <ComboBox x:Name="cb_HantekRange"
                                               Margin="0,6,0,0"
                                               IsEnabled="{Binding IsHantekRangeEnabled}"
@@ -131,9 +133,10 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
-                                    <TextBlock Opacity="0.72"
-                                               Text="{Binding HantekNplcLabel}"
-                                               d:Text="NPLC" />
+                                    <Label x:Name="lb_NPLC" Opacity="0.72"
+                                           Padding="0"
+                                           Content="{Binding HantekNplcLabel}"
+                                           d:Content="NPLC" />
                                     <ComboBox x:Name="cb_HantekNplc"
                                               Margin="0,6,0,0"
                                               ItemsSource="{Binding HantekNplcOptions}"
@@ -141,9 +144,10 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
-                                    <TextBlock Opacity="0.72"
-                                               Text="{Binding HantekSampleRateLabel}"
-                                               d:Text="Sample rate" />
+                                    <Label x:Name="lb_SampleRateHDM3065" Opacity="0.72"
+                                           Padding="0"
+                                           Content="{Binding HantekSampleRateLabel}"
+                                           d:Content="Sample rate" />
                                     <ComboBox x:Name="cb_HantekSampleRate"
                                               Margin="0,6,0,0"
                                               IsEnabled="{Binding IsHantekSampleRateEnabled}"
@@ -173,9 +177,10 @@
                                 </Grid.RowDefinitions>
 
                                 <StackPanel>
-                                    <TextBlock Opacity="0.72"
-                                               Text="{Binding HpMeasurementTypeLabel}"
-                                               d:Text="Função de medição" />
+                                    <Label x:Name="lb_FuncMedicaoHP3478A" Opacity="0.72"
+                                           Padding="0"
+                                           Content="{Binding HpMeasurementTypeLabel}"
+                                           d:Content="Função de medição" />
                                     <ComboBox x:Name="cb_HpMeasurementType"
                                               Margin="0,6,0,0"
                                               ItemsSource="{Binding HpMeasurementTypeOptions}"
@@ -183,9 +188,10 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Opacity="0.72"
-                                               Text="{Binding HpRangeLabel}"
-                                               d:Text="Range" />
+                                    <Label x:Name="lb_RangeHP34578A" Opacity="0.72"
+                                           Padding="0"
+                                           Content="{Binding HpRangeLabel}"
+                                           d:Content="Range" />
                                     <ComboBox x:Name="cb_HpRange"
                                               Margin="0,6,0,0"
                                               IsEnabled="{Binding IsHpRangeEnabled}"
@@ -194,9 +200,10 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
-                                    <TextBlock Opacity="0.72"
-                                               Text="{Binding HpResolutionLabel}"
-                                               d:Text="Resolução" />
+                                    <Label x:Name="lb_ResolHP3478A" Opacity="0.72"
+                                           Padding="0"
+                                           Content="{Binding HpResolutionLabel}"
+                                           d:Content="Resolução" />
                                     <ComboBox x:Name="cb_HpResolution"
                                               Margin="0,6,0,0"
                                               ItemsSource="{Binding HpResolutionOptions}"
@@ -204,9 +211,10 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
-                                    <TextBlock Opacity="0.72"
-                                               Text="{Binding HpSampleRateLabel}"
-                                               d:Text="Sample rate" />
+                                    <Label x:Name="lb_SampleRateHP3478A" Opacity="0.72"
+                                           Padding="0"
+                                           Content="{Binding HpSampleRateLabel}"
+                                           d:Content="Sample rate" />
                                     <ComboBox x:Name="cb_HpSampleRate"
                                               Margin="0,6,0,0"
                                               IsEnabled="{Binding IsHpSampleRateEnabled}"
@@ -214,6 +222,57 @@
                                               SelectedItem="{Binding SelectedHpSampleRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
 
+                            </Grid>
+                        </TabItem>
+
+                        <TabItem x:Name="tab_Ty720Configuration"
+                                 IsEnabled="{Binding IsTy720Connected}"
+                                 Header="{Binding Ty720TabTitle}"
+                                 d:Header="TY720">
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel x:Name="sp_Ty720MeasurementType">
+                                    <Label x:Name="lb_Ty720MeasurementType"
+                                           Opacity="0.72"
+                                           Padding="0"
+                                           Content="{Binding Ty720MeasurementTypeLabel}" />
+                                    <ComboBox x:Name="cb_Ty720MeasurementType"
+                                              Margin="0,6,0,0"
+                                              ItemsSource="{Binding Ty720MeasurementTypeOptions}"
+                                              SelectedItem="{Binding SelectedTy720MeasurementType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+
+                                <StackPanel x:Name="sp_Ty720SampleRate"
+                                            Grid.Column="2">
+                                    <Label x:Name="lb_Ty720SampleRate"
+                                           Opacity="0.72"
+                                           Padding="0"
+                                           Content="{Binding Ty720SampleRateLabel}" />
+                                    <ComboBox x:Name="cb_Ty720SampleRate"
+                                              Margin="0,6,0,0"
+                                              IsEnabled="{Binding IsTy720SampleRateEnabled}"
+                                              ItemsSource="{Binding Ty720SampleRateOptions}"
+                                              SelectedItem="{Binding SelectedTy720SampleRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+
+                                <StackPanel x:Name="sp_Ty720FrontPanel"
+                                            Grid.Column="4">
+                                    <Label x:Name="lb_Ty720FrontPanel"
+                                           Opacity="0.72"
+                                           Padding="0"
+                                           Content="{Binding Ty720FrontPanelLabel}" />
+                                    <TextBlock x:Name="txt_Ty720FrontPanelInfo"
+                                               Margin="0,6,0,0"
+                                               Text="{Binding Ty720FrontPanelInfo}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
                             </Grid>
                         </TabItem>
                     </TabControl>
@@ -232,10 +291,11 @@
                                     HorizontalAlignment="Left">
                             <StackPanel Margin="0,0,16,0"
                                         VerticalAlignment="Bottom">
-                                <TextBlock x:Name="txt_PeriodInlineLabel"
+                                <Label x:Name="txt_PeriodInlineLabel"
                                        Opacity="0.72"
-                                       d:Text="Período da coleta"
-                                       Text="{Binding PeriodLabel}" />
+                                       Padding="0"
+                                       d:Content="Período da coleta"
+                                       Content="{Binding PeriodLabel}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                     <ComboBox x:Name="cb_PeriodHours"
                                               Width="80"
@@ -616,11 +676,12 @@
                                     Margin="32,0,0,0"
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Bottom">
-                            <TextBlock x:Name="txt_AcquisitionElapsedLabel"
+                            <Label x:Name="txt_AcquisitionElapsedLabel"
                                        HorizontalAlignment="Right"
                                        Opacity="0.72"
-                                       d:Text="Cronômetro"
-                                       Text="{Binding ElapsedLabel}" />
+                                       Padding="0"
+                                       d:Content="Cronômetro"
+                                       Content="{Binding ElapsedLabel}" />
                             <Border x:Name="border_AcquisitionElapsedTimer"
                                     Margin="0,6,0,0"
                                     Padding="12,8"
@@ -867,6 +928,72 @@
                                 </Grid>
                             </Border>
                         </TabItem>
+
+                        <TabItem x:Name="tab_Ty720Display"
+                                 IsEnabled="{Binding IsTy720Connected}"
+                                 Header="{Binding Ty720DisplayHeader}"
+                                 d:Header="TY720">
+                            <Border x:Name="border_MeterDisplayPanelTy720"
+                                    Margin="0,12,0,0"
+                                    Padding="18"
+                                    Background="#FF05080F"
+                                    BorderBrush="#FF182230"
+                                    BorderThickness="1"
+                                    CornerRadius="14">
+                                <Grid x:Name="grid_MeterDisplayPanelTy720">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <DockPanel x:Name="dock_MeterDisplayTopTy720">
+                                        <TextBlock x:Name="txt_DisplayHeaderTy720"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#FF9ED4FF"
+                                                   Opacity="0.92"
+                                                   Text="{Binding Ty720DisplayHeader}" />
+                                        <TextBlock x:Name="txt_DisplayModeTy720"
+                                                   Margin="12,0,0,0"
+                                                   FontFamily="Digital-7 Mono"
+                                                   FontSize="20"
+                                                   Foreground="#FF5CB6FF"
+                                                   Text="{Binding Ty720DisplayMode}" />
+                                        <TextBlock x:Name="txt_DisplayRangeTy720"
+                                                   Margin="12,2,0,0"
+                                                   HorizontalAlignment="Right"
+                                                   Foreground="#FF88C9FF"
+                                                   Opacity="0.82"
+                                                   Text="{Binding Ty720DisplayRange}" />
+                                    </DockPanel>
+                                    <DockPanel x:Name="dock_MeterDisplayValueTy720"
+                                               Grid.Row="1"
+                                               Margin="0,10,0,0"
+                                               LastChildFill="False"
+                                               VerticalAlignment="Center">
+                                        <TextBlock x:Name="txt_DisplayValueTy720"
+                                                   FontFamily="Digital-7 Mono"
+                                                   FontSize="42"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#FF68C0FF"
+                                                   Text="{Binding Ty720DisplayValue}" />
+                                        <TextBlock x:Name="txt_DisplayUnitTy720"
+                                                   Margin="12,14,0,0"
+                                                   FontFamily="Digital-7 Mono"
+                                                   FontSize="22"
+                                                   Foreground="#FF8ED1FF"
+                                                   Text="{Binding Ty720DisplayUnit}" />
+                                    </DockPanel>
+                                    <TextBlock x:Name="txt_DisplayStatusTy720"
+                                               Grid.Row="2"
+                                               Margin="0,8,0,0"
+                                               Foreground="#FF78B8EA"
+                                               Opacity="0.9"
+                                               Text="{Binding Ty720DisplayStatus}"
+                                               TextWrapping="Wrap" />
+                                </Grid>
+                            </Border>
+                        </TabItem>
                     </TabControl>
                 </Grid>
             </ui:Card>
@@ -1049,6 +1176,36 @@
                                                                 Binding="{Binding Unit}"
                                                                 Width="1*" />
                                             <DataGridTextColumn x:Name="col_HpDateTime"
+                                                                Header="Date and time"
+                                                                Binding="{Binding SampleDateTime}"
+                                                                Width="1.8*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+                                <TabItem x:Name="tab_Ty720Samples"
+                                         IsEnabled="{Binding IsTy720Connected}"
+                                         Header="{Binding Ty720SamplesTab}"
+                                         d:Header="TY720">
+                                    <DataGrid x:Name="dg_Ty720Samples"
+                                              Margin="0,12,0,0"
+                                              AutoGenerateColumns="False"
+                                              CanUserAddRows="False"
+                                              CanUserDeleteRows="False"
+                                              HeadersVisibility="Column"
+                                              IsReadOnly="True"
+                                              ItemsSource="{Binding Ty720SampleRows}"
+                                              SelectionMode="Single"
+                                              VerticalAlignment="Stretch">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn x:Name="col_Ty720Measurement"
+                                                                Header="Measurement"
+                                                                Binding="{Binding Measurement}"
+                                                                Width="1*" />
+                                            <DataGridTextColumn x:Name="col_Ty720Unit"
+                                                                Header="Unit"
+                                                                Binding="{Binding Unit}"
+                                                                Width="1*" />
+                                            <DataGridTextColumn x:Name="col_Ty720DateTime"
                                                                 Header="Date and time"
                                                                 Binding="{Binding SampleDateTime}"
                                                                 Width="1.8*" />

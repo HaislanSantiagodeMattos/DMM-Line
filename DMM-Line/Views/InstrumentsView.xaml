@@ -46,6 +46,23 @@
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
+            <Style x:Key="Ty720ConnectionStatusBorderStyle"
+                   TargetType="Border">
+                <Setter Property="Background"
+                        Value="{DynamicResource ShellStatusPanelBackgroundBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Ty720StatusState}"
+                                 Value="Success">
+                        <Setter Property="Background"
+                                Value="#FF388E3C" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Ty720StatusState}"
+                                 Value="Failure">
+                        <Setter Property="Background"
+                                Value="#FFC62828" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
             <Style x:Key="HantekConnectionStatusLabelStyle"
                    TargetType="Label">
                 <Setter Property="Foreground"
@@ -114,6 +131,40 @@
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
+            <Style x:Key="Ty720ConnectionStatusLabelStyle"
+                   TargetType="Label">
+                <Setter Property="Foreground"
+                        Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Ty720StatusState}"
+                                 Value="Success">
+                        <Setter Property="Foreground"
+                                Value="White" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Ty720StatusState}"
+                                 Value="Failure">
+                        <Setter Property="Foreground"
+                                Value="Black" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="Ty720ConnectionStatusTextStyle"
+                   TargetType="TextBlock">
+                <Setter Property="Foreground"
+                        Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Ty720StatusState}"
+                                 Value="Success">
+                        <Setter Property="Foreground"
+                                Value="White" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Ty720StatusState}"
+                                 Value="Failure">
+                        <Setter Property="Foreground"
+                                Value="Black" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
         </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -128,12 +179,13 @@
                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                    Content="{Binding Title}"
                    d:Content="Instrumentos" />
-            <TextBlock x:Name="txt_InstrumentsSubtitle"
+            <Label x:Name="txt_InstrumentsSubtitle"
                        Margin="0,8,0,0"
+                       Padding="0"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                        Opacity="0.72"
-                       Text="{Binding Subtitle}"
-                       d:Text="Configuração de conexão dos multímetros suportados para comunicação e identificação." />
+                       Content="{Binding Subtitle}"
+                       d:Content="Configuração de conexão dos multímetros suportados para comunicação e identificação." />
         </StackPanel>
 
         <Grid Grid.Row="1"
@@ -142,11 +194,14 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="24" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="24" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <ui:Card x:Name="card_Hantek3065"
                      Grid.Column="0"
-                     Padding="24">
+                     Padding="24"
+                     VerticalAlignment="Top">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -154,13 +209,14 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <DockPanel>
+                    <DockPanel x:Name="dock_HantekHeader"
+                               MinHeight="112">
                         <Image x:Name="img_Hantek3065"
                                Width="132"
                                Height="88"
                                Margin="0,0,18,0"
                                DockPanel.Dock="Left"
-                               Source="pack://application:,,,/DMM-Line;component/Assets/Images/Hantek3065.png"
+                               Source="/Assets/Images/Hantek3065.png"
                                Stretch="Uniform" />
                         <StackPanel>
                             <Label x:Name="txt_HantekTitle"
@@ -178,7 +234,8 @@
                         </StackPanel>
                     </DockPanel>
 
-                    <Border Grid.Row="1"
+                    <Border x:Name="border_HDMCommunicationPanel"
+                            Grid.Row="1"
                             Margin="0,24,0,0"
                             Padding="18"
                             Background="{DynamicResource ControlFillColorSecondaryBrush}"
@@ -191,19 +248,21 @@
                                    FontSize="14"
                                    FontWeight="SemiBold"
                                    Content="{Binding CardCommunicationTitle}" />
-                            <TextBlock Margin="0,16,0,0"
+                            <Label x:Name="lb_InterfaceHDM3065" Margin="0,16,0,0"
+                                       Padding="0"
                                        Opacity="0.72"
-                                       Text="{Binding HantekInterfaceLabel}"
-                                       d:Text="Interface" />
+                                       Content="{Binding HantekInterfaceLabel}"
+                                       d:Content="Interface" />
                             <ComboBox x:Name="cb_HantekInterface"
                                       Margin="0,6,0,0"
                                       SelectedIndex="0">
                                 <ComboBoxItem Content="{Binding HantekInterfaceValue}" />
                             </ComboBox>
-                            <TextBlock Margin="0,14,0,0"
+                            <Label x:Name="lb_RecursoVISAHDM3065" Margin="0,14,0,0"
+                                       Padding="0"
                                        Opacity="0.72"
-                                       Text="{Binding HantekAddressLabel}"
-                                       d:Text="Recurso VISA" />
+                                       Content="{Binding HantekAddressLabel}"
+                                       d:Content="Recurso VISA" />
                             <TextBox x:Name="tb_HantekAddress"
                                      Margin="0,6,0,0"
                                      Text="{Binding HantekAddressValue, UpdateSourceTrigger=PropertyChanged}"
@@ -253,9 +312,10 @@
                 </Grid>
             </ui:Card>
 
-            <ui:Card x:Name="card_HP3478A"
-                     Grid.Column="2"
-                     Padding="24">
+            <ui:Card x:Name="card_TY720"
+                     Grid.Column="4"
+                     Padding="24"
+                     VerticalAlignment="Top">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -263,13 +323,133 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <DockPanel>
+                    <DockPanel x:Name="dock_Ty720Header"
+                               MinHeight="112">
+                        <Image x:Name="img_TY720"
+                               Width="132"
+                               Height="88"
+                               Margin="0,0,18,0"
+                               DockPanel.Dock="Left"
+                               Source="/Assets/Images/TY720.png"
+                               Stretch="Uniform" />
+                        <StackPanel>
+                            <Label x:Name="txt_TY720Title"
+                                   Padding="0"
+                                   FontSize="22"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   Content="Yokogawa TY720" />
+                            <TextBlock x:Name="txt_TY720Summary"
+                                       Margin="0,8,0,0"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       Opacity="0.82"
+                                       Text="{Binding Ty720Summary}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border x:Name="border_Ty720CommunicationPanel" Grid.Row="1"
+                            Margin="0,24,0,0"
+                            Padding="18"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="12">
+                        <StackPanel>
+                            <Label x:Name="txt_TYCommunicationTitle"
+                                   Padding="0"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Content="{Binding CardCommunicationTitle}" />
+                            <Label x:Name="lb_InterfaceTY720"
+                                   Margin="0,16,0,0"
+                                   Padding="0"
+                                   Opacity="0.72"
+                                   Content="{Binding Ty720InterfaceLabel}" />
+                            <ComboBox x:Name="cb_TY720Interface"
+                                      Margin="0,6,0,0"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="{Binding Ty720InterfaceValue}" />
+                            </ComboBox>
+                            <Label x:Name="lb_PortaTY720"
+                                   Margin="0,14,0,0"
+                                   Padding="0"
+                                   Opacity="0.72"
+                                   Content="{Binding Ty720AddressLabel}" />
+                            <TextBox x:Name="tb_TY720Address"
+                                     Margin="0,6,0,0"
+                                     Text="{Binding Ty720AddressValue, UpdateSourceTrigger=PropertyChanged}"
+                                     d:Text="COM3" />
+                            <TextBlock x:Name="txt_TY720CommunicationSummary"
+                                       Margin="0,12,0,0"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       Opacity="0.74"
+                                       Text="{Binding Ty720CommunicationValue}"
+                                       TextWrapping="Wrap" />
+                            <StackPanel Margin="0,18,0,0"
+                                        Orientation="Horizontal">
+                                <Button x:Name="btn_TY720Detect"
+                                        MinWidth="110"
+                                        Command="{Binding DetectTy720Command}"
+                                        Content="{Binding DetectButton}" />
+                                <Button x:Name="btn_TY720Connect"
+                                        MinWidth="110"
+                                        Margin="12,0,0,0"
+                                        Command="{Binding ConnectTy720Command}"
+                                        Content="{Binding ConnectButton}" />
+                                <Button x:Name="btn_TY720Disconnect"
+                                        MinWidth="110"
+                                        Margin="12,0,0,0"
+                                        Command="{Binding DisconnectTy720Command}"
+                                        Content="{Binding DisconnectButton}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="border_TY720ConnectionStatus"
+                            Grid.Row="2"
+                            Margin="0,20,0,0"
+                            Padding="16"
+                            Style="{StaticResource Ty720ConnectionStatusBorderStyle}"
+                            CornerRadius="12">
+                        <StackPanel>
+                            <Label x:Name="txt_TY720ConnectionTitle"
+                                   Padding="0"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Style="{StaticResource Ty720ConnectionStatusLabelStyle}"
+                                   Content="{Binding CardConnectionTitle}" />
+                            <TextBlock x:Name="txt_TY720ConnectionBody"
+                                       Margin="0,8,0,0"
+                                       FontSize="13"
+                                       Opacity="0.78"
+                                       Style="{StaticResource Ty720ConnectionStatusTextStyle}"
+                                       Text="{Binding Ty720Status}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </ui:Card>
+
+            <ui:Card x:Name="card_HP3478A"
+                     Grid.Column="2"
+                     Padding="24"
+                     VerticalAlignment="Top">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <DockPanel x:Name="dock_HpHeader"
+                               MinHeight="112">
                         <Image x:Name="img_HP3478A"
                                Width="132"
                                Height="88"
                                Margin="0,0,18,0"
                                DockPanel.Dock="Left"
-                               Source="pack://application:,,,/DMM-Line;component/Assets/Images/HP3478A_2.jpg"
+                               Source="/Assets/Images/HP3478A.png"
                                Stretch="Uniform" />
                         <StackPanel>
                             <Label x:Name="txt_HPTitle"
@@ -287,7 +467,7 @@
                         </StackPanel>
                     </DockPanel>
 
-                    <Border Grid.Row="1"
+                    <Border x:Name="border_HpCommunicationPanel" Grid.Row="1"
                             Margin="0,24,0,0"
                             Padding="18"
                             Background="{DynamicResource ControlFillColorSecondaryBrush}"
@@ -300,19 +480,21 @@
                                    FontSize="14"
                                    FontWeight="SemiBold"
                                    Content="{Binding CardCommunicationTitle}" />
-                            <TextBlock Margin="0,16,0,0"
+                            <Label x:Name="lb_InterfaceHP3478A" Margin="0,16,0,0"
+                                       Padding="0"
                                        Opacity="0.72"
-                                       Text="{Binding HpInterfaceLabel}"
-                                       d:Text="Interface" />
+                                       Content="{Binding HpInterfaceLabel}"
+                                       d:Content="Interface" />
                             <ComboBox x:Name="cb_HPInterface"
                                       Margin="0,6,0,0"
                                       SelectedIndex="0">
                                 <ComboBoxItem Content="{Binding HpInterfaceValue}" />
                             </ComboBox>
-                            <TextBlock Margin="0,14,0,0"
+                            <Label x:Name="lb_EndGPIBHP3478A" Margin="0,14,0,0"
+                                       Padding="0"
                                        Opacity="0.72"
-                                       Text="{Binding HpAddressLabel}"
-                                       d:Text="Endereço GPIB" />
+                                       Content="{Binding HpAddressLabel}"
+                                       d:Content="Endereço GPIB" />
                             <TextBox x:Name="tb_HPAddress"
                                      Margin="0,6,0,0"
                                      Text="{Binding HpAddressValue, UpdateSourceTrigger=PropertyChanged}"

@@ -29,9 +29,12 @@ namespace DMM_Line.Infrastructure.Tests
             await connection.OpenAsync(cancellationToken);
 
             HantekTestConfiguration hantekConfiguration = await ReadHantekConfigurationAsync(connection, cancellationToken);
+            Ty720TestConfiguration ty720Configuration = await ReadTy720ConfigurationAsync(connection, cancellationToken);
             HpTestConfiguration hpConfiguration = await ReadHpConfigurationAsync(connection, cancellationToken);
             IReadOnlyList<AcquisitionAnalysisSample> hantekSamples =
                 await ReadMeasurementsAsync(connection, "HantekMeasurements", InstrumentKind.HantekHdm3065, cancellationToken);
+            IReadOnlyList<AcquisitionAnalysisSample> ty720Samples =
+                await ReadMeasurementsAsync(connection, "Ty720Measurements", InstrumentKind.YokogawaTy720, cancellationToken);
             IReadOnlyList<AcquisitionAnalysisSample> hpSamples =
                 await ReadMeasurementsAsync(connection, "HpMeasurements", InstrumentKind.Hp3478A, cancellationToken);
 
@@ -39,8 +42,10 @@ namespace DMM_Line.Infrastructure.Tests
                 filePath,
                 DateTime.UtcNow,
                 hantekConfiguration,
+                ty720Configuration,
                 hpConfiguration,
                 hantekSamples,
+                ty720Samples,
                 hpSamples);
         }
 
@@ -121,6 +126,37 @@ namespace DMM_Line.Infrastructure.Tests
                 ReadNullableString(reader, 4),
                 hasConfirmedRange ? ReadNullableString(reader, 5) : null,
                 ReadNullableString(reader, hasConfirmedRange ? 6 : 5));
+        }
+
+        private static async Task<Ty720TestConfiguration> ReadTy720ConfigurationAsync(
+            SqliteConnection connection,
+            CancellationToken cancellationToken)
+        {
+            if (!await TableExistsAsync(connection, "Ty720Configuration", cancellationToken))
+            {
+                return new Ty720TestConfiguration(false, null, null, null, null);
+            }
+
+            await using SqliteCommand command = connection.CreateCommand();
+            command.CommandText =
+                """
+                SELECT IsConnected, MeasurementType, SampleRate, ConnectionMode, ResourceName
+                FROM Ty720Configuration
+                WHERE Id = 1;
+                """;
+
+            await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                return new Ty720TestConfiguration(false, null, null, null, null);
+            }
+
+            return new Ty720TestConfiguration(
+                ReadBoolean(reader, 0),
+                ReadNullableString(reader, 1),
+                ReadNullableString(reader, 2),
+                ReadNullableString(reader, 3),
+                ReadNullableString(reader, 4));
         }
 
         private static async Task<IReadOnlyList<AcquisitionAnalysisSample>> ReadMeasurementsAsync(

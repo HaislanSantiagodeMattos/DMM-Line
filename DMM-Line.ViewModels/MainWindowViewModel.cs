@@ -106,6 +106,7 @@ namespace DMM_Line.ViewModels
 
         public bool IsAcquisitionEnabled =>
             _instrumentConnectionService?.IsConnected(InstrumentKind.HantekHdm3065) == true ||
+            _instrumentConnectionService?.IsConnected(InstrumentKind.YokogawaTy720) == true ||
             _instrumentConnectionService?.IsConnected(InstrumentKind.Hp3478A) == true;
 
         public string NavAnalysis => T("NavAnalysis");

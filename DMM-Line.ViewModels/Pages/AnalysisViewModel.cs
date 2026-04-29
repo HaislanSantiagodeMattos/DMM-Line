@@ -64,6 +64,7 @@ namespace DMM_Line.ViewModels.Pages
             StageSummaries = [];
             JointMetrics = [];
             HantekMeasurementRows = [];
+            Ty720MeasurementRows = [];
             HpMeasurementRows = [];
             DerivedQuantityOptions = [];
             PeriodFilterOptions = [];
@@ -81,6 +82,7 @@ namespace DMM_Line.ViewModels.Pages
         public ObservableCollection<StageSummaryRow> StageSummaries { get; }
         public ObservableCollection<MetricRow> JointMetrics { get; }
         public ObservableCollection<MeasurementGridRow> HantekMeasurementRows { get; }
+        public ObservableCollection<MeasurementGridRow> Ty720MeasurementRows { get; }
         public ObservableCollection<MeasurementGridRow> HpMeasurementRows { get; }
         public ObservableCollection<DerivedQuantityOption> DerivedQuantityOptions { get; }
         public ObservableCollection<string> PeriodFilterOptions { get; }
@@ -178,14 +180,14 @@ namespace DMM_Line.ViewModels.Pages
 
         public string Title => IsPtBr ? "Análise" : "Analysis";
         public string Subtitle => IsPtBr
-            ? "Leitura analítica do ensaio com estatísticas, cursores, histogramas, etapas e correlação entre instrumentos."
-            : "Analytical run review with statistics, cursor windows, histograms, stages, and cross-instrument correlation.";
+            ? "Análise do ensaio com estatísticas, cursores, histogramas, etapas e correlação entre instrumentos."
+            : "Analytical review of the test with statistics, cursor windows, histograms, stages, and cross-instrument correlation.";
         public string FilterCardTitle => IsPtBr ? "Escopo da análise" : "Analysis scope";
         public string PeriodFilterLabel => IsPtBr ? "Período" : "Period";
         public string InstrumentFilterLabel => IsPtBr ? "Instrumento" : "Instrument";
         public string StatusFilterLabel => IsPtBr ? "Status da janela" : "Window status";
-        public string SearchFilterLabel => IsPtBr ? "Busca rápida" : "Quick search";
-        public string SearchFilterPlaceholder => IsPtBr ? "Filtro por nota, função ou instrumento" : "Filter by note, function, or instrument";
+        public string SearchFilterLabel => IsPtBr ? "Pesquisa rápida" : "Quick filter";
+        public string SearchFilterPlaceholder => IsPtBr ? "Filtre por observação, função ou instrumento" : "Filter by notes, function, or instrument";
         public string SummaryMaximumTitle => IsPtBr ? "Valor máximo" : "Maximum value";
         public string SummaryMinimumTitle => IsPtBr ? "Valor mínimo" : "Minimum value";
         public string SummaryAverageTitle => IsPtBr ? "Valor médio" : "Average value";
@@ -212,7 +214,7 @@ namespace DMM_Line.ViewModels.Pages
         public string GridCardTitle => IsPtBr ? "Janelas de cursores" : "Cursor windows";
         public string GridCardSubtitle => IsPtBr
             ? "Janelas calculadas automaticamente a partir do período filtrado."
-            : "Windows computed automatically from the filtered period.";
+            : "Windows calculated automatically from the filtered period.";
         public string ColumnCode => IsPtBr ? "Janela" : "Window";
         public string ColumnStart => IsPtBr ? "Cursor A" : "Cursor A";
         public string ColumnInstrument => IsPtBr ? "Cursor B" : "Cursor B";
@@ -226,7 +228,7 @@ namespace DMM_Line.ViewModels.Pages
         public string DetailsRangeLabel => IsPtBr ? "Amostras no intervalo" : "Samples in interval";
         public string DetailsRateLabel => IsPtBr ? "Valor médio" : "Average value";
         public string DetailsNotesLabel => IsPtBr ? "Observações" : "Notes";
-        public string LoadedSessionTitle => IsPtBr ? "Ensaio carregado" : "Loaded session";
+        public string LoadedSessionTitle => IsPtBr ? "Ensaio carregado" : "Loaded test";
         public string LoadedSessionName => FormatLoadedSessionName(_loadedSessionName);
         public string LoadedSessionFileName => _loadedSessionName;
         public string LoadedSessionDetails => _loadedSessionDetails;
@@ -242,19 +244,21 @@ namespace DMM_Line.ViewModels.Pages
         public string PlotCardTitle => IsPtBr ? "Série temporal" : "Time series";
         public string HistogramCardTitle => IsPtBr ? "Histograma" : "Histogram";
         public string PlotEmptyMessage => IsPtBr ? "Abra um arquivo .dmm para exibir a série temporal." : "Open a .dmm file to display the time series.";
-        public string StageGridTitle => IsPtBr ? "Consolidação por etapa" : "Stage consolidation";
+        public string StageGridTitle => IsPtBr ? "Resumo por etapa" : "Stage summary";
         public string JointGridTitle => IsPtBr ? "Métricas sincronizadas e derivadas" : "Synchronized and derived metrics";
         public string SessionStatusLabel => IsPtBr ? "Resumo" : "Summary";
         public string ReuseButton => IsPtBr ? "Aplicar à aquisição" : "Apply to acquisition";
-        public string OpenButton => IsPtBr ? "Abrir sessão" : "Open session";
+        public string OpenButton => IsPtBr ? "Abrir ensaio" : "Open test";
         public string ExportButton => IsPtBr ? "Exportar análise" : "Export analysis";
         public string StatusMessage => _statusMessage;
         public string TimeSeriesTabTitle => IsPtBr ? "Série temporal" : "Time series";
         public string DerivedTimeSeriesTabTitle => IsPtBr ? "Série derivada" : "Derived time series";
         public string DerivedStatisticsTabTitle => IsPtBr ? "Estatísticas derivadas" : "Derived statistics";
         public string HantekHistogramTabTitle => IsPtBr ? "Estatísticas HDM3065" : "HDM3065 statistics";
+        public string Ty720HistogramTabTitle => IsPtBr ? "Estatísticas TY720" : "TY720 statistics";
         public string HpHistogramTabTitle => IsPtBr ? "Estatísticas HP 3478A" : "HP 3478A statistics";
         public string HantekMeasurementsTabTitle => IsPtBr ? "Medições HDM3065" : "HDM3065 measurements";
+        public string Ty720MeasurementsTabTitle => IsPtBr ? "Medições TY720" : "TY720 measurements";
         public string HpMeasurementsTabTitle => IsPtBr ? "Medições HP 3478A" : "HP 3478A measurements";
         public string MeasurementsGridTitle => IsPtBr ? "Medições carregadas" : "Loaded measurements";
         public string MeasurementsColumnElapsed => IsPtBr ? "Tempo (s)" : "Time (s)";
@@ -321,6 +325,7 @@ namespace DMM_Line.ViewModels.Pages
         }
 
         public bool HasHantekMeasurements => HantekMeasurementRows.Count > 0;
+        public bool HasTy720Measurements => Ty720MeasurementRows.Count > 0;
         public bool HasHpMeasurements => HpMeasurementRows.Count > 0;
         public bool HasDerivedQuantities => DerivedQuantityOptions.Count > 0;
         public bool HasSelectedDerivedQuantity => SelectedDerivedQuantity is not null;
@@ -418,6 +423,8 @@ namespace DMM_Line.ViewModels.Pages
             _acquisitionViewModel.SelectedHantekNplc = _document.HantekConfiguration.Nplc;
             _acquisitionViewModel.SelectedHantekSampleRate = _document.HantekConfiguration.SampleRate;
             _acquisitionViewModel.SelectedHantekRange = _document.HantekConfiguration.Range;
+            _acquisitionViewModel.SelectedTy720MeasurementType = _document.Ty720Configuration.MeasurementType;
+            _acquisitionViewModel.SelectedTy720SampleRate = _document.Ty720Configuration.SampleRate;
             _acquisitionViewModel.SelectedHpMeasurementType = _document.HpConfiguration.MeasurementType;
             _acquisitionViewModel.SelectedHpResolution = _document.HpConfiguration.Resolution;
             _acquisitionViewModel.SelectedHpSampleRate = _document.HpConfiguration.SampleRate;
@@ -425,7 +432,7 @@ namespace DMM_Line.ViewModels.Pages
 
             _statusMessage = IsPtBr
                 ? "Configuração do ensaio aplicada à tela de aquisição."
-                : "Run configuration applied to the acquisition screen.";
+                : "Test configuration applied to the acquisition screen.";
             OnPropertyChanged(nameof(StatusMessage));
         }
 
@@ -696,6 +703,7 @@ namespace DMM_Line.ViewModels.Pages
             }
 
             return _document.HantekSamples
+                .Concat(_document.Ty720Samples)
                 .Concat(_document.HpSamples)
                 .OrderBy(sample => sample.SampleTimestamp)
                 .Select(sample => (DateTime?)sample.SampleTimestamp)
@@ -759,8 +767,10 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(DerivedTimeSeriesTabTitle));
             OnPropertyChanged(nameof(DerivedStatisticsTabTitle));
             OnPropertyChanged(nameof(HantekHistogramTabTitle));
+            OnPropertyChanged(nameof(Ty720HistogramTabTitle));
             OnPropertyChanged(nameof(HpHistogramTabTitle));
             OnPropertyChanged(nameof(HantekMeasurementsTabTitle));
+            OnPropertyChanged(nameof(Ty720MeasurementsTabTitle));
             OnPropertyChanged(nameof(HpMeasurementsTabTitle));
             OnPropertyChanged(nameof(MeasurementsGridTitle));
             OnPropertyChanged(nameof(MeasurementsColumnElapsed));
@@ -805,7 +815,7 @@ namespace DMM_Line.ViewModels.Pages
         {
             string[] periodOptions = IsPtBr
                 ? ["Ensaio completo", "Primeira metade", "Segunda metade", "Último quarto"]
-                : ["Whole run", "First half", "Second half", "Last quarter"];
+                : ["Full test", "First half", "Second half", "Last quarter"];
             ReplaceOptions(PeriodFilterOptions, periodOptions);
 
             List<string> instrumentOptions = [];
@@ -818,6 +828,11 @@ namespace DMM_Line.ViewModels.Pages
                 if (_document.HantekSamples.Count > 0)
                 {
                     instrumentOptions.Add("Hantek HDM3065");
+                }
+
+                if (_document.Ty720Samples.Count > 0)
+                {
+                    instrumentOptions.Add("Yokogawa TY720");
                 }
 
                 if (_document.HpSamples.Count > 0)
@@ -835,7 +850,7 @@ namespace DMM_Line.ViewModels.Pages
 
             string[] statusOptions = IsPtBr
                 ? ["Todos", "Estável", "Atenção", "Crítico"]
-                : ["All", "Stable", "Attention", "Critical"];
+                : ["All", "Stable", "Warning", "Critical"];
             ReplaceOptions(StatusFilterOptions, statusOptions);
 
             SelectedPeriodFilter = ResolveOption(PeriodFilterOptions, previousPeriod);
@@ -851,6 +866,7 @@ namespace DMM_Line.ViewModels.Pages
             }
 
             DateTime? sampleTimestamp = _document.HantekSamples
+                .Concat(_document.Ty720Samples)
                 .Concat(_document.HpSamples)
                 .OrderBy(sample => sample.SampleTimestamp)
                 .Select(sample => (DateTime?)sample.SampleTimestamp)
@@ -954,10 +970,10 @@ namespace DMM_Line.ViewModels.Pages
             SummaryOutlierValue = "-";
             SummaryExtraTitle = DerivedQuantityLabel;
             SummaryExtraValue = "-";
-            _loadedSessionName = IsPtBr ? "Nenhum ensaio carregado" : "No loaded run";
+            _loadedSessionName = IsPtBr ? "Nenhum ensaio carregado" : "No test loaded";
             _loadedSessionDetails = IsPtBr
-                ? "Abra um arquivo .dmm para calcular as análises."
-                : "Open a .dmm file to compute the analysis.";
+                ? "Abra um arquivo .dmm para calcular a análise."
+                : "Open a .dmm file to calculate the analysis.";
             _statusMessage = _loadedSessionDetails;
             SelectedWindow = null;
             HasJointAnalysis = false;
@@ -967,6 +983,7 @@ namespace DMM_Line.ViewModels.Pages
             _manualScopeStart = null;
             _manualScopeEnd = null;
             OnPropertyChanged(nameof(HasHantekMeasurements));
+            OnPropertyChanged(nameof(HasTy720Measurements));
             OnPropertyChanged(nameof(HasHpMeasurements));
             OnPropertyChanged(nameof(HasDerivedQuantities));
             OnPropertyChanged(nameof(HasSelectedDerivedQuantity));
@@ -986,17 +1003,21 @@ namespace DMM_Line.ViewModels.Pages
 
             return kind == InstrumentKind.HantekHdm3065
                 ? BuildSeries("Hantek HDM3065", _document.HantekConfiguration.MeasurementType, _document.HantekConfiguration.ConfirmedRange ?? _document.HantekConfiguration.Range, _document.HantekSamples, globalStartTimestamp)
+                : kind == InstrumentKind.YokogawaTy720
+                    ? BuildSeries("Yokogawa TY720", _document.Ty720Configuration.MeasurementType, configuredRange: string.Empty, _document.Ty720Samples, globalStartTimestamp)
                 : BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpConfiguration.ConfirmedRange ?? _document.HpConfiguration.Range, _document.HpSamples, globalStartTimestamp);
         }
 
         private void PopulateMeasurementRows()
         {
             HantekMeasurementRows.Clear();
+            Ty720MeasurementRows.Clear();
             HpMeasurementRows.Clear();
 
             if (_document is null)
             {
                 OnPropertyChanged(nameof(HasHantekMeasurements));
+                OnPropertyChanged(nameof(HasTy720Measurements));
                 OnPropertyChanged(nameof(HasHpMeasurements));
                 return;
             }
@@ -1011,6 +1032,16 @@ namespace DMM_Line.ViewModels.Pages
                 HantekMeasurementRows.Add(BuildMeasurementGridRow(sample, hantekScale, hantekSeries?.MeasurementType));
             }
 
+            ChannelSeries? ty720Series = GetSeries(InstrumentKind.YokogawaTy720);
+            DisplayScale ty720Scale = ty720Series is null
+                ? new DisplayScale(string.Empty, 1d)
+                : ResolveGridDisplayScale(ty720Series);
+
+            foreach (AcquisitionAnalysisSample sample in _document.Ty720Samples.OrderBy(sample => sample.SampleTimestamp))
+            {
+                Ty720MeasurementRows.Add(BuildMeasurementGridRow(sample, ty720Scale, ty720Series?.MeasurementType));
+            }
+
             ChannelSeries? hpSeries = GetSeries(InstrumentKind.Hp3478A);
             DisplayScale hpScale = hpSeries is null
                 ? new DisplayScale(string.Empty, 1d)
@@ -1022,6 +1053,7 @@ namespace DMM_Line.ViewModels.Pages
             }
 
             OnPropertyChanged(nameof(HasHantekMeasurements));
+            OnPropertyChanged(nameof(HasTy720Measurements));
             OnPropertyChanged(nameof(HasHpMeasurements));
         }
 
@@ -1058,6 +1090,12 @@ namespace DMM_Line.ViewModels.Pages
                 allSeries.Add(hantek);
             }
 
+            ChannelSeries? ty720 = BuildSeries("Yokogawa TY720", _document.Ty720Configuration.MeasurementType, string.Empty, _document.Ty720Samples, globalStartTimestamp);
+            if (ty720 is not null)
+            {
+                allSeries.Add(ty720);
+            }
+
             ChannelSeries? hp = BuildSeries("HP 3478A", _document.HpConfiguration.MeasurementType, _document.HpConfiguration.ConfirmedRange ?? _document.HpConfiguration.Range, _document.HpSamples, globalStartTimestamp);
             if (hp is not null)
             {
@@ -1071,6 +1109,10 @@ namespace DMM_Line.ViewModels.Pages
             else if (string.Equals(SelectedInstrumentFilter, "HP 3478A", StringComparison.OrdinalIgnoreCase))
             {
                 allSeries = allSeries.Where(series => series.Kind == InstrumentKind.Hp3478A).ToList();
+            }
+            else if (string.Equals(SelectedInstrumentFilter, "Yokogawa TY720", StringComparison.OrdinalIgnoreCase))
+            {
+                allSeries = allSeries.Where(series => series.Kind == InstrumentKind.YokogawaTy720).ToList();
             }
 
             (double start, double end) = ResolveScope(allSeries, applyManualScope);
@@ -1224,7 +1266,7 @@ namespace DMM_Line.ViewModels.Pages
             if (string.Equals(scopedSeries[0].Unit, scopedSeries[1].Unit, StringComparison.OrdinalIgnoreCase))
             {
                 JointMetrics.Add(new MetricRow(
-                    IsPtBr ? "Diferença média entre canais" : "Mean channel difference",
+                    IsPtBr ? "Diferença média entre canais" : "Mean difference between channels",
                     FormatValue(pairs.Average(pair => pair.LeftValue - pair.RightValue), ResolveDisplayScale(scopedSeries[0]), scopedSeries[0].MeasurementType)));
             }
 
@@ -1266,6 +1308,11 @@ namespace DMM_Line.ViewModels.Pages
                 parts.Add($"Hantek: {MeasurementPresentation.NormalizeMeasurementType(document.HantekConfiguration.MeasurementType) ?? "-"} ({document.HantekSamples.Count})");
             }
 
+            if (document.Ty720Samples.Count > 0)
+            {
+                parts.Add($"TY720: {MeasurementPresentation.NormalizeMeasurementType(document.Ty720Configuration.MeasurementType) ?? "-"} ({document.Ty720Samples.Count})");
+            }
+
             if (document.HpSamples.Count > 0)
             {
                 parts.Add($"HP: {MeasurementPresentation.NormalizeMeasurementType(document.HpConfiguration.MeasurementType) ?? "-"} ({document.HpSamples.Count})");
@@ -1299,13 +1346,14 @@ namespace DMM_Line.ViewModels.Pages
         private string BuildStatus(ChannelSeries primarySeries, int visibleSeriesCount)
         {
             string displayUnit = MeasurementPresentation.DecorateDisplayedUnit(primarySeries.MeasurementType, NormalizeUnit(primarySeries.Unit));
-            string unit = string.IsNullOrWhiteSpace(displayUnit) ? string.Empty : $" {displayUnit}";
-            string channelText = visibleSeriesCount > 1
-                ? (IsPtBr ? "e comparação conjunta habilitada" : "and joint comparison enabled")
-                : string.Empty;
+            string unit = string.IsNullOrWhiteSpace(displayUnit) ? "-" : displayUnit;
             return IsPtBr
-                ? $"{primarySeries.DisplayName}: {primarySeries.NumericSamples.Count} amostras numéricas {channelText}. Unidade base:{unit}"
-                : $"{primarySeries.DisplayName}: {primarySeries.NumericSamples.Count} numeric samples {channelText}. Base unit:{unit}";
+                ? visibleSeriesCount > 1
+                    ? $"{primarySeries.DisplayName}: {primarySeries.NumericSamples.Count} amostras numéricas. Unidade base: {unit}. Comparação conjunta habilitada."
+                    : $"{primarySeries.DisplayName}: {primarySeries.NumericSamples.Count} amostras numéricas. Unidade base: {unit}."
+                : visibleSeriesCount > 1
+                    ? $"{primarySeries.DisplayName}: {primarySeries.NumericSamples.Count} numeric samples. Base unit: {unit}. Joint comparison enabled."
+                    : $"{primarySeries.DisplayName}: {primarySeries.NumericSamples.Count} numeric samples. Base unit: {unit}.";
         }
 
         private string BuildJointCorrelationValue(List<ChannelSeries> scopedSeries)
@@ -1333,6 +1381,7 @@ namespace DMM_Line.ViewModels.Pages
             }
 
             return _document.HantekSamples
+                .Concat(_document.Ty720Samples)
                 .Concat(_document.HpSamples)
                 .OrderBy(sample => sample.SampleTimestamp)
                 .Select(sample => (DateTime?)sample.SampleTimestamp)
@@ -1498,7 +1547,7 @@ namespace DMM_Line.ViewModels.Pages
             double relativeDelta = average == 0d ? 0d : Math.Abs(delta / average) * 100d;
             return IsPtBr
                 ? $"{series.DisplayName} em {series.MeasurementType}. Variação relativa de {relativeDelta:0.###}% e {outlierCount} ponto(s) fora do padrão estatístico."
-                : $"{series.DisplayName} on {series.MeasurementType}. Relative spread {relativeDelta:0.###}% with {outlierCount} point(s) outside the statistical pattern.";
+                : $"{series.DisplayName} on {series.MeasurementType}. Relative variation of {relativeDelta:0.###}% and {outlierCount} point(s) outside the expected statistical pattern.";
         }
 
         private string ResolveWindowStatus(double stdDev, double average, int outlierCount, int sampleCount)
@@ -1513,7 +1562,7 @@ namespace DMM_Line.ViewModels.Pages
 
             if (relativeStdDev > 1.5d || outlierRate > 3d)
             {
-                return IsPtBr ? "Atenção" : "Attention";
+                return IsPtBr ? "Atenção" : "Warning";
             }
 
             return IsPtBr ? "Estável" : "Stable";
