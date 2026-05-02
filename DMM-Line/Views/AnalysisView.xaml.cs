@@ -32,6 +32,7 @@ namespace DMM_Line.Views
         private double _timeSeriesMaxX;
         private double _timeSeriesMinY;
         private double _timeSeriesMaxY;
+        private IYAxis? _timeSeriesTy720Axis;
 
         public AnalysisView()
         {
@@ -527,11 +528,20 @@ namespace DMM_Line.Views
             ];
 
             bool hasHantekSeries = seriesList.Any(series => series.Kind == InstrumentKind.HantekHdm3065);
+            bool hasTy720Series = seriesList.Any(series => series.Kind == InstrumentKind.YokogawaTy720);
             bool hasHpSeries = seriesList.Any(series => series.Kind == InstrumentKind.Hp3478A);
             var leftAxis = plot.Axes.Left;
+            IYAxis? ty720Axis = hasHantekSeries && hasTy720Series
+                ? plot.Axes.AddLeftAxis()
+                : null;
             IYAxis? rightAxis = hasHantekSeries && hasHpSeries
                 ? plot.Axes.Right
                 : null;
+
+            if (ty720Axis is not null)
+            {
+                plot.Layout.Fixed(new PixelPadding(132, 86, 40, 40));
+            }
 
             for (int index = 0; index < seriesList.Count; index++)
             {
@@ -541,9 +551,12 @@ namespace DMM_Line.Views
                 scatter.LineWidth = 2.8f;
                 scatter.MarkerSize = 3;
                 scatter.Axes.XAxis = plot.Axes.Bottom;
-                scatter.Axes.YAxis = series.Kind == InstrumentKind.Hp3478A && hasHantekSeries
-                    ? rightAxis!
-                    : leftAxis;
+                scatter.Axes.YAxis = series.Kind switch
+                {
+                    InstrumentKind.Hp3478A when rightAxis is not null => rightAxis,
+                    InstrumentKind.YokogawaTy720 when ty720Axis is not null => ty720Axis,
+                    _ => leftAxis
+                };
             }
 
             plot.Title(_viewModel.PlotCardTitle);
@@ -551,18 +564,26 @@ namespace DMM_Line.Views
 
             if (seriesList.Count > 0)
             {
-                ConfigureStandaloneAxis(plot, leftAxis, hasHantekSeries
-                    ? seriesList.First(series => series.Kind == InstrumentKind.HantekHdm3065).Unit
-                    : seriesList.FirstOrDefault()?.Unit ?? string.Empty,
-                    hasHantekSeries ? ScottPlot.Colors.DodgerBlue : ScottPlot.Colors.OrangeRed,
-                    hasHantekSeries || !hasHpSeries);
+                ConfigureStandaloneAxis(plot, leftAxis, BuildAxisLabel(seriesList, hasHantekSeries ? InstrumentKind.HantekHdm3065 : InstrumentKind.YokogawaTy720),
+                    hasHantekSeries ? ScottPlot.Colors.DodgerBlue : ScottPlot.Colors.ForestGreen,
+                    hasHantekSeries || hasTy720Series || !hasHpSeries);
+
+                if (ty720Axis is not null)
+                {
+                    ConfigureStandaloneAxis(
+                        plot,
+                        ty720Axis,
+                        BuildAxisLabel(seriesList, InstrumentKind.YokogawaTy720),
+                        ScottPlot.Colors.ForestGreen,
+                        true);
+                }
 
                 if (rightAxis is not null)
                 {
                     ConfigureStandaloneAxis(
                         plot,
                         rightAxis,
-                        seriesList.First(series => series.Kind == InstrumentKind.Hp3478A).Unit,
+                        BuildAxisLabel(seriesList, InstrumentKind.Hp3478A),
                         ScottPlot.Colors.OrangeRed,
                         true);
                 }
@@ -570,9 +591,14 @@ namespace DMM_Line.Views
                 plot.ShowLegend();
                 plot.Axes.AutoScaleX(plot.Axes.Bottom);
 
-                if (hasHantekSeries || !hasHpSeries)
+                if (hasHantekSeries || hasTy720Series || !hasHpSeries)
                 {
                     plot.Axes.AutoScaleY(leftAxis);
+                }
+
+                if (ty720Axis is not null)
+                {
+                    plot.Axes.AutoScaleY(ty720Axis);
                 }
 
                 if (rightAxis is not null)
@@ -696,7 +722,9 @@ namespace DMM_Line.Views
             {
                 axisBase.IsVisible = isVisible;
                 axisBase.MinimumSize = isVisible
-                    ? ReferenceEquals(axis, plot.Axes.Left) ? 72 : 86
+                    ? ReferenceEquals(axis, plot.Axes.Left)
+                        ? label.Contains("|", StringComparison.Ordinal) ? 108 : 72
+                        : 86
                     : 0;
                 axisBase.ClipLabel = false;
             }
@@ -754,6 +782,7 @@ namespace DMM_Line.Views
         private void RefreshPlots()
         {
             UpdateAnalysisTabsVisibility();
+            RefreshAnalysisTabHeaderLayout();
             UpdateMeasurementGridHeaders();
             ApplyMeasurementGridStyling();
             ConfigureTimeSeriesPlot();
@@ -835,6 +864,23 @@ namespace DMM_Line.Views
             tab_HpMeasurements.Visibility = hasHp ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        private void RefreshAnalysisTabHeaderLayout()
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                tab_AnalysisPlots.InvalidateMeasure();
+                tab_AnalysisPlots.InvalidateArrange();
+                tab_AnalysisPlots.UpdateLayout();
+
+                foreach (TabItem item in tab_AnalysisPlots.Items.OfType<TabItem>())
+                {
+                    item.InvalidateMeasure();
+                    item.InvalidateArrange();
+                    item.InvalidateVisual();
+                }
+            }, System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
         private void ConfigureDerivedTimeSeriesPlot()
         {
             plot_DerivedTimeSeries.Plot.Clear();
@@ -914,6 +960,12 @@ namespace DMM_Line.Views
 
         private void ConfigureTimeSeriesPlot()
         {
+            if (_timeSeriesTy720Axis is not null)
+            {
+                plot_TimeSeries.Plot.Axes.Remove(_timeSeriesTy720Axis);
+                _timeSeriesTy720Axis = null;
+            }
+
             plot_TimeSeries.Plot.Clear();
             ConfigurePlotSurface(plot_TimeSeries, _viewModel?.PlotCardTitle ?? "Time series");
             plot_TimeSeries.Plot.Axes.Bottom.MinimumSize = 64;
@@ -939,9 +991,18 @@ namespace DMM_Line.Views
             bool hasHpSeries = seriesList.Any(series => series.Kind == InstrumentKind.Hp3478A);
             bool hasLeftAxisSeries = hasHantekSeries || hasTy720Series;
             var leftAxis = plot_TimeSeries.Plot.Axes.Left;
+            IYAxis? ty720Axis = hasHantekSeries && hasTy720Series
+                ? plot_TimeSeries.Plot.Axes.AddLeftAxis()
+                : null;
+            _timeSeriesTy720Axis = ty720Axis;
             IYAxis? rightAxis = hasHpSeries && hasLeftAxisSeries
                 ? plot_TimeSeries.Plot.Axes.Right
                 : null;
+
+            if (ty720Axis is not null)
+            {
+                plot_TimeSeries.Plot.Layout.Fixed(new PixelPadding(132, 86, 40, 40));
+            }
 
             for (int index = 0; index < seriesList.Count; index++)
             {
@@ -951,29 +1012,38 @@ namespace DMM_Line.Views
                 scatter.LineWidth = 2.8f;
                 scatter.MarkerSize = 3;
                 scatter.Axes.XAxis = plot_TimeSeries.Plot.Axes.Bottom;
-                scatter.Axes.YAxis = series.Kind == InstrumentKind.Hp3478A && rightAxis is not null
-                    ? rightAxis!
-                    : leftAxis;
+                scatter.Axes.YAxis = series.Kind switch
+                {
+                    InstrumentKind.Hp3478A when rightAxis is not null => rightAxis,
+                    InstrumentKind.YokogawaTy720 when ty720Axis is not null => ty720Axis,
+                    _ => leftAxis
+                };
             }
 
             plot_TimeSeries.Plot.XLabel(_viewModel?.MeasurementsColumnTimestamp ?? "Date and time");
             ConfigureAxisAppearance(
                 plot_TimeSeries,
                 leftAxis,
-                hasHantekSeries
-                    ? seriesList.First(series => series.Kind == InstrumentKind.HantekHdm3065).Unit
-                    : hasTy720Series
-                        ? seriesList.First(series => series.Kind == InstrumentKind.YokogawaTy720).Unit
-                    : seriesList.FirstOrDefault()?.Unit ?? string.Empty,
-                hasHantekSeries ? ScottPlot.Colors.DodgerBlue : hasTy720Series ? ScottPlot.Colors.ForestGreen : ScottPlot.Colors.OrangeRed,
+                BuildAxisLabel(seriesList, hasHantekSeries ? InstrumentKind.HantekHdm3065 : InstrumentKind.YokogawaTy720),
+                hasHantekSeries ? ScottPlot.Colors.DodgerBlue : ScottPlot.Colors.ForestGreen,
                 hasLeftAxisSeries || !hasHpSeries);
+
+            if (ty720Axis is not null)
+            {
+                ConfigureAxisAppearance(
+                    plot_TimeSeries,
+                    ty720Axis,
+                    BuildAxisLabel(seriesList, InstrumentKind.YokogawaTy720),
+                    ScottPlot.Colors.ForestGreen,
+                    true);
+            }
 
             if (rightAxis is not null)
             {
                 ConfigureAxisAppearance(
                     plot_TimeSeries,
                     rightAxis,
-                    seriesList.First(series => series.Kind == InstrumentKind.Hp3478A).Unit,
+                    BuildAxisLabel(seriesList, InstrumentKind.Hp3478A),
                     ScottPlot.Colors.OrangeRed,
                     true);
             }
@@ -985,6 +1055,11 @@ namespace DMM_Line.Views
                 if (hasLeftAxisSeries || !hasHpSeries)
                 {
                     plot_TimeSeries.Plot.Axes.AutoScaleY(leftAxis);
+                }
+
+                if (ty720Axis is not null)
+                {
+                    plot_TimeSeries.Plot.Axes.AutoScaleY(ty720Axis);
                 }
 
                 if (rightAxis is not null)
@@ -1428,8 +1503,13 @@ namespace DMM_Line.Views
             {
                 axisBase.IsVisible = isVisible;
                 axisBase.MinimumSize = isVisible
-                    ? ReferenceEquals(axis, plot.Plot.Axes.Left) ? (ReferenceEquals(plot, plot_TimeSeries) ? 72 : 58) : 64
+                    ? ReferenceEquals(axis, plot.Plot.Axes.Left)
+                        ? label.Contains("|", StringComparison.Ordinal)
+                            ? (ReferenceEquals(plot, plot_TimeSeries) ? 108 : 94)
+                            : (ReferenceEquals(plot, plot_TimeSeries) ? 60 : 58)
+                        : 64
                     : 0;
+                axisBase.ClipLabel = false;
             }
 
             axis.Label.Text = label;
@@ -1460,6 +1540,38 @@ namespace DMM_Line.Views
             txt_CursorHpAverageInfo.FontFamily = symbolFont;
             txt_TimeSeriesCursor1Overlay.FontFamily = symbolFont;
             txt_TimeSeriesCursor2Overlay.FontFamily = symbolFont;
+        }
+
+        private static string BuildAxisLabel(IReadOnlyList<AnalysisViewModel.PlotSeriesDefinition> seriesList, params InstrumentKind[] kinds)
+        {
+            List<AnalysisViewModel.PlotSeriesDefinition> axisSeries = seriesList
+                .Where(series => kinds.Contains(series.Kind))
+                .ToList();
+
+            if (axisSeries.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            if (axisSeries.Count == 1)
+            {
+                return axisSeries[0].Unit;
+            }
+
+            return string.Join(
+                " | ",
+                axisSeries.Select(series => $"{GetInstrumentShortName(series.Kind)} {series.Unit}"));
+        }
+
+        private static string GetInstrumentShortName(InstrumentKind kind)
+        {
+            return kind switch
+            {
+                InstrumentKind.HantekHdm3065 => "HDM3065",
+                InstrumentKind.YokogawaTy720 => "TY720",
+                InstrumentKind.Hp3478A => "HP 3478A",
+                _ => kind.ToString()
+            };
         }
 
         private void ConfigureTimeSeriesXAxis()

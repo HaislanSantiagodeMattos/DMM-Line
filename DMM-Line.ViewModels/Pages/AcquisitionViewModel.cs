@@ -469,7 +469,7 @@ namespace DMM_Line.ViewModels.Pages
                     ? SelectedTy720MeasurementType
                 : SelectedHpMeasurementType;
 
-            return MeasurementPresentation.DecorateDisplayedUnit(measurementType, ResolveMeasurementUnit(measurementType));
+            return ResolveStorageUnit(measurementType);
         }
 
         public async Task ApplyHantekConfigurationAsync(string? nplc, string? sampleRate, string? measurementType, string? range)
@@ -537,9 +537,14 @@ namespace DMM_Line.ViewModels.Pages
 
         public Task ApplyTy720ConfigurationAsync(string? sampleRate, string? measurementType)
         {
+            return ApplyTy720ConfigurationCoreAsync(measurementType);
+        }
+
+        private async Task ApplyTy720ConfigurationCoreAsync(string? measurementType)
+        {
             if (!IsTy720Connected)
             {
-                return Task.CompletedTask;
+                return;
             }
 
             string normalizedMeasurementType = MeasurementPresentation.NormalizeMeasurementType(measurementType);
@@ -551,7 +556,24 @@ namespace DMM_Line.ViewModels.Pages
             Ty720DisplayRange = IsPtBr ? "Painel frontal" : "Front panel";
             Ty720DisplayUnit = unit;
             Ty720DisplayStatus = Ty720Functions.DescribeOperatingMode(IsPtBr);
-            return Task.CompletedTask;
+
+            if (_instrumentConnectionService is null)
+            {
+                return;
+            }
+
+            try
+            {
+                string identity = await _instrumentConnectionService.QueryAsync(InstrumentKind.YokogawaTy720, "*IDN?");
+                if (identity.Contains("SIM", StringComparison.OrdinalIgnoreCase))
+                {
+                    string simulationFunction = Ty720Functions.GetSimulationFunctionCode(normalizedMeasurementType);
+                    await _instrumentConnectionService.WriteAsync(InstrumentKind.YokogawaTy720, $"SIM:FUNC {simulationFunction}");
+                }
+            }
+            catch
+            {
+            }
         }
 
         public async Task<string> ReadHantekMeasurementAsync(CancellationToken cancellationToken = default)
@@ -875,19 +897,23 @@ namespace DMM_Line.ViewModels.Pages
         public double? RegisterMeasurement(InstrumentKind kind, string rawMeasurement, DateTime sampleTime)
         {
             if (kind == InstrumentKind.YokogawaTy720 &&
-                Ty720Functions.TryParseRealtimeResponse(rawMeasurement, out double tyNumericValue, out string tyUnit, out string measurementCode, out string statusCode))
+                Ty720Functions.TryParseRealtimeReading(rawMeasurement, out Ty720RealtimeReading tyReading))
             {
-                string tyDisplayValue = tyNumericValue.ToString("0.000###", CultureInfo.InvariantCulture);
-                Ty720DisplayUnit = tyUnit;
-                Ty720DisplayMode = Ty720Functions.GetMeasurementLabel(SelectedTy720MeasurementType, measurementCode);
+                string tyDisplayValue = Ty720Functions.FormatDisplayValue(
+                    tyReading,
+                    SelectedTy720MeasurementType,
+                    out string tyDisplayUnit);
+
+                Ty720DisplayUnit = tyDisplayUnit;
+                Ty720DisplayMode = Ty720Functions.GetMeasurementLabel(SelectedTy720MeasurementType, tyReading);
                 Ty720DisplayRange = IsPtBr ? "Painel frontal" : "Front panel";
-                Ty720DisplayStatus = Ty720Functions.BuildStatusMessage(statusCode, IsPtBr);
+                Ty720DisplayStatus = Ty720Functions.BuildStatusMessage(tyReading.StatusCode, IsPtBr);
                 Ty720DisplayValue = tyDisplayValue;
                 Ty720SampleRows.Add(new AcquisitionSampleRow(
                     tyDisplayValue,
-                    tyUnit,
+                    tyDisplayUnit,
                     sampleTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)));
-                return tyNumericValue;
+                return tyReading.NumericValue;
             }
 
             string normalized = NormalizeMeasurement(rawMeasurement);
@@ -998,12 +1024,37 @@ namespace DMM_Line.ViewModels.Pages
         {
             return measurementType switch
             {
+                var text when IsText(text, "mV") => "mV",
+                var text when IsText(text, "μA") || IsText(text, "µA") => "µA",
+                var text when IsText(text, "mA") => "mA",
                 var text when IsText(text, "V ") => "V",
                 var text when IsText(text, "A ") => "A",
                 var text when IsText(text, "Resistance") || IsText(text, "Ω") => "Ω",
                 var text when IsText(text, "Frequency") => "Hz",
                 var text when IsText(text, "Capacitance") => "F",
+                var text when IsText(text, "Duty") => "%",
+                var text when IsText(text, "Continuity") => "Ω",
+                var text when IsText(text, "Diode") => "V",
                 var text when IsText(text, "Temperature") => "°C",
+                var text when IsText(text, "Decibel") => "dB",
+                _ => string.Empty
+            };
+        }
+
+        private static string ResolveStorageUnit(string? measurementType)
+        {
+            return measurementType switch
+            {
+                var text when IsText(text, "V ") => "V",
+                var text when IsText(text, "A ") => "A",
+                var text when IsText(text, "Resistance") || IsText(text, "Ω") => "Ω",
+                var text when IsText(text, "Frequency") => "Hz",
+                var text when IsText(text, "Capacitance") => "F",
+                var text when IsText(text, "Duty") => "%",
+                var text when IsText(text, "Continuity") => "Ω",
+                var text when IsText(text, "Diode") => "V",
+                var text when IsText(text, "Temperature") => "°C",
+                var text when IsText(text, "Decibel") => "dB",
                 _ => string.Empty
             };
         }

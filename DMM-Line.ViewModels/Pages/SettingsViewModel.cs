@@ -284,12 +284,14 @@ namespace DMM_Line.ViewModels.Pages
 
         private void SaveSettings()
         {
+            AppSettings currentSettings = _appSettingsService.Load();
             _appSettingsService.Save(
                 new AppSettings(
                     LocalizationService.CurrentLanguage,
                     _appThemeService.CurrentTheme,
                     _hp3478ASettingsService.PowerLineFrequency,
-                    _simulationModeService.IsEnabled));
+                    _simulationModeService.IsEnabled,
+                    currentSettings.Ty720SerialPort));
         }
 
         private sealed class DesignThemeService : IAppThemeService

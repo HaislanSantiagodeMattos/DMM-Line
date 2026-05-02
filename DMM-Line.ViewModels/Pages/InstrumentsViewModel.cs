@@ -2,12 +2,14 @@ using CommunityToolkit.Mvvm.Input;
 using DMM_Line.Common.Instruments;
 using DMM_Line.ViewModels.Instruments;
 using DMM_Line.ViewModels.Localization;
+using DMM_Line.ViewModels.Services;
 
 namespace DMM_Line.ViewModels.Pages
 {
     public sealed class InstrumentsViewModel : LocalizedViewModelBase
     {
         private readonly IInstrumentConnectionService? _instrumentConnectionService;
+        private readonly IAppSettingsService _appSettingsService;
         private string _hantekAddress;
         private string _ty720Address;
         private string _hpAddress;
@@ -22,18 +24,23 @@ namespace DMM_Line.ViewModels.Pages
         private string? _detectedHpResourceName;
 
         public InstrumentsViewModel()
-            : this(new LocalizationService(), instrumentConnectionService: null)
+            : this(new LocalizationService(), instrumentConnectionService: null, new AppSettingsService())
         {
         }
 
         public InstrumentsViewModel(
             LocalizationService localizationService,
-            IInstrumentConnectionService? instrumentConnectionService)
+            IInstrumentConnectionService? instrumentConnectionService,
+            IAppSettingsService appSettingsService)
             : base(localizationService)
         {
             _instrumentConnectionService = instrumentConnectionService;
+            _appSettingsService = appSettingsService;
+            AppSettings appSettings = _appSettingsService.Load();
             _hantekAddress = T("InstrumentsHantekAddressValue");
-            _ty720Address = Ty720Functions.DefaultResourceName;
+            _ty720Address = string.IsNullOrWhiteSpace(appSettings.Ty720SerialPort)
+                ? Ty720Functions.DefaultResourceName
+                : appSettings.Ty720SerialPort;
             _hpAddress = T("InstrumentsHpAddressValue");
             _hantekStatus = T("InstrumentsHantekStatus");
             _ty720Status = IsPtBr
@@ -103,7 +110,13 @@ namespace DMM_Line.ViewModels.Pages
         public string Ty720AddressValue
         {
             get => _ty720Address;
-            set => SetProperty(ref _ty720Address, value);
+            set
+            {
+                if (SetProperty(ref _ty720Address, value))
+                {
+                    SaveTy720SerialPort(value);
+                }
+            }
         }
 
         public string HantekStatus
@@ -331,6 +344,27 @@ namespace DMM_Line.ViewModels.Pages
             {
                 return ex.Message;
             }
+        }
+
+        private void SaveTy720SerialPort(string? serialPort)
+        {
+            AppSettings currentSettings = _appSettingsService.Load();
+            string normalizedSerialPort = string.IsNullOrWhiteSpace(serialPort)
+                ? Ty720Functions.DefaultResourceName
+                : serialPort.Trim();
+
+            if (string.Equals(currentSettings.Ty720SerialPort, normalizedSerialPort, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            _appSettingsService.Save(
+                new AppSettings(
+                    currentSettings.Language,
+                    currentSettings.Theme,
+                    currentSettings.Hp3478APowerLineFrequency,
+                    currentSettings.SimulationModeEnabled,
+                    normalizedSerialPort));
         }
 
         private bool IsPtBr => LocalizationService.CurrentLanguage == AppLanguage.PortugueseBrazil;

@@ -318,7 +318,19 @@
                                     Background="Transparent"
                                     BorderThickness="0">
                             <TabItem x:Name="tab_TimeSeries"
-                                     Header="{Binding TimeSeriesTabTitle}">
+                                     Header="{Binding TimeSeriesTabTitle}" Margin="0,0,10,0">
+                                <TabItem.Style>
+                                    <Style TargetType="TabItem"
+                                           BasedOn="{StaticResource {x:Type TabItem}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasDocumentLoaded}"
+                                                         Value="False">
+                                                <Setter Property="MinWidth"
+                                                        Value="170" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TabItem.Style>
                                 <Grid x:Name="grid_TimeSeriesPlot"
                                       Margin="0,8,0,0"
                                       HorizontalAlignment="Stretch"
@@ -883,6 +895,18 @@
                             </TabItem>
                             <TabItem x:Name="tab_TestDescription"
                                      Header="{Binding TestDescriptionTabTitle}">
+                                <TabItem.Style>
+                                    <Style TargetType="TabItem"
+                                           BasedOn="{StaticResource {x:Type TabItem}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasDocumentLoaded}"
+                                                         Value="False">
+                                                <Setter Property="MinWidth"
+                                                        Value="190" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TabItem.Style>
                                 <Grid x:Name="grid_TestDescription"
                                       Margin="0,8,0,0"
                                       VerticalAlignment="Stretch">

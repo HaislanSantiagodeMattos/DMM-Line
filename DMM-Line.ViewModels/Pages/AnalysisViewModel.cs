@@ -634,13 +634,23 @@ namespace DMM_Line.ViewModels.Pages
             ChannelSeries? series = GetSeries(kind);
             if (series is null || series.NumericSamples.Count == 0)
             {
-                return kind == InstrumentKind.HantekHdm3065 ? "HDM3065" : "HP 3478A";
+                return kind switch
+                {
+                    InstrumentKind.HantekHdm3065 => "HDM3065",
+                    InstrumentKind.YokogawaTy720 => "TY720",
+                    _ => "HP 3478A"
+                };
             }
 
             DisplayScale scale = ResolveDisplayScale(series);
             string metricLabel = "AVG";
             string unit = CompactDecoratedUnit(MeasurementPresentation.DecorateDisplayedUnit(series.MeasurementType, scale.DisplayUnit));
-            string instrumentName = kind == InstrumentKind.HantekHdm3065 ? "HDM3065" : "HP 3478A";
+            string instrumentName = kind switch
+            {
+                InstrumentKind.HantekHdm3065 => "HDM3065",
+                InstrumentKind.YokogawaTy720 => "TY720",
+                _ => "HP 3478A"
+            };
 
             return string.IsNullOrWhiteSpace(unit)
                 ? $"{instrumentName}-{metricLabel}"
@@ -1712,7 +1722,15 @@ namespace DMM_Line.ViewModels.Pages
                 .Replace(MeasurementPresentation.AcSymbol, string.Empty, StringComparison.Ordinal)
                 .Trim();
 
-            return normalized;
+            return normalized switch
+            {
+                "µV" or "mV" => "V",
+                "µA" or "mA" => "A",
+                "pF" or "nF" or "µF" => "F",
+                "kHz" or "MHz" => "Hz",
+                "kΩ" or "MΩ" or "kO" or "MO" => "Ω",
+                _ => normalized
+            };
         }
 
         private static string CompactDecoratedUnit(string? unit)

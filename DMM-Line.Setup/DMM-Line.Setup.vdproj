@@ -15,13 +15,13 @@
     {
         "Entry"
         {
-        "MsmKey" = "8:_957AF707030F483AA71F05873E0E672C"
+        "MsmKey" = "8:_13033F14B75B4BA991F781B4E63B2F31"
         "OwnerKey" = "8:_UNDEFINED"
         "MsmSig" = "8:_UNDEFINED"
         }
         "Entry"
         {
-        "MsmKey" = "8:_9D2DCC289F9945D58018199D98011B95"
+        "MsmKey" = "8:_957AF707030F483AA71F05873E0E672C"
         "OwnerKey" = "8:_UNDEFINED"
         "MsmSig" = "8:_UNDEFINED"
         }
@@ -43,6 +43,22 @@
         "PrivateKeyFile" = "8:"
         "TimeStampServer" = "8:"
         "InstallerBootstrapper" = "3:2"
+            "BootstrapperCfg:{63ACBE69-63AA-4F98-B2B6-99F9E24495F2}"
+            {
+            "Enabled" = "11:TRUE"
+            "PromptEnabled" = "11:TRUE"
+            "PrerequisitesLocation" = "2:1"
+            "Url" = "8:"
+            "ComponentsUrl" = "8:"
+                "Items"
+                {
+                    "{EDC2488A-8267-493A-A98E-7D9C3B36CDF3}:.NETFramework,Version=v4.7.2"
+                    {
+                    "Name" = "8:Microsoft .NET Framework 4.7.2 (x86 and x64)"
+                    "ProductCode" = "8:.NETFramework,Version=v4.7.2"
+                    }
+                }
+            }
         }
         "Release"
         {
@@ -70,23 +86,13 @@
                 {
                     "{EDC2488A-8267-493A-A98E-7D9C3B36CDF3}:Microsoft.NetCore.CoreRuntime.10.0.x64"
                     {
-                    "Name" = "8:Runtime do .NET 10.0.6 (x64)"
+                    "Name" = "8:Runtime do .NET 10.0.7 (x64)"
                     "ProductCode" = "8:Microsoft.NetCore.CoreRuntime.10.0.x64"
-                    }
-                    "{EDC2488A-8267-493A-A98E-7D9C3B36CDF3}:Microsoft.NetCore.CoreRuntime.10.0.x86"
-                    {
-                    "Name" = "8:Runtime do .NET 10.0.6 (x86)"
-                    "ProductCode" = "8:Microsoft.NetCore.CoreRuntime.10.0.x86"
                     }
                     "{EDC2488A-8267-493A-A98E-7D9C3B36CDF3}:Microsoft.NetCore.DesktopRuntime.10.0.x64"
                     {
-                    "Name" = "8:Runtime do .NET Desktop 10.0.6 (x64)"
+                    "Name" = "8:Runtime do .NET Desktop 10.0.7 (x64)"
                     "ProductCode" = "8:Microsoft.NetCore.DesktopRuntime.10.0.x64"
-                    }
-                    "{EDC2488A-8267-493A-A98E-7D9C3B36CDF3}:Microsoft.NetCore.DesktopRuntime.10.0.x86"
-                    {
-                    "Name" = "8:Runtime do .NET Desktop 10.0.6 (x86)"
-                    "ProductCode" = "8:Microsoft.NetCore.DesktopRuntime.10.0.x86"
                     }
                 }
             }
@@ -154,7 +160,7 @@
             "IconIndex" = "3:0"
                 "Command"
                 {
-                "Command" = "8:_9D2DCC289F9945D58018199D98011B95"
+                "Command" = "8:_13033F14B75B4BA991F781B4E63B2F31"
                 }
                 "Verbs"
                 {
@@ -221,7 +227,7 @@
         "Name" = "8:Microsoft Visual Studio"
         "ProductName" = "8:DMM-Line.Setup"
         "ProductCode" = "8:{FEFCDE20-C18C-45F8-892E-93F172BD3BFD}"
-        "PackageCode" = "8:{13981DBE-5B50-4017-8453-A8BE542F98DF}"
+        "PackageCode" = "8:{AF89E711-454E-458C-B0AF-6BA0902E9BCF}"
         "UpgradeCode" = "8:{24861EE3-2B01-4546-A5F7-830E596718E5}"
         "AspNetVersion" = "8:4.0.30319.0"
         "RestartWWWService" = "11:FALSE"
@@ -341,7 +347,7 @@
         }
         "Shortcut"
         {
-            "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_2B1E0272912143DBAF916E06E0DFB966"
+            "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_700C72C8817F46F49C92AE446CE1DB55"
             {
             "Name" = "8:DMM-Line"
             "Arguments" = "8:"
@@ -349,13 +355,13 @@
             "ShowCmd" = "3:1"
             "IconIndex" = "3:0"
             "Transitive" = "11:FALSE"
-            "Target" = "8:_9D2DCC289F9945D58018199D98011B95"
+            "Target" = "8:_13033F14B75B4BA991F781B4E63B2F31"
             "Folder" = "8:_F6E8CB4B29F8480D9E5978FA68566247"
             "WorkingFolder" = "8:_89D18FB04D0241DA9B91A2917F457F6E"
             "Icon" = "8:_957AF707030F483AA71F05873E0E672C"
             "Feature" = "8:"
             }
-            "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_3B317AE7C6BF46B793D1778C2FF537C2"
+            "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_CF75FD2F33BC42D2A751EBF6695B8853"
             {
             "Name" = "8:DMM-Line"
             "Arguments" = "8:"
@@ -363,7 +369,7 @@
             "ShowCmd" = "3:1"
             "IconIndex" = "3:0"
             "Transitive" = "11:FALSE"
-            "Target" = "8:_9D2DCC289F9945D58018199D98011B95"
+            "Target" = "8:_13033F14B75B4BA991F781B4E63B2F31"
             "Folder" = "8:_BED36088123942BA9331749E9734288E"
             "WorkingFolder" = "8:_89D18FB04D0241DA9B91A2917F457F6E"
             "Icon" = "8:_957AF707030F483AA71F05873E0E672C"
@@ -768,9 +774,9 @@
         }
         "ProjectOutput"
         {
-            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_9D2DCC289F9945D58018199D98011B95"
+            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_13033F14B75B4BA991F781B4E63B2F31"
             {
-            "SourcePath" = "8:..\\DMM-Line\\bin\\Debug\\net10.0-windows\\DMM-Line.exe"
+            "SourcePath" = "8:..\\DMM-Line\\bin\\Release\\net10.0-windows\\publish\\DMM-Line.exe"
             "TargetName" = "8:"
             "Tag" = "8:"
             "Folder" = "8:_89D18FB04D0241DA9B91A2917F457F6E"
@@ -788,8 +794,9 @@
             "IsDependency" = "11:FALSE"
             "IsolateTo" = "8:"
             "ProjectOutputGroupRegister" = "3:1"
-            "OutputConfiguration" = "8:Debug|Any CPU"
-            "OutputGroupCanonicalName" = "8:PublishItems"
+            "OutputConfiguration" = "8:Release|Any CPU"
+            "OutputGroupCanonicalName" = "8:PublishItemsOutputGroup"
+            "PublishProfilePath" = "8:..\\DMM-Line\\Properties\\PublishProfiles\\FolderProfile.pubxml"
             "OutputProjectGuid" = "8:{EF0415E8-CE02-E680-081B-8627AA9C62AB}"
             "ShowKeyOutput" = "11:TRUE"
                 "ExcludeFilters"

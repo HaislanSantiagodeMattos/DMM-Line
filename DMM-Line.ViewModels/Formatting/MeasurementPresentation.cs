@@ -20,14 +20,29 @@ namespace DMM_Line.ViewModels.Formatting
                 return string.Empty;
             }
 
-            string normalized = measurementType.Trim();
+            string normalized = measurementType
+                .Trim()
+                .Replace("μ", GreekMu, StringComparison.Ordinal)
+                .Replace("u", GreekMu, StringComparison.Ordinal);
 
-            normalized = NormalizePrefixedType(normalized, "V DC", $"{DcSymbol} V DC");
-            normalized = NormalizePrefixedType(normalized, "V AC", $"{AcSymbol} V AC");
-            normalized = NormalizePrefixedType(normalized, "A DC", $"{DcSymbol} A DC");
-            normalized = NormalizePrefixedType(normalized, "A AC", $"{AcSymbol} A AC");
+            normalized = NormalizeExactType(normalized, "mV DC", $"{DcSymbol} mV DC");
+            normalized = NormalizeExactType(normalized, "mV AC", $"{AcSymbol} mV AC");
+            normalized = NormalizeExactType(normalized, $"{GreekMu}A DC", $"{DcSymbol} {GreekMu}A DC");
+            normalized = NormalizeExactType(normalized, "uA DC", $"{DcSymbol} {GreekMu}A DC");
+            normalized = NormalizeExactType(normalized, "mA DC", $"{DcSymbol} mA DC");
+            normalized = NormalizeExactType(normalized, $"{GreekMu}A AC", $"{AcSymbol} {GreekMu}A AC");
+            normalized = NormalizeExactType(normalized, "uA AC", $"{AcSymbol} {GreekMu}A AC");
+            normalized = NormalizeExactType(normalized, "mA AC", $"{AcSymbol} mA AC");
+            normalized = NormalizePrefixedType(normalized, "V DC", $"{DcSymbol} V DC", "mV");
+            normalized = NormalizePrefixedType(normalized, "V AC", $"{AcSymbol} V AC", "mV");
+            normalized = NormalizePrefixedType(normalized, "V DC+AC", $"{DcSymbol}{AcSymbol} V DC+AC");
+            normalized = NormalizePrefixedType(normalized, "A DC", $"{DcSymbol} A DC", "mA", $"{GreekMu}A");
+            normalized = NormalizePrefixedType(normalized, "A AC", $"{AcSymbol} A AC", "mA", $"{GreekMu}A");
+            normalized = NormalizePrefixedType(normalized, "A DC+AC", $"{DcSymbol}{AcSymbol} A DC+AC");
             normalized = NormalizePrefixedType(normalized, "2W Resistance", $"{OhmSymbol} 2W Resistance");
             normalized = NormalizePrefixedType(normalized, "4W Resistance", $"{OhmSymbol} 4W Resistance");
+            normalized = NormalizePrefixedType(normalized, "Low Power Resistance", $"{OhmSymbol} Low Power Resistance");
+            normalized = NormalizePrefixedType(normalized, "Resistance", $"{OhmSymbol} Resistance");
             normalized = NormalizePrefixedType(normalized, "Frequency", $"{FrequencySymbol} Frequency");
             normalized = NormalizePrefixedType(normalized, "Capacitance", $"{CapacitanceSymbol} Capacitance");
             normalized = NormalizePrefixedType(normalized, "Continuity", $"{ContinuitySymbol}))) Continuity");
@@ -86,9 +101,22 @@ namespace DMM_Line.ViewModels.Formatting
                 .Replace("ohm", OhmSymbol, StringComparison.OrdinalIgnoreCase);
         }
 
-        private static string NormalizePrefixedType(string value, string fragment, string canonical)
+        private static string NormalizePrefixedType(string value, string fragment, string canonical, params string[] blockers)
         {
+            if (blockers.Any(blocker => value.Contains(blocker, StringComparison.OrdinalIgnoreCase)))
+            {
+                return value;
+            }
+
             return value.Contains(fragment, StringComparison.OrdinalIgnoreCase) ? canonical : value;
+        }
+
+        private static string NormalizeExactType(string value, string fragment, string canonical)
+        {
+            return value.Equals(fragment, StringComparison.OrdinalIgnoreCase) ||
+                   value.EndsWith($" {fragment}", StringComparison.OrdinalIgnoreCase)
+                ? canonical
+                : value;
         }
     }
 }

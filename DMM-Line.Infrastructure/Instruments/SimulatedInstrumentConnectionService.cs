@@ -224,6 +224,12 @@ namespace DMM_Line.Infrastructure.Instruments
             {
                 state.LastTy720Command = upper;
 
+                if (upper.StartsWith("SIM:FUNC ", StringComparison.Ordinal))
+                {
+                    state.MeasurementFunction = upper.Substring("SIM:FUNC ".Length).Trim();
+                    return;
+                }
+
                 if (upper == "RR,0")
                 {
                     return;
@@ -270,40 +276,39 @@ namespace DMM_Line.Infrastructure.Instruments
                 double t = state.SampleIndex / 10d;
                 double value = GenerateTy720Value(state, t);
                 state.LastValue = value;
-
-                (string prefix, double scaledValue) = Math.Abs(value) switch
+                return state.MeasurementFunction switch
                 {
-                    >= 1000d => ("k", value / 1000d),
-                    < 1d and >= 0.001d => ("m", value * 1000d),
-                    < 0.001d => ("u", value * 1_000_000d),
-                    _ => (string.Empty, value)
+                    "VDC" => BuildTy720RealtimeResponse("N", value, "VDCF"),
+                    "MVDC" => BuildTy720RealtimeResponse("N", value * 1_000d, "mVDCF"),
+                    "VAC" => BuildTy720RealtimeResponse("B", value, "VAC9"),
+                    "MVAC" => BuildTy720RealtimeResponse("N", value * 1_000d, "mVAC9"),
+                    "VDCAC" => BuildTy720RealtimeResponse("N", value, "VDCACF"),
+                    "DCA" => BuildTy720RealtimeResponse("N", value, "ADCF"),
+                    "UDCA" => BuildTy720RealtimeResponse("N", value * 1_000_000d, "uADCF"),
+                    "MDCA" => BuildTy720RealtimeResponse("N", value * 1_000d, "mADCF"),
+                    "ACA" => BuildTy720RealtimeResponse("B", value, "AAC9"),
+                    "UACA" => BuildTy720RealtimeResponse("N", value * 1_000_000d, "uAAC9"),
+                    "MACA" => BuildTy720RealtimeResponse("N", value * 1_000d, "mAAC9"),
+                    "ADCAC" => BuildTy720RealtimeResponse("N", value, "ADCACF"),
+                    "OHM" => BuildTy720RealtimeResponse("N", value / 1_000_000d, "MOHM6"),
+                    "LPR" => BuildTy720RealtimeResponse("N", value / 1_000d, "kOHM6"),
+                    "FRQ" => BuildTy720RealtimeResponse("N", value, "Hz"),
+                    "CAP" => BuildTy720RealtimeResponse("O", value * 1_000_000_000d, "nF 8"),
+                    "DUT" => BuildTy720RealtimeResponse("N", value, "%"),
+                    "CONT" => BuildTy720RealtimeResponse("N", value, "OHM"),
+                    "DIODE" => BuildTy720RealtimeResponse("N", value, "V D"),
+                    "TEMP" => BuildTy720RealtimeResponse("N", value, "C D"),
+                    "DB" => BuildTy720RealtimeResponse("N", value, "dB"),
+                    _ => BuildTy720RealtimeResponse("N", value, "VDCF")
                 };
-
-                string unit = state.MeasurementFunction switch
-                {
-                    "ACA" or "DCA" => "A",
-                    "OHM" => "OHM",
-                    "CAP" => "F",
-                    "FRQ" => "Hz",
-                    "TEMP" => "C",
-                    _ => "V"
-                };
-
-                string function = state.MeasurementFunction switch
-                {
-                    "DCA" => "DC",
-                    "ACA" => "AC",
-                    "OHM" => "OHM",
-                    "CAP" => "CAP",
-                    "FRQ" => "FRQ",
-                    "TEMP" => "TEMP",
-                    _ => "DC"
-                };
-
-                string sign = scaledValue < 0 ? "-" : "+";
-                string digits = Math.Abs(scaledValue).ToString("000.00", CultureInfo.InvariantCulture);
-                return $"RR,N,{sign}{digits}{prefix}{unit}{function}7";
             }
+        }
+
+        private static string BuildTy720RealtimeResponse(string status, double value, string suffix)
+        {
+            string sign = value < 0 ? "-" : "+";
+            string digits = Math.Abs(value).ToString("000.0000", CultureInfo.InvariantCulture).TrimEnd('0').TrimEnd('.');
+            return $"RR,{status},{sign}{digits}{suffix}";
         }
 
         private static double GenerateHantekValue(SimulatedInstrumentState state, double t)
@@ -339,13 +344,27 @@ namespace DMM_Line.Infrastructure.Instruments
         {
             return state.MeasurementFunction switch
             {
-                "AC" => 127.1 + (Math.Sin(t) * 0.4),
+                "VAC" => 127.1 + (Math.Sin(t) * 0.4),
+                "MVAC" => 0.082 + (Math.Sin(t) * 0.004),
+                "VDCAC" => 12.1 + (Math.Sin(t * 0.4) * 0.08),
+                "VDC" => 5.02 + (Math.Sin(t * 0.9) * 0.015),
+                "MVDC" => 0.093 + (Math.Sin(t * 0.9) * 0.002),
                 "DCA" => 0.084 + (Math.Sin(t * 0.8) * 0.006),
+                "UDCA" => 0.000084 + (Math.Sin(t * 0.8) * 0.000006),
+                "MDCA" => 0.084 + (Math.Sin(t * 0.8) * 0.006),
                 "ACA" => 0.091 + (Math.Sin(t * 0.7) * 0.007),
+                "UACA" => 0.000091 + (Math.Sin(t * 0.7) * 0.000007),
+                "MACA" => 0.091 + (Math.Sin(t * 0.7) * 0.007),
+                "ADCAC" => 0.102 + (Math.Sin(t * 0.55) * 0.006),
                 "OHM" => 999.0 + (Math.Sin(t * 0.25) * 2.8),
+                "LPR" => 1200.0 + (Math.Sin(t * 0.2) * 3.4),
                 "CAP" => 0.0000011 + (Math.Sin(t * 0.22) * 0.00000004),
                 "FRQ" => 60.0 + (Math.Sin(t * 0.15) * 0.02),
+                "DUT" => 49.8 + (Math.Sin(t * 0.12) * 0.6),
+                "CONT" => 8.2 + (Math.Sin(t * 0.18) * 0.3),
+                "DIODE" => 0.612 + (Math.Sin(t * 0.16) * 0.01),
                 "TEMP" => 25.0 + (Math.Sin(t * 0.1) * 0.5),
+                "DB" => -3.2 + (Math.Sin(t * 0.14) * 0.4),
                 _ => 5.02 + (Math.Sin(t * 0.9) * 0.015)
             };
         }
@@ -395,7 +414,7 @@ namespace DMM_Line.Infrastructure.Instruments
                 MeasurementFunction = Kind == InstrumentKind.Hp3478A ? "VDC" : "VOLT:DC";
                 if (Kind == InstrumentKind.YokogawaTy720)
                 {
-                    MeasurementFunction = "DC";
+                    MeasurementFunction = "VDC";
                 }
                 HantekNplc = 10d;
                 Range = "AUTO";

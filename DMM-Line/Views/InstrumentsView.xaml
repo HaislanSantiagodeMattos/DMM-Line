@@ -267,23 +267,29 @@
                                      Margin="0,6,0,0"
                                      Text="{Binding HantekAddressValue, UpdateSourceTrigger=PropertyChanged}"
                                      d:Text="USB0::0x0000::0x0000::INSTR" />
-                            <StackPanel Margin="0,18,0,0"
-                                        Orientation="Horizontal">
+                            <Grid Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
                                 <Button x:Name="btn_HantekDetect"
-                                        MinWidth="110"
+                                        MinWidth="0"
                                         Command="{Binding DetectHantekCommand}"
                                         Content="{Binding DetectButton}" />
                                 <Button x:Name="btn_HantekConnect"
-                                        MinWidth="110"
-                                        Margin="12,0,0,0"
+                                        Grid.Column="2"
+                                        MinWidth="0"
                                         Command="{Binding ConnectHantekCommand}"
                                         Content="{Binding ConnectButton}" />
                                 <Button x:Name="btn_HantekDisconnect"
-                                        MinWidth="110"
-                                        Margin="12,0,0,0"
+                                        Grid.Column="4"
+                                        MinWidth="0"
                                         Command="{Binding DisconnectHantekCommand}"
                                         Content="{Binding DisconnectButton}" />
-                            </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </Border>
 
@@ -378,7 +384,7 @@
                                    Content="{Binding Ty720AddressLabel}" />
                             <TextBox x:Name="tb_TY720Address"
                                      Margin="0,6,0,0"
-                                     Text="{Binding Ty720AddressValue, UpdateSourceTrigger=PropertyChanged}"
+                                     Text="{Binding Ty720AddressValue, UpdateSourceTrigger=LostFocus}"
                                      d:Text="COM3" />
                             <TextBlock x:Name="txt_TY720CommunicationSummary"
                                        Margin="0,12,0,0"
@@ -386,23 +392,29 @@
                                        Opacity="0.74"
                                        Text="{Binding Ty720CommunicationValue}"
                                        TextWrapping="Wrap" />
-                            <StackPanel Margin="0,18,0,0"
-                                        Orientation="Horizontal">
+                            <Grid Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
                                 <Button x:Name="btn_TY720Detect"
-                                        MinWidth="110"
+                                        MinWidth="0"
                                         Command="{Binding DetectTy720Command}"
                                         Content="{Binding DetectButton}" />
                                 <Button x:Name="btn_TY720Connect"
-                                        MinWidth="110"
-                                        Margin="12,0,0,0"
+                                        Grid.Column="2"
+                                        MinWidth="0"
                                         Command="{Binding ConnectTy720Command}"
                                         Content="{Binding ConnectButton}" />
                                 <Button x:Name="btn_TY720Disconnect"
-                                        MinWidth="110"
-                                        Margin="12,0,0,0"
+                                        Grid.Column="4"
+                                        MinWidth="0"
                                         Command="{Binding DisconnectTy720Command}"
                                         Content="{Binding DisconnectButton}" />
-                            </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </Border>
 
@@ -499,23 +511,29 @@
                                      Margin="0,6,0,0"
                                      Text="{Binding HpAddressValue, UpdateSourceTrigger=PropertyChanged}"
                                      d:Text="GPIB0::22::INSTR" />
-                            <StackPanel Margin="0,18,0,0"
-                                        Orientation="Horizontal">
+                            <Grid Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
                                 <Button x:Name="btn_HPDetect"
-                                        MinWidth="110"
+                                        MinWidth="0"
                                         Command="{Binding DetectHpCommand}"
                                         Content="{Binding DetectButton}" />
                                 <Button x:Name="btn_HPConnect"
-                                        MinWidth="110"
-                                        Margin="12,0,0,0"
+                                        Grid.Column="2"
+                                        MinWidth="0"
                                         Command="{Binding ConnectHpCommand}"
                                         Content="{Binding ConnectButton}" />
                                 <Button x:Name="btn_HPDisconnect"
-                                        MinWidth="110"
-                                        Margin="12,0,0,0"
+                                        Grid.Column="4"
+                                        MinWidth="0"
                                         Command="{Binding DisconnectHpCommand}"
                                         Content="{Binding DisconnectButton}" />
-                            </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </Border>
 

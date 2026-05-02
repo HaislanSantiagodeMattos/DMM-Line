@@ -94,7 +94,7 @@
                         <TabItem x:Name="tab_HantekConfiguration"
                                  IsEnabled="{Binding IsHantekConnected}"
                                  Header="{Binding HantekTabTitle}"
-                                 d:Header="HDM3065">
+                                 d:Header="HDM3065" Margin="0,0,-5,0">
                             <Grid Margin="0,14,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -161,7 +161,7 @@
                         <TabItem x:Name="tab_HpConfiguration"
                                  IsEnabled="{Binding IsHpConnected}"
                                  Header="{Binding HpTabTitle}"
-                                 d:Header="HP 3478A">
+                                 d:Header="HP 3478A" Margin="6,0,-12,0">
                             <Grid Margin="0,14,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -228,7 +228,7 @@
                         <TabItem x:Name="tab_Ty720Configuration"
                                  IsEnabled="{Binding IsTy720Connected}"
                                  Header="{Binding Ty720TabTitle}"
-                                 d:Header="TY720">
+                                 d:Header="TY720" Margin="13,0,-28,0">
                             <Grid Margin="0,14,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -730,7 +730,7 @@
                         <TabItem x:Name="tab_HantekDisplay"
                                  IsEnabled="{Binding IsHantekConnected}"
                                  Header="{Binding HantekDisplayHeader}"
-                                 d:Header="HDM3065">
+                                 d:Header="HDM3065" Margin="0,0,-10,0">
                             <Border x:Name="border_MeterDisplayPanel"
                                     Margin="0,12,0,0"
                                     Padding="18"
@@ -831,7 +831,7 @@
                         <TabItem x:Name="tab_HpDisplay"
                                  IsEnabled="{Binding IsHpConnected}"
                                  Header="{Binding HpDisplayHeader}"
-                                 d:Header="HP 3478A">
+                                 d:Header="HP 3478A" Margin="12,0,-13,0">
                             <Border x:Name="border_MeterDisplayPanelHp"
                                     Margin="0,12,0,0"
                                     Padding="18"
@@ -932,7 +932,7 @@
                         <TabItem x:Name="tab_Ty720Display"
                                  IsEnabled="{Binding IsTy720Connected}"
                                  Header="{Binding Ty720DisplayHeader}"
-                                 d:Header="TY720">
+                                 d:Header="TY720" Margin="16,0,-33,0">
                             <Border x:Name="border_MeterDisplayPanelTy720"
                                     Margin="0,12,0,0"
                                     Padding="18"
@@ -1121,7 +1121,7 @@
                                 <TabItem x:Name="tab_HantekSamples"
                                          IsEnabled="{Binding IsHantekConnected}"
                                          Header="{Binding HantekSamplesTab}"
-                                         d:Header="HDM3065">
+                                         d:Header="HDM3065" Margin="0,0,-9,0">
                                     <DataGrid x:Name="dg_HantekSamples"
                                               Margin="0,12,0,0"
                                               AutoGenerateColumns="False"
@@ -1138,7 +1138,7 @@
                                             <DataGridTextColumn x:Name="col_HantekMeasurement"
                                                                 Header="Measurement"
                                                                 Binding="{Binding Measurement}"
-                                                                Width="1*" />
+                                                                Width="1.5*" />
                                             <DataGridTextColumn x:Name="col_HantekUnit"
                                                                 Header="Unit"
                                                                 Binding="{Binding Unit}"
@@ -1153,7 +1153,7 @@
                                 <TabItem x:Name="tab_HpSamples"
                                          IsEnabled="{Binding IsHpConnected}"
                                          Header="{Binding HpSamplesTab}"
-                                         d:Header="HP 3478A">
+                                         d:Header="HP 3478A" Margin="11,0,-17,0">
                                     <DataGrid x:Name="dg_HpSamples"
                                               Margin="0,12,0,0"
                                               AutoGenerateColumns="False"
@@ -1170,7 +1170,7 @@
                                             <DataGridTextColumn x:Name="col_HpMeasurement"
                                                                 Header="Measurement"
                                                                 Binding="{Binding Measurement}"
-                                                                Width="1*" />
+                                                                Width="1.5*" />
                                             <DataGridTextColumn x:Name="col_HpUnit"
                                                                 Header="Unit"
                                                                 Binding="{Binding Unit}"
@@ -1185,7 +1185,7 @@
                                 <TabItem x:Name="tab_Ty720Samples"
                                          IsEnabled="{Binding IsTy720Connected}"
                                          Header="{Binding Ty720SamplesTab}"
-                                         d:Header="TY720">
+                                         d:Header="TY720" Margin="19,0,-37,0">
                                     <DataGrid x:Name="dg_Ty720Samples"
                                               Margin="0,12,0,0"
                                               AutoGenerateColumns="False"
@@ -1200,7 +1200,7 @@
                                             <DataGridTextColumn x:Name="col_Ty720Measurement"
                                                                 Header="Measurement"
                                                                 Binding="{Binding Measurement}"
-                                                                Width="1*" />
+                                                                Width="1.5*" />
                                             <DataGridTextColumn x:Name="col_Ty720Unit"
                                                                 Header="Unit"
                                                                 Binding="{Binding Unit}"

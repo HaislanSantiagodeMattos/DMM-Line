@@ -45,6 +45,13 @@ namespace DMM_Line
                 SetBrush(resources, "ShellSecondaryForegroundBrush", "#B8E8ECF4");
                 SetBrush(resources, "ShellContentBackgroundBrush", "#FF151B26");
                 SetBrush(resources, "ShellStatusPanelBackgroundBrush", "#FF243041");
+                SetBrush(resources, "ShellTabHeaderBackgroundBrush", "#FF1F2735");
+                SetBrush(resources, "ShellTabHeaderHoverBackgroundBrush", "#FF252F3F");
+                SetBrush(resources, "ShellTabHeaderSelectedBackgroundBrush", "#FF2B3646");
+                SetBrush(resources, "ShellTabHeaderBorderBrush", "#FF3B475B");
+                SetBrush(resources, "ShellTabHeaderSelectedBorderBrush", "#FF6F85A9");
+                SetBrush(resources, "ShellTabHeaderForegroundBrush", "#FFC7D2E3");
+                SetBrush(resources, "ShellTabHeaderSelectedForegroundBrush", "#FFF3F6FB");
                 SetLogo(resources, "pack://application:,,,/DMM-Line;component/Assets/Images/Logo_450_dark.png");
                 return;
             }
@@ -56,6 +63,13 @@ namespace DMM_Line
             SetBrush(resources, "ShellSecondaryForegroundBrush", "#FF4B5563");
             SetBrush(resources, "ShellContentBackgroundBrush", "#FFF8FAFD");
             SetBrush(resources, "ShellStatusPanelBackgroundBrush", "#FFF0F5FC");
+            SetBrush(resources, "ShellTabHeaderBackgroundBrush", "#FFF1F5F9");
+            SetBrush(resources, "ShellTabHeaderHoverBackgroundBrush", "#FFE8EEF5");
+            SetBrush(resources, "ShellTabHeaderSelectedBackgroundBrush", "#FFF8FAFD");
+            SetBrush(resources, "ShellTabHeaderBorderBrush", "#FFD5DEE8");
+            SetBrush(resources, "ShellTabHeaderSelectedBorderBrush", "#FF9AAFD6");
+            SetBrush(resources, "ShellTabHeaderForegroundBrush", "#FF475569");
+            SetBrush(resources, "ShellTabHeaderSelectedForegroundBrush", "#FF1E293B");
             SetLogo(resources, "pack://application:,,,/DMM-Line;component/Assets/Images/Logo_450.png");
         }
 

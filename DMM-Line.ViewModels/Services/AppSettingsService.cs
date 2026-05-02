@@ -64,12 +64,14 @@ namespace DMM_Line.ViewModels.Services
         AppLanguage Language,
         AppThemeOption Theme,
         HpPowerLineFrequency Hp3478APowerLineFrequency,
-        bool SimulationModeEnabled)
+        bool SimulationModeEnabled,
+        string Ty720SerialPort)
     {
         public static AppSettings Default { get; } = new(
             AppLanguage.PortugueseBrazil,
             AppThemeOption.Light,
             HpPowerLineFrequency.Hz60,
-            false);
+            false,
+            "COM3");
     }
 }

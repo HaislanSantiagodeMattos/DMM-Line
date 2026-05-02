@@ -53,7 +53,7 @@ namespace DMM_Line.ViewModels
         {
             _appThemeService = appThemeService;
             _instrumentConnectionService = instrumentConnectionService;
-            _instrumentsViewModel = new InstrumentsViewModel(localizationService, instrumentConnectionService);
+            _instrumentsViewModel = new InstrumentsViewModel(localizationService, instrumentConnectionService, appSettingsService);
             _acquisitionViewModel = new AcquisitionViewModel(localizationService, instrumentConnectionService, hp3478ASettingsService, acquisitionTestFileService, workspaceFileService, userDialogService);
             _analysisViewModel = new AnalysisViewModel(localizationService, acquisitionAnalysisService, _acquisitionViewModel, workspaceFileService, userDialogService, shellLauncherService);
             _homeViewModel = new HomeViewModel(localizationService, instrumentConnectionService, simulationModeService, _acquisitionViewModel, _analysisViewModel, workspaceFileService);
