@@ -8,7 +8,7 @@
              xmlns:viewModels="clr-namespace:DMM_Line.ViewModels.Pages;assembly=DMM-Line.ViewModels"
              xmlns:scottplot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
              mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance Type=viewModels:AcquisitionViewModel, IsDesignTimeCreatable=True}"
+             d:DataContext="{d:DesignInstance Type=viewModels:AcquisitionViewModel, IsDesignTimeCreatable=False}"
              d:Background="#FFF8FAFD"
              d:DesignHeight="860"
              d:DesignWidth="1280">

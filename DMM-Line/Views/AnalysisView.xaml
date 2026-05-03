@@ -317,11 +317,21 @@
                                     SelectionChanged="AnalysisPlots_SelectionChanged"
                                     Background="Transparent"
                                     BorderThickness="0">
+                            <TabControl.Resources>
+                                <Style x:Key="AnalysisPlotTabItemStyle"
+                                       TargetType="TabItem"
+                                       BasedOn="{StaticResource {x:Type TabItem}}">
+                                    <Setter Property="Margin"
+                                            Value="0,0,12,0" />
+                                    <Setter Property="Padding"
+                                            Value="18,8,20,8" />
+                                </Style>
+                            </TabControl.Resources>
                             <TabItem x:Name="tab_TimeSeries"
-                                     Header="{Binding TimeSeriesTabTitle}" Margin="0,0,10,0">
+                                     Header="{Binding TimeSeriesTabTitle}">
                                 <TabItem.Style>
                                     <Style TargetType="TabItem"
-                                           BasedOn="{StaticResource {x:Type TabItem}}">
+                                           BasedOn="{StaticResource AnalysisPlotTabItemStyle}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding HasDocumentLoaded}"
                                                          Value="False">
@@ -439,7 +449,7 @@
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="tab_HantekHistogram"
-                                     
+                                     Style="{StaticResource AnalysisPlotTabItemStyle}"
                                      Header="{Binding HantekHistogramTabTitle}">
                                     <Grid x:Name="grid_HantekHistogram"
                                       Margin="0,8,0,0"
@@ -527,7 +537,7 @@
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="tab_HantekMeasurements"
-                                     
+                                     Style="{StaticResource AnalysisPlotTabItemStyle}"
                                      Header="{Binding HantekMeasurementsTabTitle}">
                                 <Grid x:Name="grid_HantekMeasurements"
                                       Margin="0,8,0,0"
@@ -561,7 +571,7 @@
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="tab_HpHistogram"
-                                     
+                                     Style="{StaticResource AnalysisPlotTabItemStyle}"
                                      Header="{Binding HpHistogramTabTitle}">
                                 <Grid x:Name="grid_HpHistogram"
                                       Margin="0,8,0,0"
@@ -649,7 +659,7 @@
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="tab_HpMeasurements"
-                                     
+                                     Style="{StaticResource AnalysisPlotTabItemStyle}"
                                      Header="{Binding HpMeasurementsTabTitle}">
                                 <Grid x:Name="grid_HpMeasurements"
                                       Margin="0,8,0,0"
@@ -683,6 +693,7 @@
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="tab_Ty720Histogram"
+                                     Style="{StaticResource AnalysisPlotTabItemStyle}"
                                      Header="{Binding Ty720HistogramTabTitle}">
                                 <Grid x:Name="grid_Ty720Histogram"
                                       Margin="0,8,0,0"
@@ -770,6 +781,7 @@
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="tab_Ty720Measurements"
+                                     Style="{StaticResource AnalysisPlotTabItemStyle}"
                                      Header="{Binding Ty720MeasurementsTabTitle}">
                                 <Grid x:Name="grid_Ty720Measurements"
                                       Margin="0,8,0,0"
@@ -803,6 +815,7 @@
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="tab_DerivedTimeSeries"
+                                     Style="{StaticResource AnalysisPlotTabItemStyle}"
                                      Header="{Binding DerivedTimeSeriesTabTitle}">
                                 <Grid x:Name="grid_DerivedTimeSeries"
                                       Margin="0,8,0,0"
@@ -813,6 +826,7 @@
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="tab_DerivedStatistics"
+                                     Style="{StaticResource AnalysisPlotTabItemStyle}"
                                      Header="{Binding DerivedStatisticsTabTitle}">
                                 <Grid x:Name="grid_DerivedStatistics"
                                       Margin="0,8,0,0"
@@ -897,7 +911,7 @@
                                      Header="{Binding TestDescriptionTabTitle}">
                                 <TabItem.Style>
                                     <Style TargetType="TabItem"
-                                           BasedOn="{StaticResource {x:Type TabItem}}">
+                                           BasedOn="{StaticResource AnalysisPlotTabItemStyle}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding HasDocumentLoaded}"
                                                          Value="False">
