@@ -691,7 +691,7 @@
                                     CornerRadius="10"
                                     d:Background="#FFF0F5FC">
                                 <TextBlock x:Name="txt_AcquisitionElapsedValue"
-                                           FontFamily="Digital-7 Mono"
+                                           FontFamily="{StaticResource AppDigitalMonoFont}"
                                            FontSize="20"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                            d:Text="00:12:43"
@@ -755,7 +755,7 @@
                                            Text="{Binding HantekDisplayHeader}" />
                                         <TextBlock x:Name="txt_DisplayMode"
                                            Margin="12,0,0,0"
-                                           FontFamily="Digital-7 Mono"
+                                           FontFamily="{StaticResource AppDigitalMonoFont}"
                                            FontSize="20"
                                            Foreground="#FF5CB6FF"
                                            d:Text="VDC"
@@ -774,7 +774,7 @@
                                        LastChildFill="False"
                                        VerticalAlignment="Center">
                                         <TextBlock x:Name="txt_DisplayValue"
-                                           FontFamily="Digital-7 Mono"
+                                           FontFamily="{StaticResource AppDigitalMonoFont}"
                                            FontSize="42"
                                            FontWeight="SemiBold"
                                            Foreground="#FF68C0FF"
@@ -782,7 +782,7 @@
                                            Text="{Binding HantekDisplayValue}" />
                                         <TextBlock x:Name="txt_DisplayUnit"
                                            Margin="12,14,0,0"
-                                           FontFamily="Digital-7 Mono"
+                                           FontFamily="{StaticResource AppDigitalMonoFont}"
                                            FontSize="22"
                                            Foreground="#FF8ED1FF"
                                            d:Text="V"
@@ -817,7 +817,7 @@
                                         BorderThickness="1"
                                         CornerRadius="10">
                                             <TextBlock x:Name="txt_ElapsedValue"
-                                               FontFamily="Digital-7 Mono"
+                                               FontFamily="{StaticResource AppDigitalMonoFont}"
                                                FontSize="20"
                                                Foreground="#FF8ED1FF"
                                                d:Text="00:12:43"
@@ -856,7 +856,7 @@
                                            Text="{Binding HpDisplayHeader}" />
                                         <TextBlock x:Name="txt_DisplayModeHp"
                                            Margin="12,0,0,0"
-                                           FontFamily="Digital-7 Mono"
+                                           FontFamily="{StaticResource AppDigitalMonoFont}"
                                            FontSize="20"
                                            Foreground="#FF5CB6FF"
                                            d:Text="VDC"
@@ -875,7 +875,7 @@
                                        LastChildFill="False"
                                        VerticalAlignment="Center">
                                         <TextBlock x:Name="txt_DisplayValueHp"
-                                           FontFamily="Digital-7 Mono"
+                                           FontFamily="{StaticResource AppDigitalMonoFont}"
                                            FontSize="42"
                                            FontWeight="SemiBold"
                                            Foreground="#FF68C0FF"
@@ -883,7 +883,7 @@
                                            Text="{Binding HpDisplayValue}" />
                                         <TextBlock x:Name="txt_DisplayUnitHp"
                                            Margin="12,14,0,0"
-                                           FontFamily="Digital-7 Mono"
+                                           FontFamily="{StaticResource AppDigitalMonoFont}"
                                            FontSize="22"
                                            Foreground="#FF8ED1FF"
                                            d:Text="V"
@@ -918,7 +918,7 @@
                                         BorderThickness="1"
                                         CornerRadius="10">
                                             <TextBlock x:Name="txt_ElapsedValueHp"
-                                               FontFamily="Digital-7 Mono"
+                                               FontFamily="{StaticResource AppDigitalMonoFont}"
                                                FontSize="20"
                                                Foreground="#FF8ED1FF"
                                                d:Text="00:12:43"
@@ -955,7 +955,7 @@
                                                    Text="{Binding Ty720DisplayHeader}" />
                                         <TextBlock x:Name="txt_DisplayModeTy720"
                                                    Margin="12,0,0,0"
-                                                   FontFamily="Digital-7 Mono"
+                                                   FontFamily="{StaticResource AppDigitalMonoFont}"
                                                    FontSize="20"
                                                    Foreground="#FF5CB6FF"
                                                    Text="{Binding Ty720DisplayMode}" />
@@ -972,14 +972,14 @@
                                                LastChildFill="False"
                                                VerticalAlignment="Center">
                                         <TextBlock x:Name="txt_DisplayValueTy720"
-                                                   FontFamily="Digital-7 Mono"
+                                                   FontFamily="{StaticResource AppDigitalMonoFont}"
                                                    FontSize="42"
                                                    FontWeight="SemiBold"
                                                    Foreground="#FF68C0FF"
                                                    Text="{Binding Ty720DisplayValue}" />
                                         <TextBlock x:Name="txt_DisplayUnitTy720"
                                                    Margin="12,14,0,0"
-                                                   FontFamily="Digital-7 Mono"
+                                                   FontFamily="{StaticResource AppDigitalMonoFont}"
                                                    FontSize="22"
                                                    Foreground="#FF8ED1FF"
                                                    Text="{Binding Ty720DisplayUnit}" />
@@ -1040,7 +1040,7 @@
                                 CornerRadius="12"
                                 d:Background="#FFF0F5FC">
                             <TextBlock x:Name="txt_ElapsedValueChart"
-                                       FontFamily="Digital-7 Mono"
+                                       FontFamily="{StaticResource AppDigitalMonoFont}"
                                        FontSize="20"
                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                        d:Text="00:12:43"
