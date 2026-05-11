@@ -491,8 +491,7 @@ namespace DMM_Line.ViewModels.Pages
             bool functionChanged = !string.Equals(_lastAppliedHantekFunction, function, StringComparison.OrdinalIgnoreCase);
             if (functionChanged)
             {
-                string configureCommand = HantekHdm3065Functions.BuildConfigureCommand(function);
-                await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, configureCommand);
+                await EnsureHantekFunctionAsync(function);
                 _lastAppliedHantekFunction = function;
             }
 
@@ -583,7 +582,11 @@ namespace DMM_Line.ViewModels.Pages
                 throw new InvalidOperationException("HDM3065 não conectado.");
             }
 
-            return await _instrumentConnectionService.QueryAsync(InstrumentKind.HantekHdm3065, "READ?", cancellationToken);
+            return await _instrumentConnectionService.QueryWithTimeoutAsync(
+                InstrumentKind.HantekHdm3065,
+                "READ?",
+                CalculateHantekReadTimeoutMilliseconds(),
+                cancellationToken);
         }
 
         public bool TryGetConfiguredHantekSampleRate(out double samplesPerSecond)
@@ -891,7 +894,17 @@ namespace DMM_Line.ViewModels.Pages
                 ? HantekDisplayUnit
                 : kind == InstrumentKind.YokogawaTy720
                     ? Ty720DisplayUnit
-                : HpDisplayUnit;
+                    : HpDisplayUnit;
+        }
+
+        public string? GetConfiguredRangeForInstrument(InstrumentKind kind)
+        {
+            return kind switch
+            {
+                InstrumentKind.HantekHdm3065 => _lastConfirmedHantekRange ?? SelectedHantekRange,
+                InstrumentKind.Hp3478A => _lastConfirmedHpRange ?? SelectedHpRange,
+                _ => null
+            };
         }
 
         public double? RegisterMeasurement(InstrumentKind kind, string rawMeasurement, DateTime sampleTime)
@@ -929,8 +942,7 @@ namespace DMM_Line.ViewModels.Pages
                 return null;
             }
 
-            string displayValue = numericValue.ToString("0.000###", CultureInfo.InvariantCulture);
-            string unit = GetUnitForInstrument(kind);
+            (string displayValue, string unit) = FormatDisplayMeasurement(kind, numericValue);
 
             AcquisitionSampleRow row = new(
                 displayValue,
@@ -939,17 +951,30 @@ namespace DMM_Line.ViewModels.Pages
 
             if (kind == InstrumentKind.HantekHdm3065)
             {
+                HantekDisplayUnit = unit;
                 HantekDisplayValue = displayValue;
                 HantekSampleRows.Add(row);
                 OnPropertyChanged(nameof(DisplayValue));
             }
             else
             {
+                HpDisplayUnit = unit;
                 HpDisplayValue = displayValue;
                 HpSampleRows.Add(row);
             }
 
             return numericValue;
+        }
+
+        private (string DisplayValue, string DisplayUnit) FormatDisplayMeasurement(InstrumentKind kind, double numericValue)
+        {
+            string measurementType = GetMeasurementType(kind) ?? string.Empty;
+            string baseUnit = ResolveStorageUnit(measurementType);
+            string? configuredRange = GetConfiguredRangeForInstrument(kind);
+            DisplayScale scale = ResolveDisplayScale(baseUnit, numericValue, configuredRange);
+            string displayValue = (numericValue * scale.Multiplier).ToString("0.000###", CultureInfo.InvariantCulture);
+            string displayUnit = MeasurementPresentation.DecorateDisplayedUnit(measurementType, scale.DisplayUnit);
+            return (displayValue, displayUnit);
         }
 
         private void UpdateHantekSampleRateOptions(string? nplc)
@@ -1059,6 +1084,132 @@ namespace DMM_Line.ViewModels.Pages
             };
         }
 
+        private static DisplayScale ResolveDisplayScale(string? unit, double value, string? configuredRange)
+        {
+            double? preferredReference = TryParseEngineeringValue(configuredRange, out double parsedRange)
+                ? Math.Abs(parsedRange)
+                : null;
+            return ResolveDisplayScale(unit, [value], preferredReference);
+        }
+
+        private static DisplayScale ResolveDisplayScale(string? unit, IEnumerable<double> values, double? preferredReference)
+        {
+            string normalizedUnit = NormalizeBaseUnit(unit);
+            if (string.IsNullOrWhiteSpace(normalizedUnit))
+            {
+                return new DisplayScale(string.Empty, 1d);
+            }
+
+            double reference = preferredReference.GetValueOrDefault();
+            if (reference <= 0d)
+            {
+                reference = values.Select(Math.Abs).DefaultIfEmpty(0d).Max();
+            }
+
+            if (reference <= 0d)
+            {
+                return new DisplayScale(normalizedUnit, 1d);
+            }
+
+            return normalizedUnit switch
+            {
+                "V" => reference < 1e-3 ? new DisplayScale("µV", 1e6) :
+                       reference < 1d ? new DisplayScale("mV", 1e3) :
+                       new DisplayScale("V", 1d),
+                "A" => reference < 1e-3 ? new DisplayScale("µA", 1e6) :
+                       reference < 1d ? new DisplayScale("mA", 1e3) :
+                       new DisplayScale("A", 1d),
+                "Ω" => reference >= 1e6 ? new DisplayScale("MΩ", 1e-6) :
+                       reference >= 1e3 ? new DisplayScale("kΩ", 1e-3) :
+                       new DisplayScale("Ω", 1d),
+                "F" => reference < 1e-9 ? new DisplayScale("pF", 1e12) :
+                       reference < 1e-6 ? new DisplayScale("nF", 1e9) :
+                       reference < 1e-3 ? new DisplayScale("µF", 1e6) :
+                       new DisplayScale("F", 1d),
+                "Hz" => reference >= 1e6 ? new DisplayScale("MHz", 1e-6) :
+                        reference >= 1e3 ? new DisplayScale("kHz", 1e-3) :
+                        new DisplayScale("Hz", 1d),
+                _ => new DisplayScale(normalizedUnit, 1d)
+            };
+        }
+
+        private static string NormalizeBaseUnit(string? unit)
+        {
+            if (string.IsNullOrWhiteSpace(unit))
+            {
+                return string.Empty;
+            }
+
+            string normalized = MeasurementPresentation.NormalizeUnit(unit)
+                .Replace(MeasurementPresentation.DcSymbol, string.Empty, StringComparison.Ordinal)
+                .Replace(MeasurementPresentation.AcSymbol, string.Empty, StringComparison.Ordinal)
+                .Trim();
+
+            return normalized switch
+            {
+                "µV" or "mV" => "V",
+                "µA" or "mA" => "A",
+                "pF" or "nF" or "µF" => "F",
+                "kHz" or "MHz" => "Hz",
+                "kΩ" or "MΩ" or "kO" or "MO" or "ohm" or "O" => "Ω",
+                _ => normalized
+            };
+        }
+
+        private static bool TryParseEngineeringValue(string? text, out double value)
+        {
+            value = 0d;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+
+            string normalized = text
+                .Trim()
+                .Replace("Î¼", "µ", StringComparison.Ordinal)
+                .Replace("Âµ", "µ", StringComparison.Ordinal)
+                .Replace("Ω", "ohm", StringComparison.Ordinal)
+                .Replace("Ω", "ohm", StringComparison.Ordinal)
+                .Replace(" ", string.Empty, StringComparison.Ordinal);
+
+            int splitIndex = 0;
+            while (splitIndex < normalized.Length &&
+                   (char.IsDigit(normalized[splitIndex]) ||
+                    normalized[splitIndex] is '+' or '-' or '.' or ','))
+            {
+                splitIndex++;
+            }
+
+            if (splitIndex == 0)
+            {
+                return false;
+            }
+
+            string numberToken = normalized[..splitIndex].Replace(',', '.');
+            string suffix = normalized[splitIndex..].ToLowerInvariant();
+
+            if (!double.TryParse(numberToken, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
+            {
+                return false;
+            }
+
+            double multiplier = suffix switch
+            {
+                "uv" or "ua" or "uf" => 1e-6,
+                "µv" or "µa" or "µf" => 1e-6,
+                "mv" or "ma" => 1e-3,
+                "kv" or "ka" or "khz" or "kohm" => 1e3,
+                "mhz" or "mohm" => 1e6,
+                "nf" => 1e-9,
+                "pf" => 1e-12,
+                "v" or "a" or "f" or "hz" or "ohm" or "" => 1d,
+                _ => 1d
+            };
+
+            value = parsed * multiplier;
+            return true;
+        }
+
         private string BuildHpSampleRateInfo(string? resolution, string? measurementType, string? range)
         {
             if (string.IsNullOrWhiteSpace(resolution) || string.IsNullOrWhiteSpace(measurementType))
@@ -1129,11 +1280,102 @@ namespace DMM_Line.ViewModels.Pages
             }
         }
 
+        private async Task<string?> QueryHantekFunctionAsync()
+        {
+            if (_instrumentConnectionService is null || !IsHantekConnected)
+            {
+                return null;
+            }
+
+            try
+            {
+                return await _instrumentConnectionService.QueryAsync(InstrumentKind.HantekHdm3065, "SENS:FUNC?");
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private async Task EnsureHantekFunctionAsync(string function)
+        {
+            if (_instrumentConnectionService is null)
+            {
+                return;
+            }
+
+            await _instrumentConnectionService.WriteAsync(
+                InstrumentKind.HantekHdm3065,
+                HantekHdm3065Functions.BuildConfigureCommand(function));
+            await _instrumentConnectionService.WriteAsync(
+                InstrumentKind.HantekHdm3065,
+                HantekHdm3065Functions.BuildFunctionSelectCommand(function));
+
+            string? reportedFunction = await QueryHantekFunctionAsync();
+            if (reportedFunction is null)
+            {
+                return;
+            }
+
+            if (!HantekHdm3065Functions.IsReportedFunctionMatch(function, reportedFunction))
+            {
+                throw new InvalidOperationException(
+                    IsPtBr
+                        ? $"O HDM3065 não confirmou a função solicitada. Solicitação: {function}. Retorno do instrumento: {reportedFunction}"
+                        : $"The HDM3065 did not confirm the requested function. Requested: {function}. Instrument response: {reportedFunction}");
+            }
+        }
+
+        private async Task<int?> QueryHantekCurrentTerminalAsync(string function)
+        {
+            if (_instrumentConnectionService is null ||
+                !IsHantekConnected ||
+                !HantekHdm3065Functions.IsCurrentFunction(function))
+            {
+                return null;
+            }
+
+            try
+            {
+                string response = await _instrumentConnectionService.QueryAsync(
+                    InstrumentKind.HantekHdm3065,
+                    HantekHdm3065Functions.GetCurrentTerminalQueryCommand(function));
+
+                return int.TryParse(response, NumberStyles.Integer, CultureInfo.InvariantCulture, out int terminal)
+                    ? terminal
+                    : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         private async Task ValidateHantekConfiguredRangeAsync(string function, string? requestedRange)
         {
             if (string.IsNullOrWhiteSpace(requestedRange))
             {
                 return;
+            }
+
+            if (HantekHdm3065Functions.UsesDedicatedCurrentTerminal(function, requestedRange))
+            {
+                int? confirmedTerminal = await QueryHantekCurrentTerminalAsync(function);
+                if (!confirmedTerminal.HasValue)
+                {
+                    return;
+                }
+
+                _lastConfirmedHantekRange = confirmedTerminal.Value == 10 ? "10 A" : $"{confirmedTerminal.Value} A";
+                if (confirmedTerminal.Value == 10)
+                {
+                    return;
+                }
+
+                throw new InvalidOperationException(
+                    IsPtBr
+                        ? $"O HDM3065 não confirmou o terminal de 10 A. Solicitação: {requestedRange}. Retorno do instrumento: terminal {confirmedTerminal.Value} A"
+                        : $"The HDM3065 did not confirm the 10 A terminal. Requested: {requestedRange}. Instrument response: terminal {confirmedTerminal.Value} A");
             }
 
             if (!HantekHdm3065Functions.TryConvertRangeToScpiValue(requestedRange, out string requestedValue) ||
@@ -1181,7 +1423,27 @@ namespace DMM_Line.ViewModels.Pages
                     : $"Invalid range for the HDM3065: {range}");
             }
 
+            if (HantekHdm3065Functions.IsCurrentFunction(function))
+            {
+                int targetTerminal = HantekHdm3065Functions.UsesDedicatedCurrentTerminal(function, range) ? 10 : 3;
+                string terminalCommand = HantekHdm3065Functions.BuildCurrentTerminalCommand(function, targetTerminal);
+
+                await _instrumentConnectionService.WriteAsync(kind, terminalCommand);
+
+                if (targetTerminal == 10)
+                {
+                    await ValidateHantekConfiguredRangeAsync(function, range);
+                    return;
+                }
+            }
+
             string rangeCommand = HantekHdm3065Functions.BuildRangeCommand(function, rangeLiteral);
+            if (string.IsNullOrWhiteSpace(rangeCommand))
+            {
+                throw new InvalidOperationException(IsPtBr
+                    ? $"A função {function} não aceita configuração de faixa pelo aplicativo."
+                    : $"The {function} function does not support range configuration in the application.");
+            }
 
             try
             {
@@ -1227,6 +1489,32 @@ namespace DMM_Line.ViewModels.Pages
             double expectedDurationMilliseconds = (sampleCount / samplesPerSecond) * 1000d;
             double timeoutWithMargin = expectedDurationMilliseconds + Math.Max(6000d, expectedDurationMilliseconds * 3d);
             return (int)Math.Clamp(Math.Ceiling(timeoutWithMargin), 8000d, 60000d);
+        }
+
+        private int CalculateHantekReadTimeoutMilliseconds()
+        {
+            string measurementType = MeasurementPresentation.NormalizeMeasurementType(SelectedHantekMeasurementType);
+            string? range = _lastConfirmedHantekRange ?? SelectedHantekRange;
+
+            if (measurementType.Contains("Capacitance", StringComparison.OrdinalIgnoreCase))
+            {
+                return range switch
+                {
+                    "100 μF" or "100 µF" => 30000,
+                    "10 μF" or "10 µF" => 15000,
+                    "1 μF" or "1 µF" => 8000,
+                    "100 nF" => 5000,
+                    _ => 4000
+                };
+            }
+
+            if (TryParseConfiguredSampleRate(SelectedHantekSampleRate, out double samplesPerSecond) && samplesPerSecond > 0d)
+            {
+                double expectedIntervalMilliseconds = 1000d / samplesPerSecond;
+                return (int)Math.Clamp(Math.Ceiling(expectedIntervalMilliseconds * 4d + 2000d), 3000d, 15000d);
+            }
+
+            return 3000;
         }
 
         private static bool TryParseConfiguredSampleRate(string? sampleRate, out double samplesPerSecond)
@@ -1471,6 +1759,8 @@ namespace DMM_Line.ViewModels.Pages
             public string Unit { get; }
             public string SampleDateTime { get; }
         }
+
+        private sealed record DisplayScale(string DisplayUnit, double Multiplier);
     }
 }
 

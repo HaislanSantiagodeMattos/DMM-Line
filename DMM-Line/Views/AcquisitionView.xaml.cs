@@ -309,9 +309,8 @@ namespace DMM_Line.Views
                     }
                 }
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                throw;
             }
         }
 
@@ -355,6 +354,10 @@ namespace DMM_Line.Views
                 try
                 {
                     rawMeasurements = await vm.ReadHantekMeasurementBatchAsync(currentBatchSize, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return false;
                 }
                 catch (Exception ex)
                 {
@@ -584,6 +587,10 @@ namespace DMM_Line.Views
                     InstrumentKind.Hp3478A => await vm.ReadHpMeasurementAsync(cancellationToken),
                     _ => string.Empty
                 };
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return false;
             }
             catch (Exception ex)
             {
@@ -1417,16 +1424,49 @@ namespace DMM_Line.Views
 
         private static bool TryParseMeasurement(string rawMeasurement, out double numericValue)
         {
-            string normalized = rawMeasurement
-                .Trim()
-                .Replace(",", ".", StringComparison.Ordinal)
-                .Replace(" ", string.Empty, StringComparison.Ordinal);
+            foreach (string token in EnumerateMeasurementTokens(rawMeasurement))
+            {
+                string normalized = token
+                    .Trim()
+                    .Replace(",", ".", StringComparison.Ordinal)
+                    .Replace(" ", string.Empty, StringComparison.Ordinal);
 
-            return double.TryParse(
-                normalized,
-                System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowLeadingSign,
-                System.Globalization.CultureInfo.InvariantCulture,
-                out numericValue);
+                if (double.TryParse(
+                    normalized,
+                    System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowLeadingSign,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out numericValue))
+                {
+                    return true;
+                }
+            }
+
+            numericValue = 0d;
+            return false;
+        }
+
+        private static IEnumerable<string> EnumerateMeasurementTokens(string rawMeasurement)
+        {
+            if (string.IsNullOrWhiteSpace(rawMeasurement))
+            {
+                yield break;
+            }
+
+            string trimmed = rawMeasurement.Trim();
+
+            if (trimmed.Contains(',', StringComparison.Ordinal))
+            {
+                string[] values = trimmed.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+                for (int index = values.Length - 1; index >= 0; index--)
+                {
+                    yield return values[index];
+                }
+
+                yield break;
+            }
+
+            yield return trimmed;
         }
 
         private static string? GetSelectedContent(ComboBox comboBox)

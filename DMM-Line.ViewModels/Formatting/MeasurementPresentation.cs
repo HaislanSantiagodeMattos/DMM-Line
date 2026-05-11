@@ -23,7 +23,7 @@ namespace DMM_Line.ViewModels.Formatting
             string normalized = measurementType
                 .Trim()
                 .Replace("μ", GreekMu, StringComparison.Ordinal)
-                .Replace("u", GreekMu, StringComparison.Ordinal);
+                .Replace("µ", GreekMu, StringComparison.Ordinal);
 
             normalized = NormalizeExactType(normalized, "mV DC", $"{DcSymbol} mV DC");
             normalized = NormalizeExactType(normalized, "mV AC", $"{AcSymbol} mV AC");
@@ -42,7 +42,7 @@ namespace DMM_Line.ViewModels.Formatting
             normalized = NormalizePrefixedType(normalized, "2W Resistance", $"{OhmSymbol} 2W Resistance");
             normalized = NormalizePrefixedType(normalized, "4W Resistance", $"{OhmSymbol} 4W Resistance");
             normalized = NormalizePrefixedType(normalized, "Low Power Resistance", $"{OhmSymbol} Low Power Resistance");
-            normalized = NormalizePrefixedType(normalized, "Resistance", $"{OhmSymbol} Resistance");
+            normalized = NormalizePrefixedType(normalized, "Resistance", $"{OhmSymbol} Resistance", "2W Resistance", "4W Resistance", "Low Power Resistance");
             normalized = NormalizePrefixedType(normalized, "Frequency", $"{FrequencySymbol} Frequency");
             normalized = NormalizePrefixedType(normalized, "Capacitance", $"{CapacitanceSymbol} Capacitance");
             normalized = NormalizePrefixedType(normalized, "Continuity", $"{ContinuitySymbol}))) Continuity");

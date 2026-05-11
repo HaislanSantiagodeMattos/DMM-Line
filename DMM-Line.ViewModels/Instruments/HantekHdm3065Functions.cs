@@ -93,6 +93,23 @@ namespace DMM_Line.ViewModels.Instruments
             };
         }
 
+        public static string BuildFunctionSelectCommand(string function)
+        {
+            return $"SENS:FUNC \"{function}\"";
+        }
+
+        public static bool IsReportedFunctionMatch(string expectedFunction, string? reportedFunction)
+        {
+            if (string.IsNullOrWhiteSpace(expectedFunction) || string.IsNullOrWhiteSpace(reportedFunction))
+            {
+                return false;
+            }
+
+            string normalizedExpected = NormalizeFunctionToken(expectedFunction);
+            string normalizedReported = NormalizeFunctionToken(reportedFunction);
+            return string.Equals(normalizedExpected, normalizedReported, StringComparison.OrdinalIgnoreCase);
+        }
+
         public static bool SupportsNplc(string function)
         {
             return function is "VOLT:DC" or "CURR:DC" or "RES" or "FRES" or "TEMP";
@@ -116,9 +133,39 @@ namespace DMM_Line.ViewModels.Instruments
 
         public static string BuildRangeCommand(string function, string rangeLiteral)
         {
-            return function == "FREQ"
-                ? $"SENS:FREQ:VOLT:RANG {rangeLiteral}"
-                : $"SENS:{function}:RANG {rangeLiteral}";
+            return function switch
+            {
+                "VOLT:DC" => $"SENS:VOLT:DC:RANG {rangeLiteral}",
+                "VOLT:AC" => $"SENS:VOLT:AC:RANG {rangeLiteral}",
+                "CURR:DC" => $"SENS:CURR:DC:RANG {rangeLiteral}",
+                "CURR:AC" => $"SENS:CURR:AC:RANG {rangeLiteral}",
+                "RES" => $"SENS:RES:RANG {rangeLiteral}",
+                "FRES" => $"SENS:FRES:RANG {rangeLiteral}",
+                "CAP" => $"SENS:CAP:RANG {rangeLiteral}",
+                "FREQ" => $"SENS:FREQ:VOLT:RANG {rangeLiteral}",
+                _ => string.Empty
+            };
+        }
+
+        public static bool UsesDedicatedCurrentTerminal(string function, string? range)
+        {
+            return IsCurrentFunction(function) &&
+                   string.Equals(range, "10 A", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool IsCurrentFunction(string function)
+        {
+            return function is "CURR:DC" or "CURR:AC";
+        }
+
+        public static string BuildCurrentTerminalCommand(string function, int terminal)
+        {
+            return $"SENS:{function}:TERM {terminal}";
+        }
+
+        public static string GetCurrentTerminalQueryCommand(string function)
+        {
+            return $"SENS:{function}:TERM?";
         }
 
         public static bool TryConvertRangeToScpiValue(string range, out string numericRange)
@@ -236,6 +283,31 @@ namespace DMM_Line.ViewModels.Instruments
         {
             return !string.IsNullOrWhiteSpace(source) &&
                    source.Contains(fragment, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string NormalizeFunctionToken(string function)
+        {
+            string normalized = function
+                .Trim()
+                .Trim('"')
+                .Replace("[:DC]", ":DC", StringComparison.OrdinalIgnoreCase)
+                .Replace("VOLTAGE", "VOLT", StringComparison.OrdinalIgnoreCase)
+                .Replace("CURRENT", "CURR", StringComparison.OrdinalIgnoreCase)
+                .Replace("RESISTANCE", "RES", StringComparison.OrdinalIgnoreCase)
+                .Replace("FRESISTANCE", "FRES", StringComparison.OrdinalIgnoreCase)
+                .Replace("FREQUENCY", "FREQ", StringComparison.OrdinalIgnoreCase)
+                .Replace("CAPACITANCE", "CAP", StringComparison.OrdinalIgnoreCase)
+                .Replace("CONTINUITY", "CONT", StringComparison.OrdinalIgnoreCase)
+                .Replace("DIODE", "DIOD", StringComparison.OrdinalIgnoreCase)
+                .Replace("TEMPERATURE", "TEMP", StringComparison.OrdinalIgnoreCase)
+                .Replace(" ", string.Empty, StringComparison.Ordinal);
+
+            return normalized.ToUpperInvariant() switch
+            {
+                "VOLT" => "VOLT:DC",
+                "CURR" => "CURR:DC",
+                _ => normalized
+            };
         }
     }
 }
