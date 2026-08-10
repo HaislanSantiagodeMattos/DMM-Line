@@ -1428,37 +1428,58 @@ namespace DMM_Line.ViewModels.Pages
                 numericSamples);
         }
 
-        private static bool TryParseEngineeringValue(string text, out double value)
+        private static bool TryParseEngineeringValue(string? text, out double value)
         {
             value = 0d;
-            string[] tokens = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (tokens.Length == 0 ||
-                !double.TryParse(tokens[0].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double numericValue))
+            if (string.IsNullOrWhiteSpace(text))
             {
                 return false;
             }
 
-            string suffix = tokens.Length > 1 ? tokens[1].ToLowerInvariant() : string.Empty;
+            string normalized = text
+                .Trim()
+                .Replace("Î¼", "µ", StringComparison.Ordinal)
+                .Replace("Âµ", "µ", StringComparison.Ordinal)
+                .Replace("μ", "µ", StringComparison.Ordinal)
+                .Replace("Ω", "ohm", StringComparison.Ordinal)
+                .Replace("Ω", "ohm", StringComparison.Ordinal)
+                .Replace(" ", string.Empty, StringComparison.Ordinal);
+
+            int splitIndex = 0;
+            while (splitIndex < normalized.Length &&
+                   (char.IsDigit(normalized[splitIndex]) ||
+                    normalized[splitIndex] is '+' or '-' or '.' or ','))
+            {
+                splitIndex++;
+            }
+
+            if (splitIndex == 0)
+            {
+                return false;
+            }
+
+            string numberToken = normalized[..splitIndex].Replace(',', '.');
+            string suffix = normalized[splitIndex..].ToLowerInvariant();
+
+            if (!double.TryParse(numberToken, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
+            {
+                return false;
+            }
+
             double multiplier = suffix switch
             {
-                "uv" => 1e-6,
-                "mv" => 1e-3,
-                "v" => 1d,
-                "ua" => 1e-6,
-                "ma" => 1e-3,
-                "a" => 1d,
-                "ohm" => 1d,
-                "kohm" => 1e3,
-                "mohm" => 1e6,
+                "uv" or "ua" or "uf" => 1e-6,
+                "µv" or "µa" or "µf" => 1e-6,
+                "mv" or "ma" => 1e-3,
+                "kv" or "ka" or "khz" or "kohm" => 1e3,
+                "mhz" or "mohm" => 1e6,
                 "nf" => 1e-9,
-                "uf" => 1e-6,
-                "hz" => 1d,
-                "khz" => 1e3,
-                "mhz" => 1e6,
+                "pf" => 1e-12,
+                "v" or "a" or "f" or "hz" or "ohm" or "" => 1d,
                 _ => 1d
             };
 
-            value = numericValue * multiplier;
+            value = parsed * multiplier;
             return true;
         }
 
@@ -1728,7 +1749,7 @@ namespace DMM_Line.ViewModels.Pages
                 "µA" or "mA" => "A",
                 "pF" or "nF" or "µF" => "F",
                 "kHz" or "MHz" => "Hz",
-                "kΩ" or "MΩ" or "kO" or "MO" => "Ω",
+                "kΩ" or "MΩ" or "kO" or "MO" or "ohm" or "O" => "Ω",
                 _ => normalized
             };
         }
@@ -1947,9 +1968,9 @@ namespace DMM_Line.ViewModels.Pages
                 "A" => reference < 1e-3 ? new DisplayScale("µA", 1e6) :
                        reference < 1d ? new DisplayScale("mA", 1e3) :
                        new DisplayScale("A", 1d),
-                "O" or "ohm" => reference >= 1e6 ? new DisplayScale("MO", 1e-6) :
-                                reference >= 1e3 ? new DisplayScale("kO", 1e-3) :
-                                new DisplayScale("O", 1d),
+                "Ω" => reference >= 1e6 ? new DisplayScale("MΩ", 1e-6) :
+                       reference >= 1e3 ? new DisplayScale("kΩ", 1e-3) :
+                       new DisplayScale("Ω", 1d),
                 "F" => reference < 1e-9 ? new DisplayScale("pF", 1e12) :
                        reference < 1e-6 ? new DisplayScale("nF", 1e9) :
                        reference < 1e-3 ? new DisplayScale("µF", 1e6) :

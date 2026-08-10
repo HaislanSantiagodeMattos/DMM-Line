@@ -602,7 +602,7 @@ namespace DMM_Line.Infrastructure.Instruments
                 yield return trimmed;
             }
 
-            foreach (string resource in VisaSession.FindResources("?*INSTR", "?*SOCKET"))
+            foreach (string resource in VisaSession.FindResources("USB?*INSTR", "?*SOCKET"))
             {
                 if (!string.Equals(resource, trimmed, StringComparison.OrdinalIgnoreCase))
                 {

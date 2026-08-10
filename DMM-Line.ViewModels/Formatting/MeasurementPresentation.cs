@@ -62,10 +62,17 @@ namespace DMM_Line.ViewModels.Formatting
             string normalizedType = NormalizeMeasurementType(measurementType);
             string normalizedUnit = NormalizeUnit(unit);
 
-            if (normalizedUnit.StartsWith($"{DcSymbol} ", StringComparison.Ordinal) ||
+            if (normalizedUnit.StartsWith($"{DcSymbol}{AcSymbol} ", StringComparison.Ordinal) ||
+                normalizedUnit.StartsWith($"{DcSymbol} ", StringComparison.Ordinal) ||
                 normalizedUnit.StartsWith($"{AcSymbol} ", StringComparison.Ordinal))
             {
                 return normalizedUnit;
+            }
+
+            if (normalizedType.Contains("V DC+AC", StringComparison.OrdinalIgnoreCase) ||
+                normalizedType.Contains("A DC+AC", StringComparison.OrdinalIgnoreCase))
+            {
+                return $"{DcSymbol}{AcSymbol} {normalizedUnit}";
             }
 
             if (normalizedType.Contains("V DC", StringComparison.OrdinalIgnoreCase) ||

@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:DMM_Line.Controls"
              xmlns:viewModels="clr-namespace:DMM_Line.ViewModels.Pages;assembly=DMM-Line.ViewModels"
              xmlns:scottplot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
              mc:Ignorable="d"
@@ -690,12 +691,11 @@
                                     BorderThickness="1"
                                     CornerRadius="10"
                                     d:Background="#FFF0F5FC">
-                                <TextBlock x:Name="txt_AcquisitionElapsedValue"
-                                           FontFamily="{StaticResource AppDigitalMonoFont}"
-                                           FontSize="20"
-                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                           d:Text="00:12:43"
-                                           Text="{Binding ElapsedValue}" />
+                                <controls:SevenSegmentText x:Name="txt_AcquisitionElapsedValue"
+                                                           FontSize="20"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                           d:Text="00:12:43"
+                                                           Text="{Binding ElapsedValue}" FontWeight="Bold" />
                             </Border>
                         </StackPanel>
                     </Grid>
@@ -753,13 +753,13 @@
                                            Opacity="0.92"
                                            d:Text="HDM3065"
                                            Text="{Binding HantekDisplayHeader}" />
-                                        <TextBlock x:Name="txt_DisplayMode"
-                                           Margin="12,0,0,0"
-                                           FontFamily="{StaticResource AppDigitalMonoFont}"
-                                           FontSize="20"
-                                           Foreground="#FF5CB6FF"
-                                           d:Text="VDC"
-                                           Text="{Binding HantekDisplayMode}" />
+                                        <controls:SevenSegmentText x:Name="txt_DisplayMode"
+                                                                   DisplayStyle="FourteenSegment"
+                                                                   Margin="12,0,0,0"
+                                                                   FontSize="20"
+                                                                   Foreground="#FF5CB6FF"
+                                                                   d:Text="VDC"
+                                                                   Text="{Binding HantekDisplayMode}" />
                                         <TextBlock x:Name="txt_DisplayRange"
                                            Margin="12,2,0,0"
                                            HorizontalAlignment="Right"
@@ -773,20 +773,19 @@
                                        Margin="0,10,0,0"
                                        LastChildFill="False"
                                        VerticalAlignment="Center">
-                                        <TextBlock x:Name="txt_DisplayValue"
-                                           FontFamily="{StaticResource AppDigitalMonoFont}"
-                                           FontSize="42"
-                                           FontWeight="SemiBold"
-                                           Foreground="#FF68C0FF"
-                                           d:Text="100.086"
-                                           Text="{Binding HantekDisplayValue}" />
-                                        <TextBlock x:Name="txt_DisplayUnit"
-                                           Margin="12,14,0,0"
-                                           FontFamily="{StaticResource AppDigitalMonoFont}"
-                                           FontSize="22"
-                                           Foreground="#FF8ED1FF"
-                                           d:Text="V"
-                                           Text="{Binding HantekDisplayUnit}" />
+                                        <controls:SevenSegmentText x:Name="txt_DisplayValue"
+                                                                   FontSize="32"
+                                                                   FontWeight="Normal"
+                                                                   Foreground="#FF68C0FF"
+                                                                   d:Text="100.086"
+                                                                   Text="{Binding HantekDisplayValue}" />
+                                        <controls:SevenSegmentText x:Name="txt_DisplayUnit"
+                                                                   DisplayStyle="FourteenSegment"
+                                                                   Margin="12,14,0,0"
+                                                                   FontSize="22"
+                                                                   Foreground="#FF8ED1FF"
+                                                                   d:Text="V"
+                                                                   Text="{Binding HantekDisplayUnit}" />
                                     </DockPanel>
 
                                     <TextBlock x:Name="txt_DisplayStatus"
@@ -816,12 +815,11 @@
                                         BorderBrush="#FF1F344A"
                                         BorderThickness="1"
                                         CornerRadius="10">
-                                            <TextBlock x:Name="txt_ElapsedValue"
-                                               FontFamily="{StaticResource AppDigitalMonoFont}"
-                                               FontSize="20"
-                                               Foreground="#FF8ED1FF"
-                                               d:Text="00:12:43"
-                                               Text="{Binding ElapsedValue}" />
+                                            <controls:SevenSegmentText x:Name="txt_ElapsedValue"
+                                                                       FontSize="20"
+                                                                       Foreground="#FF8ED1FF"
+                                                                       d:Text="00:12:43"
+                                                                       Text="{Binding ElapsedValue}" />
                                         </Border>
                                     </StackPanel>
                                 </Grid>
@@ -854,13 +852,13 @@
                                            Opacity="0.92"
                                            d:Text="HP 3478A"
                                            Text="{Binding HpDisplayHeader}" />
-                                        <TextBlock x:Name="txt_DisplayModeHp"
-                                           Margin="12,0,0,0"
-                                           FontFamily="{StaticResource AppDigitalMonoFont}"
-                                           FontSize="20"
-                                           Foreground="#FF5CB6FF"
-                                           d:Text="VDC"
-                                           Text="{Binding HpDisplayMode}" />
+                                        <controls:SevenSegmentText x:Name="txt_DisplayModeHp"
+                                                                   DisplayStyle="FourteenSegment"
+                                                                   Margin="12,0,0,0"
+                                                                   FontSize="20"
+                                                                   Foreground="#FF5CB6FF"
+                                                                   d:Text="VDC"
+                                                                   Text="{Binding HpDisplayMode}" />
                                         <TextBlock x:Name="txt_DisplayRangeHp"
                                            Margin="12,2,0,0"
                                            HorizontalAlignment="Right"
@@ -874,20 +872,19 @@
                                        Margin="0,10,0,0"
                                        LastChildFill="False"
                                        VerticalAlignment="Center">
-                                        <TextBlock x:Name="txt_DisplayValueHp"
-                                           FontFamily="{StaticResource AppDigitalMonoFont}"
-                                           FontSize="42"
-                                           FontWeight="SemiBold"
-                                           Foreground="#FF68C0FF"
-                                           d:Text="100.214"
-                                           Text="{Binding HpDisplayValue}" />
-                                        <TextBlock x:Name="txt_DisplayUnitHp"
-                                           Margin="12,14,0,0"
-                                           FontFamily="{StaticResource AppDigitalMonoFont}"
-                                           FontSize="22"
-                                           Foreground="#FF8ED1FF"
-                                           d:Text="V"
-                                           Text="{Binding HpDisplayUnit}" />
+                                        <controls:SevenSegmentText x:Name="txt_DisplayValueHp"
+                                                                   FontSize="32"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="#FF68C0FF"
+                                                                   d:Text="100.214"
+                                                                   Text="{Binding HpDisplayValue}" />
+                                        <controls:SevenSegmentText x:Name="txt_DisplayUnitHp"
+                                                                   DisplayStyle="FourteenSegment"
+                                                                   Margin="12,14,0,0"
+                                                                   FontSize="22"
+                                                                   Foreground="#FF8ED1FF"
+                                                                   d:Text="V"
+                                                                   Text="{Binding HpDisplayUnit}" />
                                     </DockPanel>
 
                                     <TextBlock x:Name="txt_DisplayStatusHp"
@@ -917,12 +914,11 @@
                                         BorderBrush="#FF1F344A"
                                         BorderThickness="1"
                                         CornerRadius="10">
-                                            <TextBlock x:Name="txt_ElapsedValueHp"
-                                               FontFamily="{StaticResource AppDigitalMonoFont}"
-                                               FontSize="20"
-                                               Foreground="#FF8ED1FF"
-                                               d:Text="00:12:43"
-                                               Text="{Binding ElapsedValue}" />
+                                            <controls:SevenSegmentText x:Name="txt_ElapsedValueHp"
+                                                                       FontSize="20"
+                                                                       Foreground="#FF8ED1FF"
+                                                                       d:Text="00:12:43"
+                                                                       Text="{Binding ElapsedValue}" />
                                         </Border>
                                     </StackPanel>
                                 </Grid>
@@ -953,12 +949,12 @@
                                                    Foreground="#FF9ED4FF"
                                                    Opacity="0.92"
                                                    Text="{Binding Ty720DisplayHeader}" />
-                                        <TextBlock x:Name="txt_DisplayModeTy720"
-                                                   Margin="12,0,0,0"
-                                                   FontFamily="{StaticResource AppDigitalMonoFont}"
-                                                   FontSize="20"
-                                                   Foreground="#FF5CB6FF"
-                                                   Text="{Binding Ty720DisplayMode}" />
+                                        <controls:SevenSegmentText x:Name="txt_DisplayModeTy720"
+                                                                   DisplayStyle="FourteenSegment"
+                                                                   Margin="12,0,0,0"
+                                                                   FontSize="20"
+                                                                   Foreground="#FF5CB6FF"
+                                                                   Text="{Binding Ty720DisplayMode}" />
                                         <TextBlock x:Name="txt_DisplayRangeTy720"
                                                    Margin="12,2,0,0"
                                                    HorizontalAlignment="Right"
@@ -971,18 +967,17 @@
                                                Margin="0,10,0,0"
                                                LastChildFill="False"
                                                VerticalAlignment="Center">
-                                        <TextBlock x:Name="txt_DisplayValueTy720"
-                                                   FontFamily="{StaticResource AppDigitalMonoFont}"
-                                                   FontSize="42"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="#FF68C0FF"
-                                                   Text="{Binding Ty720DisplayValue}" />
-                                        <TextBlock x:Name="txt_DisplayUnitTy720"
-                                                   Margin="12,14,0,0"
-                                                   FontFamily="{StaticResource AppDigitalMonoFont}"
-                                                   FontSize="22"
-                                                   Foreground="#FF8ED1FF"
-                                                   Text="{Binding Ty720DisplayUnit}" />
+                                        <controls:SevenSegmentText x:Name="txt_DisplayValueTy720"
+                                                                   FontSize="32"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="#FF68C0FF"
+                                                                   Text="{Binding Ty720DisplayValue}" />
+                                        <controls:SevenSegmentText x:Name="txt_DisplayUnitTy720"
+                                                                   DisplayStyle="FourteenSegment"
+                                                                   Margin="12,14,0,0"
+                                                                   FontSize="22"
+                                                                   Foreground="#FF8ED1FF"
+                                                                   Text="{Binding Ty720DisplayUnit}" />
                                     </DockPanel>
                                     <TextBlock x:Name="txt_DisplayStatusTy720"
                                                Grid.Row="2"
@@ -1039,12 +1034,11 @@
                                 Background="{DynamicResource ShellStatusPanelBackgroundBrush}"
                                 CornerRadius="12"
                                 d:Background="#FFF0F5FC">
-                            <TextBlock x:Name="txt_ElapsedValueChart"
-                                       FontFamily="{StaticResource AppDigitalMonoFont}"
-                                       FontSize="20"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                       d:Text="00:12:43"
-                                       Text="{Binding ElapsedValue}" />
+                            <controls:SevenSegmentText x:Name="txt_ElapsedValueChart"
+                                                       FontSize="20"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                       d:Text="00:12:43"
+                                                       Text="{Binding ElapsedValue}" />
                         </Border>
                     </StackPanel>
                 </Grid>
@@ -1065,25 +1059,10 @@
                             BorderBrush="{DynamicResource ShellPaneBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="12"
-                            Padding="12" Grid.ColumnSpan="2" Margin="0,0,5,0">
+                            Padding="4" Grid.ColumnSpan="2" Margin="0,0,5,0">
                         <Grid x:Name="grid_SignalPlot"
                               VerticalAlignment="Stretch">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <Label x:Name="txt_SignalPlotTitle"
-                                   Margin="0,0,0,10"
-                                   Padding="0"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                   d:Content="Gráfico cartesiano"
-                                   Content="{Binding SignalTab}" />
-
                             <scottplot:WpfPlot x:Name="plot_Signal"
-                                               Grid.Row="1"
                                                MinHeight="260"
                                                VerticalAlignment="Stretch"
                                                Focusable="True"

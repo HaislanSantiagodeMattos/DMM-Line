@@ -33,8 +33,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Remove="Assets\Fonts\digital-7 %28mono italic%29.ttf" />
-    <None Remove="Assets\Fonts\digital-7 %28mono%29.ttf" />
     <None Remove="Assets\Images\dmm_logo1_48x96.ico" />
     <None Remove="Assets\Images\dmm_logo2.png" />
     <None Remove="Assets\Images\HP3478A_2.jpg" />
@@ -58,12 +56,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\Fonts\digital-7 (mono italic).ttf">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Assets\Fonts\digital-7 (mono).ttf">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Resource>
     <Resource Include="Assets\Images\dmm_logo1_64x128.ico" />
     <Resource Include="Assets\Images\dmm_logo2.png" />
     <Resource Include="Assets\Images\Hantek3065.png" />

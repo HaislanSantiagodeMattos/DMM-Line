@@ -1168,6 +1168,7 @@ namespace DMM_Line.ViewModels.Pages
                 .Trim()
                 .Replace("Î¼", "µ", StringComparison.Ordinal)
                 .Replace("Âµ", "µ", StringComparison.Ordinal)
+                .Replace("μ", "µ", StringComparison.Ordinal)
                 .Replace("Ω", "ohm", StringComparison.Ordinal)
                 .Replace("Ω", "ohm", StringComparison.Ordinal)
                 .Replace(" ", string.Empty, StringComparison.Ordinal);

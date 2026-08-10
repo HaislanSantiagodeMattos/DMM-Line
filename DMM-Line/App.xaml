@@ -27,7 +27,6 @@
             <SolidColorBrush x:Key="ShellTabHeaderSelectedForegroundBrush" Color="#FF1E293B" />
             <BitmapImage x:Key="ShellLogoImageSource"
                          UriSource="pack://application:,,,/DMM-Line;component/Assets/Images/Logo_450.png" />
-            <FontFamily x:Key="AppDigitalMonoFont">pack://application:,,,/Assets/Fonts/#Digital-7 Mono</FontFamily>
 
             <Style TargetType="TabItem">
                 <Setter Property="Panel.ZIndex"
