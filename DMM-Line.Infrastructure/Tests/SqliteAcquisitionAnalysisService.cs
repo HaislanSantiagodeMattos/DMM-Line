@@ -1,12 +1,18 @@
 using DMM_Line.Common.Instruments;
 using DMM_Line.Common.Measurements;
 using DMM_Line.Common.Tests;
+using DMM_Line.Infrastructure.Data;
 using Microsoft.Data.Sqlite;
 
 namespace DMM_Line.Infrastructure.Tests
 {
     public sealed class SqliteAcquisitionAnalysisService : IAcquisitionAnalysisService
     {
+        public SqliteAcquisitionAnalysisService()
+        {
+            SqliteProviderInitializer.EnsureInitialized();
+        }
+
         public async Task<AcquisitionAnalysisDocument> LoadAsync(string filePath, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(filePath))

@@ -1,12 +1,18 @@
 using System.Threading.Channels;
 using DMM_Line.Common.Instruments;
 using DMM_Line.Common.Tests;
+using DMM_Line.Infrastructure.Data;
 using Microsoft.Data.Sqlite;
 
 namespace DMM_Line.Infrastructure.Tests
 {
     public sealed class SqliteAcquisitionTestFileService : IAcquisitionTestFileService
     {
+        public SqliteAcquisitionTestFileService()
+        {
+            SqliteProviderInitializer.EnsureInitialized();
+        }
+
         public async Task<IAcquisitionTestSession> CreateSessionAsync(
             string filePath,
             HantekTestConfiguration hantekConfiguration,

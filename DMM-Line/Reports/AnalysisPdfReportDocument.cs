@@ -151,6 +151,7 @@ namespace DMM_Line.Reports
 
         private void RenderCard(string cardTitle, byte[]? chartBytes, IReadOnlyList<AnalysisPdfReportMetric> metrics, bool includeSectionGap)
         {
+            SKCanvas canvas = _canvas ?? throw new InvalidOperationException("A PDF page must be initialized before rendering a card.");
             using SKImage? image = LoadImage(chartBytes);
             float availablePageHeight = GetAvailableContentHeight();
             float cardHeight = MeasureFigureCardHeight(cardTitle, image, metrics, availablePageHeight);
@@ -165,7 +166,7 @@ namespace DMM_Line.Reports
             float y = rect.Top + CardPadding + 16f;
 
             using SKPaint titlePaint = CreateTextPaint(13f, AccentColor, true);
-            _canvas!.DrawText(cardTitle, x, y, titlePaint);
+            canvas.DrawText(cardTitle, x, y, titlePaint);
             y += 14f;
 
             if (image is not null)
@@ -181,16 +182,16 @@ namespace DMM_Line.Reports
 
                 using SKPaint imageFrameFillPaint = new() { Color = WhiteColor, Style = SKPaintStyle.Fill, IsAntialias = true };
                 using SKPaint imageFrameBorderPaint = new() { Color = BorderColor, Style = SKPaintStyle.Stroke, StrokeWidth = 1f, IsAntialias = true };
-                _canvas.DrawRect(imageRect, imageFrameFillPaint);
-                _canvas.DrawRect(imageRect, imageFrameBorderPaint);
-                _canvas.DrawImage(image, imageRect);
+                canvas.DrawRect(imageRect, imageFrameFillPaint);
+                canvas.DrawRect(imageRect, imageFrameBorderPaint);
+                canvas.DrawImage(image, imageRect);
                 y = imageRect.Bottom + 12f;
             }
             else
             {
                 y += 10f;
                 using SKPaint emptyPaint = CreateTextPaint(10f, LightTextColor, false);
-                _canvas.DrawText(GetNoChartText(), x, y, emptyPaint);
+                canvas.DrawText(GetNoChartText(), x, y, emptyPaint);
                 y += 18f;
             }
 
@@ -461,11 +462,12 @@ namespace DMM_Line.Reports
 
         private void DrawSectionHeading(string text, SKColor color)
         {
+            SKCanvas canvas = _canvas ?? throw new InvalidOperationException("A PDF page must be initialized before rendering a section heading.");
             using SKPaint titlePaint = CreateTextPaint(14f, color, true);
             using SKPaint dividerPaint = new() { Color = color, Style = SKPaintStyle.Stroke, StrokeWidth = 1.6f, IsAntialias = true };
 
-            _canvas!.DrawText(text, Margin, _cursorY + 15f, titlePaint);
-            _canvas.DrawLine(Margin, _cursorY + 24f, PageWidth - Margin, _cursorY + 24f, dividerPaint);
+            canvas.DrawText(text, Margin, _cursorY + 15f, titlePaint);
+            canvas.DrawLine(Margin, _cursorY + 24f, PageWidth - Margin, _cursorY + 24f, dividerPaint);
             _cursorY += 34f;
         }
 

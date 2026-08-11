@@ -1,5 +1,7 @@
 using Microsoft.Data.Sqlite;
 
+SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
+
 var folder = args.Length > 0
     ? args[0]
     : @"C:\Users\haisl\Documents\DMM-Line\Test";
