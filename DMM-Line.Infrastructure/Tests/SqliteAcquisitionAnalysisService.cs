@@ -1,4 +1,5 @@
 using DMM_Line.Common.Instruments;
+using DMM_Line.Common.Measurements;
 using DMM_Line.Common.Tests;
 using Microsoft.Data.Sqlite;
 
@@ -250,14 +251,7 @@ namespace DMM_Line.Infrastructure.Tests
             }
 
             double value = reader.GetDouble(ordinal);
-            return IsUsableNumericValue(value) ? value : null;
-        }
-
-        private static bool IsUsableNumericValue(double value)
-        {
-            return !double.IsNaN(value) &&
-                   !double.IsInfinity(value) &&
-                   Math.Abs(value) < 1e30d;
+            return MeasurementNumeric.IsUsable(value) ? value : null;
         }
     }
 }

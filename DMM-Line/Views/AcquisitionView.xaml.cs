@@ -238,6 +238,11 @@ namespace DMM_Line.Views
                     "Aquisição rápida indisponível. Alternando para o modo de leitura unitária.");
             }
 
+            if (channel.Kind == InstrumentKind.HantekHdm3065)
+            {
+                await vm.PrepareHantekSingleReadAsync(cancellationToken);
+            }
+
             await RunStandardChannelLoopAsync(vm, channel, configuredDuration, cancellationToken);
 
 #if false
@@ -616,24 +621,7 @@ namespace DMM_Line.Views
             DateTime sampleTime = DateTime.Now;
             double sampleSeconds = elapsed.TotalSeconds;
 
-            lock (_plotLock)
-            {
-                if (channel.Kind == InstrumentKind.HantekHdm3065)
-                {
-                    _hantekXs.Add(sampleSeconds);
-                    _hantekYs.Add(numericValue);
-                }
-                else if (channel.Kind == InstrumentKind.YokogawaTy720)
-                {
-                    _ty720Xs.Add(sampleSeconds);
-                    _ty720Ys.Add(numericValue);
-                }
-                else
-                {
-                    _hpXs.Add(sampleSeconds);
-                    _hpYs.Add(numericValue);
-                }
-            }
+            AddPlotSample(vm, channel.Kind, rawMeasurement, numericValue, sampleSeconds);
 
             lock (_pendingSamplesLock)
             {
@@ -690,24 +678,7 @@ namespace DMM_Line.Views
             DateTime sampleTime = DateTime.Now;
             double sampleSeconds = elapsed.TotalSeconds;
 
-            lock (_plotLock)
-            {
-                if (kind == InstrumentKind.HantekHdm3065)
-                {
-                    _hantekXs.Add(sampleSeconds);
-                    _hantekYs.Add(numericValue);
-                }
-                else if (kind == InstrumentKind.YokogawaTy720)
-                {
-                    _ty720Xs.Add(sampleSeconds);
-                    _ty720Ys.Add(numericValue);
-                }
-                else
-                {
-                    _hpXs.Add(sampleSeconds);
-                    _hpYs.Add(numericValue);
-                }
-            }
+            AddPlotSample(vm, kind, rawMeasurement, numericValue, sampleSeconds);
 
             lock (_pendingSamplesLock)
             {
@@ -737,6 +708,38 @@ namespace DMM_Line.Views
             }
 
             return true;
+        }
+
+        private void AddPlotSample(
+            AcquisitionViewModel vm,
+            InstrumentKind kind,
+            string rawMeasurement,
+            double numericValue,
+            double sampleSeconds)
+        {
+            if (!vm.TryGetPlotValue(kind, rawMeasurement, numericValue, out double plotValue))
+            {
+                return;
+            }
+
+            lock (_plotLock)
+            {
+                if (kind == InstrumentKind.HantekHdm3065)
+                {
+                    _hantekXs.Add(sampleSeconds);
+                    _hantekYs.Add(plotValue);
+                }
+                else if (kind == InstrumentKind.YokogawaTy720)
+                {
+                    _ty720Xs.Add(sampleSeconds);
+                    _ty720Ys.Add(plotValue);
+                }
+                else
+                {
+                    _hpXs.Add(sampleSeconds);
+                    _hpYs.Add(plotValue);
+                }
+            }
         }
 
         private async void AcquisitionConfiguration_SelectionChanged(object sender, SelectionChangedEventArgs e)

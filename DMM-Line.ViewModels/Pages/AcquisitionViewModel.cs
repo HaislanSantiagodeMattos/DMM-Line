@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using DMM_Line.Common.Instruments;
+using DMM_Line.Common.Measurements;
 using DMM_Line.Common.Tests;
 using DMM_Line.Common.Workspace;
 using DMM_Line.ViewModels.Formatting;
@@ -472,6 +473,41 @@ namespace DMM_Line.ViewModels.Pages
             return ResolveStorageUnit(measurementType);
         }
 
+        public bool TryGetPlotValue(
+            InstrumentKind kind,
+            string rawMeasurement,
+            double numericValue,
+            out double plotValue)
+        {
+            plotValue = 0d;
+            if (!MeasurementNumeric.IsUsable(numericValue))
+            {
+                return false;
+            }
+
+            if (kind == InstrumentKind.YokogawaTy720 &&
+                Ty720Functions.TryParseRealtimeReading(rawMeasurement, out Ty720RealtimeReading tyReading))
+            {
+                if (string.Equals(tyReading.StatusCode, "O", StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                plotValue = Ty720Functions.GetDisplayValue(
+                    tyReading,
+                    SelectedTy720MeasurementType,
+                    out _);
+                return MeasurementNumeric.IsUsable(plotValue);
+            }
+
+            string measurementType = GetMeasurementType(kind) ?? string.Empty;
+            string baseUnit = ResolveStorageUnit(measurementType);
+            string? configuredRange = GetConfiguredRangeForInstrument(kind);
+            DisplayScale scale = ResolveDisplayScale(baseUnit, numericValue, configuredRange);
+            plotValue = numericValue * scale.Multiplier;
+            return MeasurementNumeric.IsUsable(plotValue);
+        }
+
         public async Task ApplyHantekConfigurationAsync(string? nplc, string? sampleRate, string? measurementType, string? range)
         {
             if (!IsHantekConnected || _instrumentConnectionService is null)
@@ -586,6 +622,19 @@ namespace DMM_Line.ViewModels.Pages
                 InstrumentKind.HantekHdm3065,
                 "READ?",
                 CalculateHantekReadTimeoutMilliseconds(),
+                cancellationToken);
+        }
+
+        public async Task PrepareHantekSingleReadAsync(CancellationToken cancellationToken = default)
+        {
+            if (!IsHantekConnected || _instrumentConnectionService is null)
+            {
+                throw new InvalidOperationException("HDM3065 não conectado.");
+            }
+
+            await _instrumentConnectionService.WriteAsync(
+                InstrumentKind.HantekHdm3065,
+                "ABOR;:TRIG:SOUR IMM;COUN 1;:SAMP:COUN 1",
                 cancellationToken);
         }
 

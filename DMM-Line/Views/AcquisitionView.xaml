@@ -997,7 +997,7 @@
         <ui:Card x:Name="card_ChartWorkspace"
                  Grid.Row="2"
                  Margin="0,8,0,0"
-                 Padding="20"
+                 Padding="8"
                  HorizontalContentAlignment="Stretch"
                  VerticalAlignment="Stretch"
                  VerticalContentAlignment="Stretch"
@@ -1005,61 +1005,23 @@
                  d:BorderBrush="#FFD6E0EA">
             <Grid x:Name="grid_ChartWorkspace"
                   VerticalAlignment="Stretch">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <Grid x:Name="grid_ChartHeader">
-                    <Label x:Name="txt_ChartTitle"
-                           Padding="0"
-                           FontSize="18"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                           d:Content="Análise gráfica"
-                           Content="{Binding ChartTitle}" />
-
-                    <StackPanel x:Name="sp_ChartElapsedLegacy"
-                                Grid.Column="1"
-                                HorizontalAlignment="Right"
-                                Visibility="Collapsed">
-                        <TextBlock x:Name="txt_ElapsedLabelChart"
-                                   HorizontalAlignment="Right"
-                                   Opacity="0.72"
-                                   d:Text="Cronômetro"
-                                   Text="{Binding ElapsedLabel}" />
-                        <Border x:Name="border_ElapsedTimerChart"
-                                Margin="0,6,0,0"
-                                Padding="12,8"
-                                Background="{DynamicResource ShellStatusPanelBackgroundBrush}"
-                                CornerRadius="12"
-                                d:Background="#FFF0F5FC">
-                            <controls:SevenSegmentText x:Name="txt_ElapsedValueChart"
-                                                       FontSize="20"
-                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                       d:Text="00:12:43"
-                                                       Text="{Binding ElapsedValue}" />
-                        </Border>
-                    </StackPanel>
-                </Grid>
-
                 <Grid x:Name="grid_Plots"
-                      Grid.Row="1"
-                      Margin="0,16,0,0"
+                      HorizontalAlignment="Stretch"
                       VerticalAlignment="Stretch">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="836*" />
-                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="8" />
                         <ColumnDefinition Width="380*" />
                     </Grid.ColumnDefinitions>
 
                     <Border x:Name="border_SignalPlotHost"
+                            Grid.Column="0"
                             MinHeight="320"
                             Background="{DynamicResource ShellContentBackgroundBrush}"
                             BorderBrush="{DynamicResource ShellPaneBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="12"
-                            Padding="4" Grid.ColumnSpan="2" Margin="0,0,5,0">
+                            Padding="4">
                         <Grid x:Name="grid_SignalPlot"
                               VerticalAlignment="Stretch">
                             <scottplot:WpfPlot x:Name="plot_Signal"
@@ -1096,6 +1058,8 @@
                                         Margin="0,14,0,0"
                                         Background="Transparent"
                                         BorderThickness="0"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
                                         VerticalAlignment="Stretch">
                                 <TabItem x:Name="tab_HantekSamples"
                                          IsEnabled="{Binding IsHantekConnected}"

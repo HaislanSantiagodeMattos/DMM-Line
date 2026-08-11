@@ -189,9 +189,18 @@ namespace DMM_Line.ViewModels.Instruments
             string? configuredMeasurementType,
             out string displayUnit)
         {
+            double value = GetDisplayValue(reading, configuredMeasurementType, out displayUnit);
+            return value.ToString("0.000###", CultureInfo.InvariantCulture);
+        }
+
+        public static double GetDisplayValue(
+            Ty720RealtimeReading reading,
+            string? configuredMeasurementType,
+            out string displayUnit)
+        {
             (double value, string unit) = ResolveDisplayQuantity(reading, configuredMeasurementType);
             displayUnit = unit;
-            return value.ToString("0.000###", CultureInfo.InvariantCulture);
+            return value;
         }
 
         public static string GetMeasurementLabel(string? configuredMeasurementType, Ty720RealtimeReading reading)
