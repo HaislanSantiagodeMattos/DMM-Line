@@ -39,8 +39,8 @@
           Background="{DynamicResource ShellWindowBackgroundBrush}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="220" />
-            <ColumnDefinition Width="24" />
-            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="5" />
+            <ColumnDefinition />
         </Grid.ColumnDefinitions>
 
         <Border x:Name="border_NavigationPane"

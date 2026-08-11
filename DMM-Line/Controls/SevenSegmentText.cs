@@ -206,6 +206,13 @@ namespace DMM_Line.Controls
                 typeof(SevenSegmentText),
                 new FrameworkPropertyMetadata(SegmentDisplayStyle.SevenSegment, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
 
+        public static readonly DependencyProperty ElectricalSuffixScaleProperty =
+            DependencyProperty.Register(
+                nameof(ElectricalSuffixScale),
+                typeof(double),
+                typeof(SevenSegmentText),
+                new FrameworkPropertyMetadata(1d, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+
         static SevenSegmentText()
         {
             ForegroundProperty.OverrideMetadata(typeof(SevenSegmentText), new FrameworkPropertyMetadata(Brushes.DeepSkyBlue, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -230,6 +237,12 @@ namespace DMM_Line.Controls
             set => SetValue(DisplayStyleProperty, value);
         }
 
+        public double ElectricalSuffixScale
+        {
+            get => (double)GetValue(ElectricalSuffixScaleProperty);
+            set => SetValue(ElectricalSuffixScaleProperty, value);
+        }
+
         protected override Size MeasureOverride(Size constraint)
         {
             Size desired = ComputeDesiredSize();
@@ -252,7 +265,9 @@ namespace DMM_Line.Controls
             double characterHeight = GetCharacterHeight(displayStyle);
             double characterWidth = GetCharacterWidth(characterHeight, displayStyle);
             double spacing = characterWidth * CharacterSpacing;
-            double totalWidth = ComputeTextWidth(text, characterWidth, spacing);
+            double suffixScale = Math.Clamp(ElectricalSuffixScale, 0.1d, 1d);
+            int suffixStart = GetElectricalSuffixStart(text, suffixScale);
+            double totalWidth = ComputeTextWidth(text, characterWidth, spacing, suffixStart, suffixScale);
             double x = 0d;
             double y = Math.Max(0d, (RenderSize.Height - characterHeight) / 2d);
 
@@ -267,21 +282,30 @@ namespace DMM_Line.Controls
 
             Brush activeBrush = Foreground ?? Brushes.DeepSkyBlue;
 
-            foreach (char raw in text)
+            for (int index = 0; index < text.Length; index++)
             {
+                char raw = text[index];
                 char c = NormalizeCharacter(raw);
+                double scale = index >= suffixStart ? suffixScale : 1d;
+                double scaledWidth = characterWidth * scale;
+                double scaledHeight = characterHeight * scale;
+                double scaledY = scale < 1d
+                    ? y + (characterHeight * 0.9d) - scaledHeight
+                    : y;
+                double nextScale = index + 1 < text.Length && index + 1 >= suffixStart ? suffixScale : 1d;
+                double trailingSpacing = index < text.Length - 1 ? spacing * Math.Min(scale, nextScale) : 0d;
 
                 if (c == '.')
                 {
-                    DrawDot(drawingContext, x, y, characterWidth, characterHeight, activeBrush);
-                    x += GetAdvance(raw) * characterWidth + spacing;
+                    DrawDot(drawingContext, x, scaledY, scaledWidth, scaledHeight, activeBrush);
+                    x += GetAdvance(raw) * scaledWidth + trailingSpacing;
                     continue;
                 }
 
                 if (c == ':')
                 {
-                    DrawColon(drawingContext, x, y, characterWidth, characterHeight, activeBrush);
-                    x += GetAdvance(raw) * characterWidth + spacing;
+                    DrawColon(drawingContext, x, scaledY, scaledWidth, scaledHeight, activeBrush);
+                    x += GetAdvance(raw) * scaledWidth + trailingSpacing;
                     continue;
                 }
 
@@ -289,24 +313,24 @@ namespace DMM_Line.Controls
                 {
                     char dotMatrixCharacter = char.ToUpperInvariant(c);
                     string[] glyph = DotMatrixMap.TryGetValue(dotMatrixCharacter, out string[]? dotGlyph) ? dotGlyph : DotMatrixMap[' '];
-                    DrawDotMatrixCharacter(drawingContext, x, y, characterWidth, characterHeight, glyph, activeBrush);
+                    DrawDotMatrixCharacter(drawingContext, x, scaledY, scaledWidth, scaledHeight, glyph, activeBrush);
                 }
                 else if (displayStyle == SegmentDisplayStyle.FourteenSegment)
                 {
-                    if (!TryDrawSpecialSegmentCharacter(drawingContext, c, x, y, characterWidth, characterHeight, activeBrush))
+                    if (!TryDrawSpecialSegmentCharacter(drawingContext, c, x, scaledY, scaledWidth, scaledHeight, activeBrush))
                     {
                         Segment14 litSegments = ResolveFourteenSegments(c);
-                        DrawFourteenSegmentCharacter(drawingContext, x, y, characterWidth, characterHeight, litSegments, activeBrush);
+                        DrawFourteenSegmentCharacter(drawingContext, x, scaledY, scaledWidth, scaledHeight, litSegments, activeBrush);
                     }
                 }
                 else
                 {
                     char sevenSegmentCharacter = char.ToUpperInvariant(c);
                     Segment7 litSegments = SevenSegmentMap.TryGetValue(sevenSegmentCharacter, out Segment7 segment7) ? segment7 : SevenSegmentMap[' '];
-                    DrawSevenSegmentCharacter(drawingContext, x, y, characterWidth, characterHeight, litSegments, activeBrush, FontWeight);
+                    DrawSevenSegmentCharacter(drawingContext, x, scaledY, scaledWidth, scaledHeight, litSegments, activeBrush, FontWeight);
                 }
 
-                x += GetAdvance(raw) * characterWidth + spacing;
+                x += GetAdvance(raw) * scaledWidth + trailingSpacing;
             }
         }
 
@@ -317,7 +341,11 @@ namespace DMM_Line.Controls
             double characterWidth = GetCharacterWidth(characterHeight, displayStyle);
             double spacing = characterWidth * CharacterSpacing;
             string text = Text ?? string.Empty;
-            double width = string.IsNullOrEmpty(text) ? characterWidth : ComputeTextWidth(text, characterWidth, spacing);
+            double suffixScale = Math.Clamp(ElectricalSuffixScale, 0.1d, 1d);
+            int suffixStart = GetElectricalSuffixStart(text, suffixScale);
+            double width = string.IsNullOrEmpty(text)
+                ? characterWidth
+                : ComputeTextWidth(text, characterWidth, spacing, suffixStart, suffixScale);
             return new Size(width, characterHeight);
         }
 
@@ -332,7 +360,7 @@ namespace DMM_Line.Controls
                 _ => 0.62d
             });
 
-        private static double ComputeTextWidth(string text, double characterWidth, double spacing)
+        private static double ComputeTextWidth(string text, double characterWidth, double spacing, int suffixStart, double suffixScale)
         {
             if (text.Length == 0)
             {
@@ -342,14 +370,39 @@ namespace DMM_Line.Controls
             double width = 0d;
             for (int i = 0; i < text.Length; i++)
             {
-                width += GetAdvance(text[i]) * characterWidth;
+                double scale = i >= suffixStart ? suffixScale : 1d;
+                width += GetAdvance(text[i]) * characterWidth * scale;
                 if (i < text.Length - 1)
                 {
-                    width += spacing;
+                    double nextScale = i + 1 >= suffixStart ? suffixScale : 1d;
+                    width += spacing * Math.Min(scale, nextScale);
                 }
             }
 
             return width;
+        }
+
+        private static int GetElectricalSuffixStart(string text, double suffixScale)
+        {
+            if (suffixScale >= 1d || text.Length < 2)
+            {
+                return text.Length;
+            }
+
+            int start = text.EndsWith("DC+AC", StringComparison.OrdinalIgnoreCase)
+                ? text.Length - 5
+                : text.EndsWith("DCAC", StringComparison.OrdinalIgnoreCase)
+                    ? text.Length - 4
+                    : text.EndsWith("DC", StringComparison.OrdinalIgnoreCase) || text.EndsWith("AC", StringComparison.OrdinalIgnoreCase)
+                        ? text.Length - 2
+                        : text.Length;
+
+            if (start > 0 && start < text.Length && char.IsWhiteSpace(text[start - 1]))
+            {
+                start--;
+            }
+
+            return start;
         }
 
         private static double GetAdvance(char c) =>
@@ -805,12 +858,21 @@ namespace DMM_Line.Controls
                 [Segment7.C] = CreateVerticalSegment(x + width - thickness, y + halfHeight + (thickness * 0.18d), thickness, verticalHeight, slant)
             };
 
-            foreach ((Segment7 key, Geometry geometry) in segments)
+            // Anchor the shear at the baseline so digits lean right without moving their feet.
+            drawingContext.PushTransform(new SkewTransform(-6d, 0d, x + (width / 2d), y + height));
+            try
             {
-                if (litSegments.HasFlag(key))
+                foreach ((Segment7 key, Geometry geometry) in segments)
                 {
-                    drawingContext.DrawGeometry(activeBrush, null, geometry);
+                    if (litSegments.HasFlag(key))
+                    {
+                        drawingContext.DrawGeometry(activeBrush, null, geometry);
+                    }
                 }
+            }
+            finally
+            {
+                drawingContext.Pop();
             }
         }
 

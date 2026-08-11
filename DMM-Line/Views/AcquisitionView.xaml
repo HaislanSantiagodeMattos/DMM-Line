@@ -755,6 +755,7 @@
                                            Text="{Binding HantekDisplayHeader}" />
                                         <controls:SevenSegmentText x:Name="txt_DisplayMode"
                                                                    DisplayStyle="FourteenSegment"
+                                                                   ElectricalSuffixScale="0.5"
                                                                    Margin="12,0,0,0"
                                                                    FontSize="20"
                                                                    Foreground="#FF5CB6FF"
@@ -854,6 +855,7 @@
                                            Text="{Binding HpDisplayHeader}" />
                                         <controls:SevenSegmentText x:Name="txt_DisplayModeHp"
                                                                    DisplayStyle="FourteenSegment"
+                                                                   ElectricalSuffixScale="0.5"
                                                                    Margin="12,0,0,0"
                                                                    FontSize="20"
                                                                    Foreground="#FF5CB6FF"
@@ -951,6 +953,7 @@
                                                    Text="{Binding Ty720DisplayHeader}" />
                                         <controls:SevenSegmentText x:Name="txt_DisplayModeTy720"
                                                                    DisplayStyle="FourteenSegment"
+                                                                   ElectricalSuffixScale="0.5"
                                                                    Margin="12,0,0,0"
                                                                    FontSize="20"
                                                                    Foreground="#FF5CB6FF"
