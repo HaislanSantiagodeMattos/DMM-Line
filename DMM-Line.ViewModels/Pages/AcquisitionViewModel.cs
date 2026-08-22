@@ -258,7 +258,12 @@ namespace DMM_Line.ViewModels.Pages
 
         public bool IsHantekRangeEnabled => HantekRangeOptions.Count > 0;
 
-        public string? Ty720AcquisitionSampleRate => Ty720Functions.GetMaximumSampleRate(SelectedTy720MeasurementType);
+        public string? Ty720AcquisitionSampleRate => IsTy720CapacitanceMeasurement
+            ? Ty720Functions.ConsecutiveAcquisitionMode
+            : Ty720Functions.GetMaximumSampleRate(SelectedTy720MeasurementType);
+
+        public bool IsTy720CapacitanceMeasurement =>
+            Ty720Functions.IsCapacitanceMeasurement(SelectedTy720MeasurementType);
 
         public string? SelectedTy720MeasurementType
         {
@@ -269,6 +274,7 @@ namespace DMM_Line.ViewModels.Pages
                 if (SetProperty(ref _selectedTy720MeasurementType, value))
                 {
                     OnPropertyChanged(nameof(Ty720AcquisitionSampleRate));
+                    OnPropertyChanged(nameof(IsTy720CapacitanceMeasurement));
                 }
             }
         }
@@ -701,6 +707,36 @@ namespace DMM_Line.ViewModels.Pages
             }
 
             return await _instrumentConnectionService.QueryAsync(InstrumentKind.YokogawaTy720, "RR,1", cancellationToken);
+        }
+
+        public async Task StartTy720ConsecutiveAcquisitionAsync(CancellationToken cancellationToken = default)
+        {
+            if (!IsTy720Connected || _instrumentConnectionService is null)
+            {
+                throw new InvalidOperationException("TY720 não conectado.");
+            }
+
+            await _instrumentConnectionService.WriteAsync(InstrumentKind.YokogawaTy720, "RR,2", cancellationToken);
+        }
+
+        public async Task<string> ReadTy720ConsecutiveMeasurementAsync(CancellationToken cancellationToken = default)
+        {
+            if (!IsTy720Connected || _instrumentConnectionService is null)
+            {
+                throw new InvalidOperationException("TY720 não conectado.");
+            }
+
+            return await _instrumentConnectionService.ReadAsync(InstrumentKind.YokogawaTy720, cancellationToken);
+        }
+
+        public async Task StopTy720ConsecutiveAcquisitionAsync(CancellationToken cancellationToken = default)
+        {
+            if (!IsTy720Connected || _instrumentConnectionService is null)
+            {
+                return;
+            }
+
+            await _instrumentConnectionService.WriteAsync(InstrumentKind.YokogawaTy720, "RR,0", cancellationToken);
         }
 
         protected override void OnLanguageChanged()

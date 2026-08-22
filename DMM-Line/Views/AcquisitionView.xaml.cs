@@ -223,6 +223,13 @@ namespace DMM_Line.Views
             TimeSpan configuredDuration,
             CancellationToken cancellationToken)
         {
+            if (channel.Kind == InstrumentKind.YokogawaTy720 &&
+                vm.IsTy720CapacitanceMeasurement)
+            {
+                await RunTy720CapacitanceChannelLoopAsync(vm, channel, configuredDuration, cancellationToken);
+                return;
+            }
+
             if (channel.Kind == InstrumentKind.HantekHdm3065 &&
                 vm.TryGetConfiguredHantekSampleRate(out double hantekSamplesPerSecond) &&
                 hantekSamplesPerSecond > 5d)
@@ -244,6 +251,94 @@ namespace DMM_Line.Views
             }
 
             await RunStandardChannelLoopAsync(vm, channel, configuredDuration, cancellationToken);
+        }
+
+        private async Task RunTy720CapacitanceChannelLoopAsync(
+            AcquisitionViewModel vm,
+            AcquisitionChannel channel,
+            TimeSpan configuredDuration,
+            CancellationToken cancellationToken)
+        {
+            bool consecutiveAcquisitionActive = false;
+
+            try
+            {
+                while (!cancellationToken.IsCancellationRequested)
+                {
+                    if (_isPaused)
+                    {
+                        if (consecutiveAcquisitionActive)
+                        {
+                            await vm.StopTy720ConsecutiveAcquisitionAsync(CancellationToken.None);
+                            consecutiveAcquisitionActive = false;
+                        }
+
+                        await Task.Delay(100, cancellationToken);
+                        continue;
+                    }
+
+                    TimeSpan elapsed = _acquisitionStopwatch?.Elapsed ?? TimeSpan.Zero;
+                    if (elapsed >= configuredDuration)
+                    {
+                        break;
+                    }
+
+                    if (!consecutiveAcquisitionActive)
+                    {
+                        await vm.StartTy720ConsecutiveAcquisitionAsync(cancellationToken);
+                        consecutiveAcquisitionActive = true;
+                    }
+
+                    string rawMeasurement;
+                    try
+                    {
+                        rawMeasurement = await vm.ReadTy720ConsecutiveMeasurementAsync(cancellationToken);
+                    }
+                    catch (TimeoutException)
+                    {
+                        // The 50 mF range may take more than 30 seconds per measurement.
+                        // A serial timeout is only a polling boundary while RR,2 remains active.
+                        continue;
+                    }
+
+                    if (_isPaused || cancellationToken.IsCancellationRequested)
+                    {
+                        continue;
+                    }
+
+                    AcquisitionTimePoint responseReceived = CaptureTimePoint();
+                    SampleTiming timing = CreateTy720ConsecutiveSampleTiming(channel, responseReceived);
+                    if (await CapturePreparedSampleAsync(
+                            vm,
+                            channel.Kind,
+                            rawMeasurement,
+                            timing,
+                            cancellationToken))
+                    {
+                        Interlocked.Exchange(ref _plotDirty, 1);
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception ex)
+            {
+                vm.SetInstrumentConfigurationError(channel.Kind, ex.Message);
+            }
+            finally
+            {
+                if (consecutiveAcquisitionActive)
+                {
+                    try
+                    {
+                        await vm.StopTy720ConsecutiveAcquisitionAsync(CancellationToken.None);
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
         }
 
         private async Task RunStandardChannelLoopAsync(
@@ -668,6 +763,22 @@ namespace DMM_Line.Views
                 estimatedElapsed,
                 source,
                 uncertaintyMilliseconds);
+        }
+
+        private static SampleTiming CreateTy720ConsecutiveSampleTiming(
+            AcquisitionChannel channel,
+            AcquisitionTimePoint responseReceived)
+        {
+            long sequenceNumber = channel.NextSequenceNumber++;
+            return new SampleTiming(
+                sequenceNumber,
+                0,
+                SaturatingToInt(sequenceNumber),
+                responseReceived.Utc,
+                responseReceived.Utc,
+                responseReceived.ActiveElapsed,
+                AcquisitionTimestampSource.HostReception,
+                TimestampUncertaintyMilliseconds: null);
         }
 
         private static int SaturatingToInt(long value)
@@ -1354,7 +1465,11 @@ namespace DMM_Line.Views
 
             if (vm.IsTy720Connected)
             {
-                if (!TryBuildChannel(InstrumentKind.YokogawaTy720, vm.SelectedTy720MeasurementType, vm.GetSampleRate(InstrumentKind.YokogawaTy720), out AcquisitionChannel? ty720Channel, out validationMessage))
+                if (vm.IsTy720CapacitanceMeasurement)
+                {
+                    channels.Add(new AcquisitionChannel(InstrumentKind.YokogawaTy720, TimeSpan.Zero));
+                }
+                else if (!TryBuildChannel(InstrumentKind.YokogawaTy720, vm.SelectedTy720MeasurementType, vm.GetSampleRate(InstrumentKind.YokogawaTy720), out AcquisitionChannel? ty720Channel, out validationMessage))
                 {
                     vm.SetInstrumentConfigurationError(InstrumentKind.YokogawaTy720, validationMessage);
                     validationMessages.Add(validationMessage);

@@ -119,10 +119,17 @@ namespace DMM_Line.Infrastructure.Instruments
             return Task.FromResult(ExecuteQuery(GetState(kind), command));
         }
 
-        public Task<string> ReadAsync(InstrumentKind kind, CancellationToken cancellationToken = default)
+        public async Task<string> ReadAsync(InstrumentKind kind, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(GenerateReading(GetState(kind)));
+            SimulatedInstrumentState state = GetState(kind);
+            if (kind == InstrumentKind.YokogawaTy720 && state.Ty720ConsecutiveAcquisitionActive)
+            {
+                await Task.Delay(200, cancellationToken);
+                return GenerateTy720RealtimeResponse(state);
+            }
+
+            return GenerateReading(state);
         }
 
         public Task TriggerAsync(InstrumentKind kind, CancellationToken cancellationToken = default)
@@ -277,6 +284,13 @@ namespace DMM_Line.Infrastructure.Instruments
 
                 if (upper == "RR,0")
                 {
+                    state.Ty720ConsecutiveAcquisitionActive = false;
+                    return;
+                }
+
+                if (upper == "RR,2")
+                {
+                    state.Ty720ConsecutiveAcquisitionActive = true;
                     return;
                 }
 
@@ -454,6 +468,8 @@ namespace DMM_Line.Infrastructure.Instruments
 
             public string LastTy720Command { get; set; } = string.Empty;
 
+            public bool Ty720ConsecutiveAcquisitionActive { get; set; }
+
             public int SampleIndex { get; set; }
 
             public double LastValue { get; set; }
@@ -471,6 +487,7 @@ namespace DMM_Line.Infrastructure.Instruments
                 Range = "AUTO";
                 LastHpCommand = string.Empty;
                 LastTy720Command = string.Empty;
+                Ty720ConsecutiveAcquisitionActive = false;
                 SampleIndex = 0;
                 LastValue = 0d;
             }

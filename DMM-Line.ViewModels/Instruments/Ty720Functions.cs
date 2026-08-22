@@ -8,6 +8,8 @@ namespace DMM_Line.ViewModels.Instruments
     {
         private const string MicroSymbol = "\u03BC";
 
+        public const string ConsecutiveAcquisitionMode = "RR,2";
+
         public static IReadOnlyList<string> MeasurementTypeOptions { get; } =
         [
             "\u2393 V DC",
@@ -45,7 +47,7 @@ namespace DMM_Line.ViewModels.Instruments
         {
             string normalized = measurementType?.Trim() ?? string.Empty;
 
-            if (IsText(normalized, "Capacitance"))
+            if (IsCapacitanceMeasurement(normalized))
             {
                 // The slowest (50 mF) range is specified at up to 0.03 measurement/s.
                 return ["0.03 Sa/s"];
@@ -67,6 +69,11 @@ namespace DMM_Line.ViewModels.Instruments
         public static string? GetMaximumSampleRate(string? measurementType)
         {
             return GetSampleRateOptions(measurementType).FirstOrDefault();
+        }
+
+        public static bool IsCapacitanceMeasurement(string? measurementType)
+        {
+            return IsText(measurementType, "Capacitance");
         }
 
         public static string DefaultConnectionMode => "RR";
