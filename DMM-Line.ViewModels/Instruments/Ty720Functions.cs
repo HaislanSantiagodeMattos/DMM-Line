@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using DMM_Line.ViewModels.Formatting;
 
 namespace DMM_Line.ViewModels.Instruments
 {
@@ -39,6 +40,34 @@ namespace DMM_Line.ViewModels.Instruments
             "1 Sa/s",
             "0.5 Sa/s"
         ];
+
+        public static IReadOnlyList<string> GetSampleRateOptions(string? measurementType)
+        {
+            string normalized = measurementType?.Trim() ?? string.Empty;
+
+            if (IsText(normalized, "Capacitance"))
+            {
+                // The slowest (50 mF) range is specified at up to 0.03 measurement/s.
+                return ["0.03 Sa/s"];
+            }
+
+            if (IsText(normalized, "Frequency"))
+            {
+                return ["1 Sa/s", "0.5 Sa/s"];
+            }
+
+            if (IsText(normalized, "Resistance") || IsText(normalized, "Ω"))
+            {
+                return ["4 Sa/s", "2 Sa/s", "1 Sa/s", "0.5 Sa/s"];
+            }
+
+            return SampleRateOptions;
+        }
+
+        public static string? GetMaximumSampleRate(string? measurementType)
+        {
+            return GetSampleRateOptions(measurementType).FirstOrDefault();
+        }
 
         public static string DefaultConnectionMode => "RR";
         public static string DefaultResourceName => "COM3";
@@ -190,7 +219,9 @@ namespace DMM_Line.ViewModels.Instruments
             out string displayUnit)
         {
             double value = GetDisplayValue(reading, configuredMeasurementType, out displayUnit);
-            return value.ToString("0.000###", CultureInfo.InvariantCulture);
+            return string.Equals(reading.StatusCode, "O", StringComparison.OrdinalIgnoreCase)
+                ? "OL"
+                : MeasurementPresentation.FormatDisplayNumber(value);
         }
 
         public static double GetDisplayValue(

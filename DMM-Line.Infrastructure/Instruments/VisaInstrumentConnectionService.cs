@@ -253,14 +253,46 @@ namespace DMM_Line.Infrastructure.Instruments
 
             try
             {
+                // R? is the HDM3065's non-blocking reading-memory drain. Some USBTMC/VISA
+                // combinations report VI_ERROR_IO instead of an empty response when no
+                // completed reading is available yet. This status is tolerated only for
+                // the read half of this specific query; write errors still propagate.
+                bool acceptReadIoErrorAsNoResponse =
+                    kind == InstrumentKind.HantekHdm3065 &&
+                    IsHantekReadingMemoryQuery(command);
+
                 return await Task.Run(
-                    () => ExecuteWithReconnect(context, session => session.TryQuery(command, timeoutMilliseconds), cancellationToken),
+                    () =>
+                    {
+                        string? response = ExecuteWithReconnect(
+                            context,
+                            session => session.TryQuery(command, timeoutMilliseconds, acceptReadIoErrorAsNoResponse),
+                            cancellationToken);
+
+                        if (acceptReadIoErrorAsNoResponse && response is null)
+                        {
+                            // A timed-out USBTMC read may leave a late reply queued. Reopen the
+                            // VISA session before any later query so that reply cannot be paired
+                            // with the next sample index.
+                            context.Reconnect();
+                            InitializeHantekSession(context.Session);
+                        }
+
+                        return response;
+                    },
                     cancellationToken);
             }
             finally
             {
                 context.SyncRoot.Release();
             }
+        }
+
+        private static bool IsHantekReadingMemoryQuery(string command)
+        {
+            string trimmed = command.TrimStart();
+            return trimmed.StartsWith("R?", StringComparison.OrdinalIgnoreCase) &&
+                   (trimmed.Length == 2 || char.IsWhiteSpace(trimmed[2]));
         }
 
         public async Task<string> QueryBinaryBlockAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)

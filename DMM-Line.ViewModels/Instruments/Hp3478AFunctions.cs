@@ -138,6 +138,14 @@ namespace DMM_Line.ViewModels.Instruments
             };
         }
 
+        public static string? GetMaximumSampleRate(string? resolution, HpPowerLineFrequency powerLineFrequency)
+        {
+            double rate = GetTheoreticalMaxRate(resolution, powerLineFrequency);
+            return rate > 0d
+                ? $"{rate.ToString("0.###", CultureInfo.InvariantCulture)} rdg/s"
+                : null;
+        }
+
         private static double ParseRateValue(string option)
         {
             string numericText = option.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];

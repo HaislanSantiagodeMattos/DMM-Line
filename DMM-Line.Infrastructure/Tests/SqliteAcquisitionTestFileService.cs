@@ -86,6 +86,13 @@ namespace DMM_Line.Infrastructure.Tests
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     SampleTimestamp TEXT NOT NULL,
                     ElapsedSeconds REAL NOT NULL,
+                    SequenceNumber INTEGER NOT NULL,
+                    SegmentNumber INTEGER NOT NULL,
+                    SampleIndexInSegment INTEGER NOT NULL,
+                    EstimatedMeasurementTimestampUtc TEXT NULL,
+                    ReceivedTimestampUtc TEXT NULL,
+                    TimestampSource TEXT NOT NULL,
+                    TimestampUncertaintyMilliseconds REAL NULL,
                     RawMeasurement TEXT NOT NULL,
                     NumericValue REAL NULL,
                     Unit TEXT NULL
@@ -95,6 +102,13 @@ namespace DMM_Line.Infrastructure.Tests
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     SampleTimestamp TEXT NOT NULL,
                     ElapsedSeconds REAL NOT NULL,
+                    SequenceNumber INTEGER NOT NULL,
+                    SegmentNumber INTEGER NOT NULL,
+                    SampleIndexInSegment INTEGER NOT NULL,
+                    EstimatedMeasurementTimestampUtc TEXT NULL,
+                    ReceivedTimestampUtc TEXT NULL,
+                    TimestampSource TEXT NOT NULL,
+                    TimestampUncertaintyMilliseconds REAL NULL,
                     RawMeasurement TEXT NOT NULL,
                     NumericValue REAL NULL,
                     Unit TEXT NULL
@@ -104,6 +118,13 @@ namespace DMM_Line.Infrastructure.Tests
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     SampleTimestamp TEXT NOT NULL,
                     ElapsedSeconds REAL NOT NULL,
+                    SequenceNumber INTEGER NOT NULL,
+                    SegmentNumber INTEGER NOT NULL,
+                    SampleIndexInSegment INTEGER NOT NULL,
+                    EstimatedMeasurementTimestampUtc TEXT NULL,
+                    ReceivedTimestampUtc TEXT NULL,
+                    TimestampSource TEXT NOT NULL,
+                    TimestampUncertaintyMilliseconds REAL NULL,
                     RawMeasurement TEXT NOT NULL,
                     NumericValue REAL NULL,
                     Unit TEXT NULL
@@ -306,18 +327,45 @@ namespace DMM_Line.Infrastructure.Tests
                     INSERT INTO {tableName} (
                         SampleTimestamp,
                         ElapsedSeconds,
+                        SequenceNumber,
+                        SegmentNumber,
+                        SampleIndexInSegment,
+                        EstimatedMeasurementTimestampUtc,
+                        ReceivedTimestampUtc,
+                        TimestampSource,
+                        TimestampUncertaintyMilliseconds,
                         RawMeasurement,
                         NumericValue,
                         Unit)
                     VALUES (
                         $sampleTimestamp,
                         $elapsedSeconds,
+                        $sequenceNumber,
+                        $segmentNumber,
+                        $sampleIndexInSegment,
+                        $estimatedMeasurementTimestampUtc,
+                        $receivedTimestampUtc,
+                        $timestampSource,
+                        $timestampUncertaintyMilliseconds,
                         $rawMeasurement,
                         $numericValue,
                         $unit);
                     """;
                 command.Parameters.AddWithValue("$sampleTimestamp", envelope.Measurement.SampleTimestamp.ToString("O"));
                 command.Parameters.AddWithValue("$elapsedSeconds", envelope.Measurement.ElapsedSeconds);
+                command.Parameters.AddWithValue("$sequenceNumber", envelope.Measurement.SequenceNumber);
+                command.Parameters.AddWithValue("$segmentNumber", envelope.Measurement.SegmentNumber);
+                command.Parameters.AddWithValue("$sampleIndexInSegment", envelope.Measurement.SampleIndexInSegment);
+                command.Parameters.AddWithValue("$estimatedMeasurementTimestampUtc", envelope.Measurement.EstimatedMeasurementTimestampUtc.HasValue
+                    ? envelope.Measurement.EstimatedMeasurementTimestampUtc.Value.ToString("O")
+                    : DBNull.Value);
+                command.Parameters.AddWithValue("$receivedTimestampUtc", envelope.Measurement.ReceivedTimestampUtc.HasValue
+                    ? envelope.Measurement.ReceivedTimestampUtc.Value.ToString("O")
+                    : DBNull.Value);
+                command.Parameters.AddWithValue("$timestampSource", envelope.Measurement.TimestampSource.ToString());
+                command.Parameters.AddWithValue("$timestampUncertaintyMilliseconds", envelope.Measurement.TimestampUncertaintyMilliseconds.HasValue
+                    ? envelope.Measurement.TimestampUncertaintyMilliseconds.Value
+                    : DBNull.Value);
                 command.Parameters.AddWithValue("$rawMeasurement", envelope.Measurement.RawMeasurement);
                 command.Parameters.AddWithValue("$numericValue", envelope.Measurement.NumericValue.HasValue
                     ? envelope.Measurement.NumericValue.Value

@@ -178,14 +178,35 @@ namespace DMM_Line.Infrastructure.Tests
             }
 
             List<AcquisitionAnalysisSample> samples = [];
+            bool hasTimingMetadata = await ColumnExistsAsync(
+                connection,
+                tableName,
+                "SequenceNumber",
+                cancellationToken);
 
             await using SqliteCommand command = connection.CreateCommand();
-            command.CommandText =
-                $"""
-                SELECT SampleTimestamp, ElapsedSeconds, RawMeasurement, NumericValue, Unit
-                FROM {tableName}
-                ORDER BY SampleTimestamp, Id;
-                """;
+            command.CommandText = hasTimingMetadata
+                ? $"""
+                  SELECT SampleTimestamp,
+                         ElapsedSeconds,
+                         RawMeasurement,
+                         NumericValue,
+                         Unit,
+                         SequenceNumber,
+                         SegmentNumber,
+                         SampleIndexInSegment,
+                         EstimatedMeasurementTimestampUtc,
+                         ReceivedTimestampUtc,
+                         TimestampSource,
+                         TimestampUncertaintyMilliseconds
+                  FROM {tableName}
+                  ORDER BY SequenceNumber, Id;
+                  """
+                : $"""
+                  SELECT SampleTimestamp, ElapsedSeconds, RawMeasurement, NumericValue, Unit, (Id - 1)
+                  FROM {tableName}
+                  ORDER BY Id;
+                  """;
 
             await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
@@ -196,7 +217,14 @@ namespace DMM_Line.Infrastructure.Tests
                     reader.GetDouble(1),
                     reader.GetString(2),
                     ReadNullableNumeric(reader, 3),
-                    ReadNullableString(reader, 4)));
+                    ReadNullableString(reader, 4),
+                    reader.GetInt64(5),
+                    hasTimingMetadata ? reader.GetInt32(6) : 0,
+                    hasTimingMetadata ? reader.GetInt32(7) : checked((int)Math.Min(reader.GetInt64(5), int.MaxValue)),
+                    hasTimingMetadata ? ReadNullableTimestamp(reader, 8) : null,
+                    hasTimingMetadata ? ReadNullableTimestamp(reader, 9) : null,
+                    hasTimingMetadata ? ReadTimestampSource(reader, 10) : AcquisitionTimestampSource.LegacyUnknown,
+                    hasTimingMetadata && !reader.IsDBNull(11) ? reader.GetDouble(11) : null));
             }
 
             return samples;
@@ -258,6 +286,24 @@ namespace DMM_Line.Infrastructure.Tests
 
             double value = reader.GetDouble(ordinal);
             return MeasurementNumeric.IsUsable(value) ? value : null;
+        }
+
+        private static DateTime? ReadNullableTimestamp(SqliteDataReader reader, int ordinal)
+        {
+            return reader.IsDBNull(ordinal)
+                ? null
+                : DateTime.Parse(
+                    reader.GetString(ordinal),
+                    null,
+                    System.Globalization.DateTimeStyles.RoundtripKind);
+        }
+
+        private static AcquisitionTimestampSource ReadTimestampSource(SqliteDataReader reader, int ordinal)
+        {
+            return !reader.IsDBNull(ordinal) &&
+                   Enum.TryParse(reader.GetString(ordinal), ignoreCase: true, out AcquisitionTimestampSource source)
+                ? source
+                : AcquisitionTimestampSource.LegacyUnknown;
         }
     }
 }

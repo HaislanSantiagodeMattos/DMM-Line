@@ -41,6 +41,11 @@ namespace DMM_Line.ViewModels.Instruments
             };
         }
 
+        public static string? GetMaximumSampleRate(string? nplc)
+        {
+            return GetSampleRateOptions(nplc).FirstOrDefault();
+        }
+
         public static string[] GetRangeOptions(string? measurementType)
         {
             return measurementType switch

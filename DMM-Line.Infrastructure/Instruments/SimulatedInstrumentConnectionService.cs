@@ -175,6 +175,36 @@ namespace DMM_Line.Infrastructure.Instruments
                 return state.HantekNplc.ToString("0.##", CultureInfo.InvariantCulture);
             }
 
+            if (state.Kind == InstrumentKind.HantekHdm3065 && normalized.StartsWith("R?", StringComparison.Ordinal))
+            {
+                lock (state.SyncRoot)
+                {
+                    if (!state.HantekBufferedAcquisitionActive || state.HantekBufferedReadingsRemaining <= 0)
+                    {
+                        return string.Empty;
+                    }
+
+                    string countToken = normalized.Length > 2 ? normalized[2..].Trim() : "1";
+                    int requestedCount = int.TryParse(countToken, out int parsedCount)
+                        ? Math.Max(parsedCount, 1)
+                        : 1;
+                    int returnedCount = Math.Min(requestedCount, state.HantekBufferedReadingsRemaining);
+                    string[] readings = new string[returnedCount];
+                    for (int index = 0; index < returnedCount; index++)
+                    {
+                        readings[index] = GenerateReading(state);
+                    }
+
+                    state.HantekBufferedReadingsRemaining -= returnedCount;
+                    if (state.HantekBufferedReadingsRemaining == 0)
+                    {
+                        state.HantekBufferedAcquisitionActive = false;
+                    }
+
+                    return string.Join(',', readings);
+                }
+            }
+
             if (normalized == "READ?")
             {
                 return GenerateReading(state);
@@ -215,6 +245,21 @@ namespace DMM_Line.Infrastructure.Instruments
                 else if (upper.Contains(":RANG "))
                 {
                     state.Range = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? state.Range;
+                }
+                else if (upper.StartsWith("SAMP:COUN ", StringComparison.Ordinal))
+                {
+                    string token = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "1";
+                    state.HantekBufferedReadingsRemaining = int.TryParse(token, out int sampleCount)
+                        ? Math.Max(sampleCount, 1)
+                        : 1;
+                }
+                else if (upper == "INIT")
+                {
+                    state.HantekBufferedAcquisitionActive = state.HantekBufferedReadingsRemaining > 0;
+                }
+                else if (upper == "ABOR")
+                {
+                    state.HantekBufferedAcquisitionActive = false;
                 }
 
                 return;
@@ -399,6 +444,10 @@ namespace DMM_Line.Infrastructure.Instruments
 
             public double HantekNplc { get; set; } = 10d;
 
+            public bool HantekBufferedAcquisitionActive { get; set; }
+
+            public int HantekBufferedReadingsRemaining { get; set; }
+
             public string Range { get; set; } = "AUTO";
 
             public string LastHpCommand { get; set; } = string.Empty;
@@ -417,6 +466,8 @@ namespace DMM_Line.Infrastructure.Instruments
                     MeasurementFunction = "VDC";
                 }
                 HantekNplc = 10d;
+                HantekBufferedAcquisitionActive = false;
+                HantekBufferedReadingsRemaining = 0;
                 Range = "AUTO";
                 LastHpCommand = string.Empty;
                 LastTy720Command = string.Empty;

@@ -421,13 +421,10 @@ namespace DMM_Line.ViewModels.Pages
 
             _acquisitionViewModel.SelectedHantekMeasurementType = _document.HantekConfiguration.MeasurementType;
             _acquisitionViewModel.SelectedHantekNplc = _document.HantekConfiguration.Nplc;
-            _acquisitionViewModel.SelectedHantekSampleRate = _document.HantekConfiguration.SampleRate;
             _acquisitionViewModel.SelectedHantekRange = _document.HantekConfiguration.Range;
             _acquisitionViewModel.SelectedTy720MeasurementType = _document.Ty720Configuration.MeasurementType;
-            _acquisitionViewModel.SelectedTy720SampleRate = _document.Ty720Configuration.SampleRate;
             _acquisitionViewModel.SelectedHpMeasurementType = _document.HpConfiguration.MeasurementType;
             _acquisitionViewModel.SelectedHpResolution = _document.HpConfiguration.Resolution;
-            _acquisitionViewModel.SelectedHpSampleRate = _document.HpConfiguration.SampleRate;
             _acquisitionViewModel.SelectedHpRange = _document.HpConfiguration.Range;
 
             _statusMessage = IsPtBr
@@ -1037,7 +1034,7 @@ namespace DMM_Line.ViewModels.Pages
                 ? new DisplayScale(string.Empty, 1d)
                 : ResolveGridDisplayScale(hantekSeries);
 
-            foreach (AcquisitionAnalysisSample sample in _document.HantekSamples.OrderBy(sample => sample.SampleTimestamp))
+            foreach (AcquisitionAnalysisSample sample in OrderByAcquisitionSequence(_document.HantekSamples))
             {
                 HantekMeasurementRows.Add(BuildMeasurementGridRow(sample, hantekScale, hantekSeries?.MeasurementType));
             }
@@ -1047,7 +1044,7 @@ namespace DMM_Line.ViewModels.Pages
                 ? new DisplayScale(string.Empty, 1d)
                 : ResolveGridDisplayScale(ty720Series);
 
-            foreach (AcquisitionAnalysisSample sample in _document.Ty720Samples.OrderBy(sample => sample.SampleTimestamp))
+            foreach (AcquisitionAnalysisSample sample in OrderByAcquisitionSequence(_document.Ty720Samples))
             {
                 Ty720MeasurementRows.Add(BuildMeasurementGridRow(sample, ty720Scale, ty720Series?.MeasurementType));
             }
@@ -1057,7 +1054,7 @@ namespace DMM_Line.ViewModels.Pages
                 ? new DisplayScale(string.Empty, 1d)
                 : ResolveGridDisplayScale(hpSeries);
 
-            foreach (AcquisitionAnalysisSample sample in _document.HpSamples.OrderBy(sample => sample.SampleTimestamp))
+            foreach (AcquisitionAnalysisSample sample in OrderByAcquisitionSequence(_document.HpSamples))
             {
                 HpMeasurementRows.Add(BuildMeasurementGridRow(sample, hpScale, hpSeries?.MeasurementType));
             }
@@ -1407,9 +1404,12 @@ namespace DMM_Line.ViewModels.Pages
         {
             List<NumericSample> numericSamples = sourceSamples
                 .Where(sample => sample.NumericValue.HasValue)
-                .OrderBy(sample => sample.SampleTimestamp)
+                .OrderBy(sample => sample.ElapsedSeconds)
+                .ThenBy(sample => sample.SequenceNumber)
                 .Select(sample => new NumericSample(
-                    Math.Max(0d, (sample.SampleTimestamp - globalStartTimestamp).TotalSeconds),
+                    double.IsFinite(sample.ElapsedSeconds) && sample.ElapsedSeconds >= 0d
+                        ? sample.ElapsedSeconds
+                        : Math.Max(0d, (sample.SampleTimestamp - globalStartTimestamp).TotalSeconds),
                     sample.SampleTimestamp,
                     sample.NumericValue!.Value))
                 .ToList();
@@ -1426,6 +1426,14 @@ namespace DMM_Line.ViewModels.Pages
                 configuredRange ?? string.Empty,
                 sourceSamples.FirstOrDefault(sample => !string.IsNullOrWhiteSpace(sample.Unit))?.Unit ?? string.Empty,
                 numericSamples);
+        }
+
+        private static IOrderedEnumerable<AcquisitionAnalysisSample> OrderByAcquisitionSequence(
+            IEnumerable<AcquisitionAnalysisSample> samples)
+        {
+            return samples
+                .OrderBy(sample => sample.SequenceNumber)
+                .ThenBy(sample => sample.SampleTimestamp);
         }
 
         private static bool TryParseEngineeringValue(string? text, out double value)

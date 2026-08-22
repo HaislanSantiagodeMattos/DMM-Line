@@ -2,6 +2,16 @@ using DMM_Line.Common.Instruments;
 
 namespace DMM_Line.Common.Tests
 {
+    public enum AcquisitionTimestampSource
+    {
+        LegacyUnknown,
+        Instrument,
+        NominalCadence,
+        HostTrigger,
+        HostQueryWindow,
+        HostReception
+    }
+
     public interface IAcquisitionTestFileService
     {
         Task<IAcquisitionTestSession> CreateSessionAsync(
@@ -53,5 +63,12 @@ namespace DMM_Line.Common.Tests
         double ElapsedSeconds,
         string RawMeasurement,
         double? NumericValue,
-        string Unit);
+        string Unit,
+        long SequenceNumber = 0,
+        int SegmentNumber = 0,
+        int SampleIndexInSegment = 0,
+        DateTime? EstimatedMeasurementTimestampUtc = null,
+        DateTime? ReceivedTimestampUtc = null,
+        AcquisitionTimestampSource TimestampSource = AcquisitionTimestampSource.LegacyUnknown,
+        double? TimestampUncertaintyMilliseconds = null);
 }

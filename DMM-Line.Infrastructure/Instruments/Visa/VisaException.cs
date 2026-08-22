@@ -13,9 +13,11 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
         public bool IsTimeout =>
             Status == unchecked((int)0xBFFF0015);
 
+        public bool IsIoError =>
+            Status == unchecked((int)0xBFFF003E);
+
         public bool IsConnectionLost =>
             Status == unchecked((int)0xBFFF00A6) ||
-            Status == unchecked((int)0xBFFF003E) ||
             Status == unchecked((int)0xBFFF000E);
 
         private static string BuildMessage(string message, int status, string? statusDescription)
@@ -36,6 +38,7 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
             {
                 unchecked((int)0xBFFF0011) => "VI_ERROR_RSRC_NFOUND: recurso VISA não encontrado ou indisponível.",
                 unchecked((int)0xBFFF0015) => "VI_ERROR_TMO: tempo limite excedido.",
+                unchecked((int)0xBFFF003E) => "VI_ERROR_IO: falha genérica durante a transferência de E/S.",
                 unchecked((int)0xBFFF0060) => "VI_ERROR_NCIC: interface GPIB não está como Controller-In-Charge.",
                 unchecked((int)0xBFFF0072) => "VI_ERROR_RSRC_BUSY: recurso VISA ocupado.",
                 unchecked((int)0xBFFF00A6) => "VI_ERROR_CONN_LOST: conexão perdida.",

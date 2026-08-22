@@ -119,7 +119,10 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
                 });
         }
 
-        public string? TryQuery(string command, int timeoutMilliseconds)
+        public string? TryQuery(
+            string command,
+            int timeoutMilliseconds,
+            bool acceptReadIoErrorAsNoResponse = false)
         {
             return ExecuteWithTemporaryTimeout(
                 timeoutMilliseconds,
@@ -131,7 +134,9 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
                     {
                         return ReadLine();
                     }
-                    catch (VisaException ex) when (ex.IsTimeout)
+                    catch (VisaException ex) when (
+                        ex.IsTimeout ||
+                        (acceptReadIoErrorAsNoResponse && ex.IsIoError))
                     {
                         return null;
                     }

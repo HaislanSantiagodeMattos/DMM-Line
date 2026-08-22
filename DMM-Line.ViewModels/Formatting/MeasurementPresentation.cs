@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace DMM_Line.ViewModels.Formatting
 {
     public static class MeasurementPresentation
@@ -12,6 +14,48 @@ namespace DMM_Line.ViewModels.Formatting
         private const string ContinuitySymbol = "\u2022";
         private const string DiodeSymbol = "\u25B6";
         private const string DegreeSymbol = "\u00B0";
+
+        public static string GetDisplayMode(string? measurementType)
+        {
+            string normalized = NormalizeMeasurementType(measurementType);
+
+            if (normalized.Contains("4W Resistance", StringComparison.OrdinalIgnoreCase)) return $"{OhmSymbol} 4W";
+            if (normalized.Contains("2W Resistance", StringComparison.OrdinalIgnoreCase)) return $"{OhmSymbol} 2W";
+            if (normalized.Contains("Low Power Resistance", StringComparison.OrdinalIgnoreCase)) return $"{OhmSymbol} LP";
+            if (normalized.Contains("Resistance", StringComparison.OrdinalIgnoreCase)) return OhmSymbol;
+            if (normalized.Contains("Frequency", StringComparison.OrdinalIgnoreCase)) return FrequencySymbol;
+            if (normalized.Contains("Capacitance", StringComparison.OrdinalIgnoreCase)) return CapacitanceSymbol;
+            if (normalized.Contains("Duty", StringComparison.OrdinalIgnoreCase)) return "%";
+            if (normalized.Contains("Continuity", StringComparison.OrdinalIgnoreCase)) return $"{ContinuitySymbol})))";
+            if (normalized.Contains("Diode", StringComparison.OrdinalIgnoreCase)) return $"{DiodeSymbol}|";
+            if (normalized.Contains("Temperature", StringComparison.OrdinalIgnoreCase)) return $"{DegreeSymbol}C";
+            if (normalized.Contains("Decibel", StringComparison.OrdinalIgnoreCase)) return "dB";
+
+            return normalized;
+        }
+
+        public static string FormatDisplayNumber(double value)
+        {
+            // SCPI instruments commonly use a value around 9.9E+37 as an over-range sentinel.
+            if (!double.IsFinite(value) || Math.Abs(value) >= 9E+36)
+            {
+                return "OL";
+            }
+
+            // G7 limits the result to seven significant digits: six full digits plus the
+            // leading half digit of a 6.5-digit display. Sign and decimal point are not digits.
+            string formatted = value.ToString("G7", CultureInfo.InvariantCulture);
+            int exponentMarker = formatted.IndexOf('E');
+            if (exponentMarker < 0 ||
+                !int.TryParse(formatted[(exponentMarker + 1)..], NumberStyles.Integer, CultureInfo.InvariantCulture, out int exponent))
+            {
+                return formatted;
+            }
+
+            // Remove the redundant '+' and exponent leading zero so scientific notation
+            // remains compact on the seven-segment display (for example, 1E-05 -> 1E-5).
+            return $"{formatted[..exponentMarker]}E{exponent.ToString(CultureInfo.InvariantCulture)}";
+        }
 
         public static string NormalizeMeasurementType(string? measurementType)
         {

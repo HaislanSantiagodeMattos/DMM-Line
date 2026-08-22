@@ -170,7 +170,7 @@ namespace DMM_Line.ViewModels.Pages
                 _acquisitionViewModel?.HantekDisplayStatus,
                 MeasurementPresentation.NormalizeMeasurementType(_acquisitionViewModel?.SelectedHantekMeasurementType),
                 _acquisitionViewModel?.SelectedHantekNplc,
-                _acquisitionViewModel?.SelectedHantekSampleRate,
+                _acquisitionViewModel?.HantekAcquisitionSampleRate,
                 _acquisitionViewModel?.SelectedHantekRange);
         }
 
@@ -181,7 +181,7 @@ namespace DMM_Line.ViewModels.Pages
                 _acquisitionViewModel?.HpDisplayStatus,
                 MeasurementPresentation.NormalizeMeasurementType(_acquisitionViewModel?.SelectedHpMeasurementType),
                 _acquisitionViewModel?.SelectedHpResolution,
-                _acquisitionViewModel?.SelectedHpSampleRate,
+                _acquisitionViewModel?.HpAcquisitionSampleRate,
                 _acquisitionViewModel?.SelectedHpRange);
         }
 
@@ -192,7 +192,7 @@ namespace DMM_Line.ViewModels.Pages
                 _acquisitionViewModel?.Ty720DisplayStatus,
                 MeasurementPresentation.NormalizeMeasurementType(_acquisitionViewModel?.SelectedTy720MeasurementType),
                 IsPtBr ? "Painel frontal" : "Front panel",
-                _acquisitionViewModel?.SelectedTy720SampleRate,
+                _acquisitionViewModel?.Ty720AcquisitionSampleRate,
                 range: null);
         }
 

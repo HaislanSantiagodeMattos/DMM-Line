@@ -19,13 +19,10 @@ namespace DMM_Line.ViewModels.Pages
         private readonly IWorkspaceFileService? _workspaceFileService;
         private readonly IUserDialogService? _userDialogService;
         private string? _selectedHantekNplc;
-        private string? _selectedHantekSampleRate;
         private string? _selectedHantekMeasurementType;
         private string? _selectedHantekRange;
-        private string? _selectedTy720SampleRate;
         private string? _selectedTy720MeasurementType;
         private string? _selectedHpResolution;
-        private string? _selectedHpSampleRate;
         private string? _selectedHpMeasurementType;
         private string? _selectedHpRange;
         private string _hantekDisplayMode = string.Empty;
@@ -48,6 +45,7 @@ namespace DMM_Line.ViewModels.Pages
         private string _selectedPeriodMinutes = "00";
         private string _selectedPeriodSeconds = "00";
         private string? _lastAppliedHantekFunction;
+        private string? _lastAppliedHantekNplc;
         private string? _lastConfirmedHantekRange;
         private string? _lastConfirmedHpRange;
         private bool _isAcquisitionRunning;
@@ -78,19 +76,15 @@ namespace DMM_Line.ViewModels.Pages
             HpSampleRows = new ObservableCollection<AcquisitionSampleRow>();
 
             HantekNplcOptions = new ObservableCollection<string>(HantekHdm3065Functions.NplcOptions);
-            HantekSampleRateOptions = new ObservableCollection<string>();
             HantekMeasurementTypeOptions = new ObservableCollection<string>(HantekHdm3065Functions.MeasurementTypeOptions);
             HantekRangeOptions = new ObservableCollection<string>();
 
-            Ty720SampleRateOptions = new ObservableCollection<string>(Ty720Functions.SampleRateOptions);
             Ty720MeasurementTypeOptions = new ObservableCollection<string>(Ty720Functions.MeasurementTypeOptions);
 
             HpResolutionOptions = new ObservableCollection<string>(Hp3478AFunctions.ResolutionOptions);
-            HpSampleRateOptions = new ObservableCollection<string>();
             HpMeasurementTypeOptions = new ObservableCollection<string>(Hp3478AFunctions.MeasurementTypeOptions);
             HpRangeOptions = new ObservableCollection<string>();
 
-            SelectedTy720SampleRate = Ty720SampleRateOptions.FirstOrDefault();
             SelectedTy720MeasurementType = Ty720MeasurementTypeOptions.FirstOrDefault();
 
             if (_instrumentConnectionService is not null)
@@ -206,31 +200,25 @@ namespace DMM_Line.ViewModels.Pages
         public string Ty720TabTitle => "TY720";
         public string HpTabTitle => "HP 3478A";
         public string HantekNplcLabel => "NPLC";
-        public string HantekSampleRateLabel => IsPtBr ? "Taxa de amostragem" : "Sample rate";
         public string HantekMeasurementTypeLabel => IsPtBr ? "Função de medição" : "Measurement function";
         public string HantekRangeLabel => IsPtBr ? "Faixa" : "Range";
         public string HantekSampleRateInfo => BuildHantekSampleRateInfo(SelectedHantekNplc);
         public string HpResolutionLabel => IsPtBr ? "Resolução" : "Resolution";
-        public string HpSampleRateLabel => IsPtBr ? "Taxa de amostragem" : "Sample rate";
         public string HpMeasurementTypeLabel => IsPtBr ? "Função de medição" : "Measurement function";
         public string HpRangeLabel => IsPtBr ? "Faixa" : "Range";
         public string HpSampleRateInfo => BuildHpSampleRateInfo(SelectedHpResolution, SelectedHpMeasurementType, SelectedHpRange);
         public string Ty720FrontPanelLabel => IsPtBr ? "Controle do instrumento" : "Instrument control";
         public string Ty720FrontPanelInfo => Ty720Functions.DescribeOperatingMode(IsPtBr);
-        public string Ty720SampleRateLabel => IsPtBr ? "Taxa de amostragem" : "Sample rate";
         public string Ty720MeasurementTypeLabel => IsPtBr ? "Função monitorada" : "Monitored function";
         public string Ty720SampleRateInfo => IsPtBr
             ? "A comunicação do TY720 é fixa em 9600 bps. Esta taxa de amostragem é uma limitação operacional do software para leitura estável por RR, não uma reconfiguração do multímetro."
             : "The TY720 communication is fixed at 9600 bps. This sample rate is an application-side limit for stable RR polling, not a reconfiguration of the multimeter.";
 
         public ObservableCollection<string> HantekNplcOptions { get; }
-        public ObservableCollection<string> HantekSampleRateOptions { get; }
         public ObservableCollection<string> HantekMeasurementTypeOptions { get; }
         public ObservableCollection<string> HantekRangeOptions { get; }
-        public ObservableCollection<string> Ty720SampleRateOptions { get; }
         public ObservableCollection<string> Ty720MeasurementTypeOptions { get; }
         public ObservableCollection<string> HpResolutionOptions { get; }
-        public ObservableCollection<string> HpSampleRateOptions { get; }
         public ObservableCollection<string> HpMeasurementTypeOptions { get; }
         public ObservableCollection<string> HpRangeOptions { get; }
 
@@ -241,17 +229,13 @@ namespace DMM_Line.ViewModels.Pages
             {
                 if (SetProperty(ref _selectedHantekNplc, value))
                 {
-                    UpdateHantekSampleRateOptions(value);
+                    OnPropertyChanged(nameof(HantekAcquisitionSampleRate));
                     OnPropertyChanged(nameof(HantekSampleRateInfo));
                 }
             }
         }
 
-        public string? SelectedHantekSampleRate
-        {
-            get => _selectedHantekSampleRate;
-            set => SetProperty(ref _selectedHantekSampleRate, value);
-        }
+        public string? HantekAcquisitionSampleRate => HantekHdm3065Functions.GetMaximumSampleRate(SelectedHantekNplc);
 
         public string? SelectedHantekMeasurementType
         {
@@ -272,22 +256,22 @@ namespace DMM_Line.ViewModels.Pages
             set => SetProperty(ref _selectedHantekRange, value);
         }
 
-        public bool IsHantekSampleRateEnabled => HantekSampleRateOptions.Count > 0;
         public bool IsHantekRangeEnabled => HantekRangeOptions.Count > 0;
 
-        public string? SelectedTy720SampleRate
-        {
-            get => _selectedTy720SampleRate;
-            set => SetProperty(ref _selectedTy720SampleRate, value);
-        }
+        public string? Ty720AcquisitionSampleRate => Ty720Functions.GetMaximumSampleRate(SelectedTy720MeasurementType);
 
         public string? SelectedTy720MeasurementType
         {
             get => _selectedTy720MeasurementType;
-            set => SetProperty(ref _selectedTy720MeasurementType, value);
+            set
+            {
+                value = MeasurementPresentation.NormalizeMeasurementType(value);
+                if (SetProperty(ref _selectedTy720MeasurementType, value))
+                {
+                    OnPropertyChanged(nameof(Ty720AcquisitionSampleRate));
+                }
+            }
         }
-
-        public bool IsTy720SampleRateEnabled => Ty720SampleRateOptions.Count > 0;
 
         public string? SelectedHpResolution
         {
@@ -296,17 +280,15 @@ namespace DMM_Line.ViewModels.Pages
             {
                 if (SetProperty(ref _selectedHpResolution, value))
                 {
-                    UpdateHpSampleRateOptions(value, SelectedHpMeasurementType, SelectedHpRange);
+                    OnPropertyChanged(nameof(HpAcquisitionSampleRate));
                     OnPropertyChanged(nameof(HpSampleRateInfo));
                 }
             }
         }
 
-        public string? SelectedHpSampleRate
-        {
-            get => _selectedHpSampleRate;
-            set => SetProperty(ref _selectedHpSampleRate, value);
-        }
+        public string? HpAcquisitionSampleRate => Hp3478AFunctions.GetMaximumSampleRate(
+            SelectedHpResolution,
+            _hp3478ASettingsService.PowerLineFrequency);
 
         public string? SelectedHpMeasurementType
         {
@@ -317,7 +299,7 @@ namespace DMM_Line.ViewModels.Pages
                 if (SetProperty(ref _selectedHpMeasurementType, value))
                 {
                     UpdateHpRangeOptions(value);
-                    UpdateHpSampleRateOptions(SelectedHpResolution, value, SelectedHpRange);
+                    OnPropertyChanged(nameof(HpAcquisitionSampleRate));
                     OnPropertyChanged(nameof(HpSampleRateInfo));
                 }
             }
@@ -330,13 +312,12 @@ namespace DMM_Line.ViewModels.Pages
             {
                 if (SetProperty(ref _selectedHpRange, value))
                 {
-                    UpdateHpSampleRateOptions(SelectedHpResolution, SelectedHpMeasurementType, value);
+                    OnPropertyChanged(nameof(HpAcquisitionSampleRate));
                     OnPropertyChanged(nameof(HpSampleRateInfo));
                 }
             }
         }
 
-        public bool IsHpSampleRateEnabled => HpSampleRateOptions.Count > 0;
         public bool IsHpRangeEnabled => HpRangeOptions.Count > 0;
 
         public string HantekDisplayValue
@@ -431,7 +412,7 @@ namespace DMM_Line.ViewModels.Pages
                 IsHantekConnected,
                 MeasurementPresentation.NormalizeMeasurementType(SelectedHantekMeasurementType),
                 SelectedHantekNplc,
-                SelectedHantekSampleRate,
+                HantekAcquisitionSampleRate,
                 SelectedHantekRange,
                 _lastConfirmedHantekRange);
         }
@@ -446,7 +427,7 @@ namespace DMM_Line.ViewModels.Pages
                 IsHpConnected,
                 MeasurementPresentation.NormalizeMeasurementType(SelectedHpMeasurementType),
                 SelectedHpResolution,
-                SelectedHpSampleRate,
+                HpAcquisitionSampleRate,
                 SelectedHpRange,
                 _lastConfirmedHpRange,
                 powerLineFrequency);
@@ -457,7 +438,7 @@ namespace DMM_Line.ViewModels.Pages
             return new Ty720TestConfiguration(
                 IsTy720Connected,
                 MeasurementPresentation.NormalizeMeasurementType(SelectedTy720MeasurementType),
-                SelectedTy720SampleRate,
+                Ty720AcquisitionSampleRate,
                 Ty720Functions.DefaultConnectionMode,
                 "Auto/COM");
         }
@@ -508,7 +489,7 @@ namespace DMM_Line.ViewModels.Pages
             return MeasurementNumeric.IsUsable(plotValue);
         }
 
-        public async Task ApplyHantekConfigurationAsync(string? nplc, string? sampleRate, string? measurementType, string? range)
+        public async Task ApplyHantekConfigurationAsync(string? nplc, string? measurementType, string? range)
         {
             if (!IsHantekConnected || _instrumentConnectionService is null)
             {
@@ -531,22 +512,37 @@ namespace DMM_Line.ViewModels.Pages
                 _lastAppliedHantekFunction = function;
             }
 
-            if (functionChanged && HantekHdm3065Functions.SupportsNplc(function) && !string.IsNullOrWhiteSpace(nplc))
+            string? nplcValue = string.IsNullOrWhiteSpace(nplc)
+                ? null
+                : nplc.Replace(" PLC", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
+            bool nplcChanged = !string.Equals(_lastAppliedHantekNplc, nplcValue, StringComparison.OrdinalIgnoreCase);
+
+            if (HantekHdm3065Functions.SupportsNplc(function) && !string.IsNullOrWhiteSpace(nplcValue))
             {
-                string nplcValue = nplc.Replace(" PLC", string.Empty, StringComparison.OrdinalIgnoreCase);
-                await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, $"SENS:{function}:NPLC {nplcValue}");
-                _ = await _instrumentConnectionService.QueryAsync(InstrumentKind.HantekHdm3065, $"SENS:{function}:NPLC?");
+                if (functionChanged || nplcChanged)
+                {
+                    await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, $"SENS:{function}:NPLC {nplcValue}");
+                    string confirmedNplc = await _instrumentConnectionService.QueryAsync(
+                        InstrumentKind.HantekHdm3065,
+                        $"SENS:{function}:NPLC?");
+                    ValidateHantekNplc(nplcValue, confirmedNplc);
+                    _lastAppliedHantekNplc = nplcValue;
+                }
+            }
+            else
+            {
+                _lastAppliedHantekNplc = null;
             }
 
             await ApplyRangeAsync(InstrumentKind.HantekHdm3065, function, range);
-            if (functionChanged)
+            if (functionChanged || nplcChanged)
             {
                 await ApplyHantekSpeedOptimizationsAsync(function);
             }
-            UpdateDisplay(InstrumentKind.HantekHdm3065, measurementType, range, nplc, sampleRate);
+            UpdateDisplay(InstrumentKind.HantekHdm3065, measurementType, range, nplc, HantekAcquisitionSampleRate);
         }
 
-        public async Task ApplyHpConfigurationAsync(string? resolution, string? sampleRate, string? measurementType, string? range)
+        public async Task ApplyHpConfigurationAsync(string? resolution, string? measurementType, string? range)
         {
             if (!IsHpConnected || _instrumentConnectionService is null)
             {
@@ -567,10 +563,10 @@ namespace DMM_Line.ViewModels.Pages
             string triggerCode = Hp3478AFunctions.ShouldUseFastTrigger(measurementType, range) ? "T5" : "T3";
             await _instrumentConnectionService.WriteAsync(InstrumentKind.Hp3478A, $"{functionCode}{rangeCode}{digitsCode}{triggerCode}");
             _lastConfirmedHpRange = null;
-            UpdateDisplay(InstrumentKind.Hp3478A, measurementType, range, resolution, sampleRate);
+            UpdateDisplay(InstrumentKind.Hp3478A, measurementType, range, resolution, HpAcquisitionSampleRate);
         }
 
-        public Task ApplyTy720ConfigurationAsync(string? sampleRate, string? measurementType)
+        public Task ApplyTy720ConfigurationAsync(string? measurementType)
         {
             return ApplyTy720ConfigurationCoreAsync(measurementType);
         }
@@ -587,7 +583,7 @@ namespace DMM_Line.ViewModels.Pages
                 normalizedMeasurementType,
                 Ty720Functions.GetUnitForMeasurementType(normalizedMeasurementType));
 
-            Ty720DisplayMode = normalizedMeasurementType;
+            Ty720DisplayMode = MeasurementPresentation.GetDisplayMode(normalizedMeasurementType);
             Ty720DisplayRange = IsPtBr ? "Painel frontal" : "Front panel";
             Ty720DisplayUnit = unit;
             Ty720DisplayStatus = Ty720Functions.DescribeOperatingMode(IsPtBr);
@@ -640,36 +636,7 @@ namespace DMM_Line.ViewModels.Pages
 
         public bool TryGetConfiguredHantekSampleRate(out double samplesPerSecond)
         {
-            return TryParseConfiguredSampleRate(SelectedHantekSampleRate, out samplesPerSecond);
-        }
-
-        public async Task<IReadOnlyList<string>> ReadHantekMeasurementBatchAsync(int sampleCount, CancellationToken cancellationToken = default)
-        {
-            if (!IsHantekConnected || _instrumentConnectionService is null)
-            {
-                throw new InvalidOperationException("HDM3065 não conectado.");
-            }
-
-            int effectiveCount = Math.Max(sampleCount, 1);
-            int fetchTimeoutMilliseconds = CalculateHantekFetchTimeoutMilliseconds(effectiveCount);
-            string? response = await _instrumentConnectionService.TryQueryWithTimeoutAsync(
-                InstrumentKind.HantekHdm3065,
-                $"ABOR;:TRIG:SOUR IMM;COUN 1;:SAMP:COUN {effectiveCount};:INIT;:FETC?",
-                fetchTimeoutMilliseconds,
-                cancellationToken);
-
-            if (string.IsNullOrWhiteSpace(response))
-            {
-                response = await _instrumentConnectionService.TryQueryWithTimeoutAsync(
-                    InstrumentKind.HantekHdm3065,
-                    $"ABOR;:TRIG:SOUR IMM;COUN 1;:SAMP:COUN {effectiveCount};:INIT;:FETC?",
-                    Math.Min(fetchTimeoutMilliseconds * 2, 15000),
-                    cancellationToken);
-            }
-
-            return string.IsNullOrWhiteSpace(response)
-                ? []
-                : ParseHantekBatchResponse(response);
+            return TryParseConfiguredSampleRate(HantekAcquisitionSampleRate, out samplesPerSecond);
         }
 
         public async Task StartHantekBufferedAcquisitionAsync(int sampleCount, CancellationToken cancellationToken = default)
@@ -680,6 +647,7 @@ namespace DMM_Line.ViewModels.Pages
             }
 
             int effectiveCount = Math.Max(sampleCount, 1);
+            await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, "ABOR", cancellationToken);
             await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, "TRIG:SOUR IMM", cancellationToken);
             await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, "TRIG:COUN 1", cancellationToken);
             await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, $"SAMP:COUN {effectiveCount}", cancellationToken);
@@ -770,17 +738,14 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(Ty720TabTitle));
             OnPropertyChanged(nameof(HpTabTitle));
             OnPropertyChanged(nameof(HantekNplcLabel));
-            OnPropertyChanged(nameof(HantekSampleRateLabel));
             OnPropertyChanged(nameof(HantekMeasurementTypeLabel));
             OnPropertyChanged(nameof(HantekRangeLabel));
             OnPropertyChanged(nameof(HantekSampleRateInfo));
             OnPropertyChanged(nameof(Ty720FrontPanelLabel));
             OnPropertyChanged(nameof(Ty720FrontPanelInfo));
-            OnPropertyChanged(nameof(Ty720SampleRateLabel));
             OnPropertyChanged(nameof(Ty720MeasurementTypeLabel));
             OnPropertyChanged(nameof(Ty720SampleRateInfo));
             OnPropertyChanged(nameof(HpResolutionLabel));
-            OnPropertyChanged(nameof(HpSampleRateLabel));
             OnPropertyChanged(nameof(HpMeasurementTypeLabel));
             OnPropertyChanged(nameof(HpRangeLabel));
             OnPropertyChanged(nameof(HpSampleRateInfo));
@@ -931,10 +896,10 @@ namespace DMM_Line.ViewModels.Pages
         public string? GetSampleRate(InstrumentKind kind)
         {
             return kind == InstrumentKind.HantekHdm3065
-                ? SelectedHantekSampleRate
+                ? HantekAcquisitionSampleRate
                 : kind == InstrumentKind.YokogawaTy720
-                    ? SelectedTy720SampleRate
-                : SelectedHpSampleRate;
+                    ? Ty720AcquisitionSampleRate
+                : HpAcquisitionSampleRate;
         }
 
         public string GetUnitForInstrument(InstrumentKind kind)
@@ -967,11 +932,12 @@ namespace DMM_Line.ViewModels.Pages
                     out string tyDisplayUnit);
 
                 Ty720DisplayUnit = tyDisplayUnit;
-                Ty720DisplayMode = Ty720Functions.GetMeasurementLabel(SelectedTy720MeasurementType, tyReading);
+                Ty720DisplayMode = MeasurementPresentation.GetDisplayMode(
+                    Ty720Functions.GetMeasurementLabel(SelectedTy720MeasurementType, tyReading));
                 Ty720DisplayRange = IsPtBr ? "Painel frontal" : "Front panel";
                 Ty720DisplayStatus = Ty720Functions.BuildStatusMessage(tyReading.StatusCode, IsPtBr);
                 Ty720DisplayValue = tyDisplayValue;
-                Ty720SampleRows.Add(new AcquisitionSampleRow(
+                Ty720SampleRows.Insert(0, new AcquisitionSampleRow(
                     tyDisplayValue,
                     tyDisplayUnit,
                     sampleTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)));
@@ -1002,14 +968,14 @@ namespace DMM_Line.ViewModels.Pages
             {
                 HantekDisplayUnit = unit;
                 HantekDisplayValue = displayValue;
-                HantekSampleRows.Add(row);
+                HantekSampleRows.Insert(0, row);
                 OnPropertyChanged(nameof(DisplayValue));
             }
             else
             {
                 HpDisplayUnit = unit;
                 HpDisplayValue = displayValue;
-                HpSampleRows.Add(row);
+                HpSampleRows.Insert(0, row);
             }
 
             return numericValue;
@@ -1021,20 +987,9 @@ namespace DMM_Line.ViewModels.Pages
             string baseUnit = ResolveStorageUnit(measurementType);
             string? configuredRange = GetConfiguredRangeForInstrument(kind);
             DisplayScale scale = ResolveDisplayScale(baseUnit, numericValue, configuredRange);
-            string displayValue = (numericValue * scale.Multiplier).ToString("0.000###", CultureInfo.InvariantCulture);
+            string displayValue = MeasurementPresentation.FormatDisplayNumber(numericValue * scale.Multiplier);
             string displayUnit = MeasurementPresentation.DecorateDisplayedUnit(measurementType, scale.DisplayUnit);
             return (displayValue, displayUnit);
-        }
-
-        private void UpdateHantekSampleRateOptions(string? nplc)
-        {
-            ReplaceOptions(HantekSampleRateOptions, HantekHdm3065Functions.GetSampleRateOptions(nplc));
-            if (SelectedHantekSampleRate is null || !HantekSampleRateOptions.Contains(SelectedHantekSampleRate))
-            {
-                SelectedHantekSampleRate = HantekSampleRateOptions.FirstOrDefault();
-            }
-
-            OnPropertyChanged(nameof(IsHantekSampleRateEnabled));
         }
 
         private string BuildHantekSampleRateInfo(string? nplc)
@@ -1047,23 +1002,8 @@ namespace DMM_Line.ViewModels.Pages
             }
 
             return IsPtBr
-                ? "Taxas acima de 5 Sa/s usam aquisição rápida em lote pela memória interna do instrumento. Para aumentar a chance de atingir a taxa configurada, prefira faixa fixa em vez de Auto."
-                : "Sample rates above 5 Sa/s use high-speed batch acquisition through the instrument's internal memory. To improve the chance of reaching the configured rate, prefer a fixed range instead of Auto.";
-        }
-
-        private void UpdateHpSampleRateOptions(string? resolution, string? measurementType, string? range)
-        {
-            ReplaceOptions(HpSampleRateOptions, Hp3478AFunctions.GetSupportedSampleRates(
-                resolution,
-                measurementType,
-                range,
-                _hp3478ASettingsService.PowerLineFrequency));
-            if (SelectedHpSampleRate is null || !HpSampleRateOptions.Contains(SelectedHpSampleRate))
-            {
-                SelectedHpSampleRate = HpSampleRateOptions.FirstOrDefault();
-            }
-
-            OnPropertyChanged(nameof(IsHpSampleRateEnabled));
+                ? "Taxas acima de 5 Sa/s usam aquisição contínua pela memória interna; cada leitura concluída é removida e exibida individualmente. Para atingir a taxa configurada, prefira faixa fixa em vez de Auto."
+                : "Sample rates above 5 Sa/s use continuous acquisition through internal memory; each completed reading is removed and displayed individually. Prefer a fixed range instead of Auto to reach the configured rate.";
         }
 
         private void UpdateHantekRangeOptions(string? measurementType)
@@ -1529,16 +1469,15 @@ namespace DMM_Line.ViewModels.Pages
             }
         }
 
-        private int CalculateHantekFetchTimeoutMilliseconds(int sampleCount)
+        private static void ValidateHantekNplc(string requestedNplc, string confirmedNplc)
         {
-            if (!TryParseConfiguredSampleRate(SelectedHantekSampleRate, out double samplesPerSecond) || samplesPerSecond <= 0)
+            if (!double.TryParse(requestedNplc, NumberStyles.Float, CultureInfo.InvariantCulture, out double requested) ||
+                !double.TryParse(confirmedNplc.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double confirmed) ||
+                Math.Abs(requested - confirmed) > Math.Max(1e-9, Math.Abs(requested) * 1e-6))
             {
-                return 8000;
+                throw new InvalidOperationException(
+                    $"O HDM3065 não confirmou o NPLC solicitado. Solicitado: {requestedNplc}; retornado: {confirmedNplc.Trim()}.");
             }
-
-            double expectedDurationMilliseconds = (sampleCount / samplesPerSecond) * 1000d;
-            double timeoutWithMargin = expectedDurationMilliseconds + Math.Max(6000d, expectedDurationMilliseconds * 3d);
-            return (int)Math.Clamp(Math.Ceiling(timeoutWithMargin), 8000d, 60000d);
         }
 
         private int CalculateHantekReadTimeoutMilliseconds()
@@ -1558,7 +1497,7 @@ namespace DMM_Line.ViewModels.Pages
                 };
             }
 
-            if (TryParseConfiguredSampleRate(SelectedHantekSampleRate, out double samplesPerSecond) && samplesPerSecond > 0d)
+            if (TryParseConfiguredSampleRate(HantekAcquisitionSampleRate, out double samplesPerSecond) && samplesPerSecond > 0d)
             {
                 double expectedIntervalMilliseconds = 1000d / samplesPerSecond;
                 return (int)Math.Clamp(Math.Ceiling(expectedIntervalMilliseconds * 4d + 2000d), 3000d, 15000d);
@@ -1622,6 +1561,7 @@ namespace DMM_Line.ViewModels.Pages
                 if (!IsHantekConnected)
                 {
                     _lastAppliedHantekFunction = null;
+                    _lastAppliedHantekNplc = null;
                     _lastConfirmedHantekRange = null;
                     ClearDisplay(InstrumentKind.HantekHdm3065);
                     HantekSampleRows.Clear();
@@ -1644,19 +1584,20 @@ namespace DMM_Line.ViewModels.Pages
 
         private void HandleHp3478ASettingsChanged(object? sender, EventArgs e)
         {
-            UpdateHpSampleRateOptions(SelectedHpResolution, SelectedHpMeasurementType, SelectedHpRange);
+            OnPropertyChanged(nameof(HpAcquisitionSampleRate));
             OnPropertyChanged(nameof(HpSampleRateInfo));
         }
 
         private void UpdateDisplay(InstrumentKind kind, string measurementType, string? range, string? precisionSetting, string? sampleRate)
         {
             string normalizedMeasurementType = MeasurementPresentation.NormalizeMeasurementType(measurementType);
+            string displayMode = MeasurementPresentation.GetDisplayMode(normalizedMeasurementType);
             string normalizedRange = string.IsNullOrWhiteSpace(range) ? string.Empty : range;
             string unit = MeasurementPresentation.DecorateDisplayedUnit(normalizedMeasurementType, ResolveMeasurementUnit(normalizedMeasurementType));
 
             if (kind == InstrumentKind.HantekHdm3065)
             {
-                HantekDisplayMode = normalizedMeasurementType;
+                HantekDisplayMode = displayMode;
                 HantekDisplayRange = normalizedRange;
                 HantekDisplayUnit = unit;
                 HantekDisplayStatus = BuildStatusText(normalizedMeasurementType, normalizedRange, precisionSetting, sampleRate);
@@ -1667,7 +1608,7 @@ namespace DMM_Line.ViewModels.Pages
             }
             else if (kind == InstrumentKind.YokogawaTy720)
             {
-                Ty720DisplayMode = normalizedMeasurementType;
+                Ty720DisplayMode = displayMode;
                 Ty720DisplayRange = string.IsNullOrWhiteSpace(normalizedRange)
                     ? (IsPtBr ? "Painel frontal" : "Front panel")
                     : normalizedRange;
@@ -1676,7 +1617,7 @@ namespace DMM_Line.ViewModels.Pages
             }
             else
             {
-                HpDisplayMode = normalizedMeasurementType;
+                HpDisplayMode = displayMode;
                 HpDisplayRange = normalizedRange;
                 HpDisplayUnit = unit;
                 HpDisplayStatus = BuildStatusText(normalizedMeasurementType, normalizedRange, precisionSetting, sampleRate);
