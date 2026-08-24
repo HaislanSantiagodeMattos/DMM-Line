@@ -21,6 +21,7 @@ namespace DMM_Line.Views
     public partial class AcquisitionView : UserControl
     {
         private const string PlotSymbolFontName = "Segoe UI Symbol";
+        private const float SingleAxisRightPadding = 32f;
         private readonly List<double> _hantekXs = [];
         private readonly List<double> _hantekYs = [];
         private readonly List<double> _ty720Xs = [];
@@ -990,7 +991,7 @@ namespace DMM_Line.Views
                 plot_Signal.UserInputProcessor.Enable();
                 plot_Signal.UserInputProcessor.Reset();
                 plot_Signal.Plot.Clear();
-                plot_Signal.Plot.Layout.Fixed(new PixelPadding(68, 80, 52, 40));
+                plot_Signal.Plot.Layout.Default();
                 plot_Signal.Plot.FigureBackground.Color = figureColor;
                 plot_Signal.Plot.DataBackground.Color = dataColor;
                 plot_Signal.Plot.Axes.ContinuouslyAutoscale = false;
@@ -1108,7 +1109,7 @@ namespace DMM_Line.Views
             ConfigureSignalAxisAppearance(
                 _signalLeftAxis,
                 showHantek ? hantekColor : hpColor,
-                showHantek || !showHp,
+                showHantek || showHp,
                 showHantek
                     ? GetInstrumentAxisLabel(vm, InstrumentKind.HantekHdm3065)
                     : (showHp ? GetInstrumentAxisLabel(vm, InstrumentKind.Hp3478A) : string.Empty));
@@ -1126,7 +1127,8 @@ namespace DMM_Line.Views
             else if (plot_Signal.Plot.Axes.Right is ScottPlot.AxisPanels.AxisBase rightAxisBase)
             {
                 rightAxisBase.IsVisible = false;
-                rightAxisBase.MinimumSize = 0;
+                // Preserve space for the centered label of the last X tick when no right Y axis is rendered.
+                rightAxisBase.MinimumSize = SingleAxisRightPadding;
             }
         }
 
