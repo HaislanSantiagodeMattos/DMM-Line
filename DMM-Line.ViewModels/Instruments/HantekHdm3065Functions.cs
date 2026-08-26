@@ -4,6 +4,8 @@ namespace DMM_Line.ViewModels.Instruments
 {
     internal static class HantekHdm3065Functions
     {
+        public const string AutoRange = "Auto";
+
         public static IReadOnlyList<string> NplcOptions { get; } =
         [
             "0.02 PLC",
@@ -50,12 +52,12 @@ namespace DMM_Line.ViewModels.Instruments
         {
             return measurementType switch
             {
-                var text when IsText(text, "V DC") => ["100 mV", "1 V", "10 V", "100 V", "1000 V"],
-                var text when IsText(text, "V AC") => ["100 mV", "1 V", "10 V", "100 V", "750 V"],
-                var text when IsText(text, "A DC") || IsText(text, "A AC") => ["100 μA", "1 mA", "10 mA", "100 mA", "1 A", "3 A", "10 A"],
-                var text when IsText(text, "2W Resistance") || IsText(text, "4W Resistance") => ["100 Ω", "1 kΩ", "10 kΩ", "100 kΩ", "1 MΩ", "10 MΩ", "100 MΩ"],
-                var text when IsText(text, "Frequency") => ["100 mV", "1 V", "10 V", "100 V", "750 V"],
-                var text when IsText(text, "Capacitance") => ["1 nF", "10 nF", "100 nF", "1 μF", "10 μF", "100 μF"],
+                var text when IsText(text, "V DC") => [AutoRange, "100 mV", "1 V", "10 V", "100 V", "1000 V"],
+                var text when IsText(text, "V AC") => [AutoRange, "100 mV", "1 V", "10 V", "100 V", "750 V"],
+                var text when IsText(text, "A DC") || IsText(text, "A AC") => [AutoRange, "100 μA", "1 mA", "10 mA", "100 mA", "1 A", "3 A", "10 A"],
+                var text when IsText(text, "2W Resistance") || IsText(text, "4W Resistance") => [AutoRange, "100 Ω", "1 kΩ", "10 kΩ", "100 kΩ", "1 MΩ", "10 MΩ", "100 MΩ"],
+                var text when IsText(text, "Frequency") => [AutoRange, "100 mV", "1 V", "10 V", "100 V", "750 V"],
+                var text when IsText(text, "Capacitance") => [AutoRange, "1 nF", "10 nF", "100 nF", "1 μF", "10 μF", "100 μF"],
                 var text when IsText(text, "Continuity") => [],
                 var text when IsText(text, "Diode Test") => [],
                 var text when IsText(text, "Temperature") => [],
@@ -150,6 +152,68 @@ namespace DMM_Line.ViewModels.Instruments
                 "FREQ" => $"SENS:FREQ:VOLT:RANG {rangeLiteral}",
                 _ => string.Empty
             };
+        }
+
+        public static bool IsAutoRange(string? range)
+        {
+            return string.Equals(range?.Trim(), AutoRange, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static string BuildAutoRangeCommand(string function)
+        {
+            return function switch
+            {
+                "VOLT:DC" => "SENS:VOLT:DC:RANG:AUTO ON",
+                "VOLT:AC" => "SENS:VOLT:AC:RANG:AUTO ON",
+                "CURR:DC" => "SENS:CURR:DC:RANG:AUTO ON",
+                "CURR:AC" => "SENS:CURR:AC:RANG:AUTO ON",
+                "RES" => "SENS:RES:RANG:AUTO ON",
+                "FRES" => "SENS:FRES:RANG:AUTO ON",
+                "CAP" => "SENS:CAP:RANG:AUTO ON",
+                "FREQ" => "SENS:FREQ:VOLT:RANG:AUTO ON",
+                _ => string.Empty
+            };
+        }
+
+        public static string GetAutoRangeQueryCommand(string function)
+        {
+            return function switch
+            {
+                "VOLT:DC" => "SENS:VOLT:DC:RANG:AUTO?",
+                "VOLT:AC" => "SENS:VOLT:AC:RANG:AUTO?",
+                "CURR:DC" => "SENS:CURR:DC:RANG:AUTO?",
+                "CURR:AC" => "SENS:CURR:AC:RANG:AUTO?",
+                "RES" => "SENS:RES:RANG:AUTO?",
+                "FRES" => "SENS:FRES:RANG:AUTO?",
+                "CAP" => "SENS:CAP:RANG:AUTO?",
+                "FREQ" => "SENS:FREQ:VOLT:RANG:AUTO?",
+                _ => string.Empty
+            };
+        }
+
+        public static bool TryParseAutoRangeState(string? response, out bool enabled)
+        {
+            enabled = false;
+            string normalized = response?.Trim().Trim('"') ?? string.Empty;
+
+            if (string.Equals(normalized, "ON", StringComparison.OrdinalIgnoreCase))
+            {
+                enabled = true;
+                return true;
+            }
+
+            if (string.Equals(normalized, "OFF", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (!double.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out double numericState))
+            {
+                return false;
+            }
+
+            enabled = Math.Abs(numericState) > double.Epsilon;
+            return true;
         }
 
         public static bool UsesDedicatedCurrentTerminal(string function, string? range)

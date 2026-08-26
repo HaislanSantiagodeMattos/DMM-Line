@@ -95,7 +95,8 @@ namespace DMM_Line.Infrastructure.Tests
                     TimestampUncertaintyMilliseconds REAL NULL,
                     RawMeasurement TEXT NOT NULL,
                     NumericValue REAL NULL,
-                    Unit TEXT NULL
+                    Unit TEXT NULL,
+                    ActiveRange TEXT NULL
                 );
 
                 CREATE TABLE HpMeasurements (
@@ -111,7 +112,8 @@ namespace DMM_Line.Infrastructure.Tests
                     TimestampUncertaintyMilliseconds REAL NULL,
                     RawMeasurement TEXT NOT NULL,
                     NumericValue REAL NULL,
-                    Unit TEXT NULL
+                    Unit TEXT NULL,
+                    ActiveRange TEXT NULL
                 );
 
                 CREATE TABLE Ty720Measurements (
@@ -127,7 +129,8 @@ namespace DMM_Line.Infrastructure.Tests
                     TimestampUncertaintyMilliseconds REAL NULL,
                     RawMeasurement TEXT NOT NULL,
                     NumericValue REAL NULL,
-                    Unit TEXT NULL
+                    Unit TEXT NULL,
+                    ActiveRange TEXT NULL
                 );
                 """;
 
@@ -336,7 +339,8 @@ namespace DMM_Line.Infrastructure.Tests
                         TimestampUncertaintyMilliseconds,
                         RawMeasurement,
                         NumericValue,
-                        Unit)
+                        Unit,
+                        ActiveRange)
                     VALUES (
                         $sampleTimestamp,
                         $elapsedSeconds,
@@ -349,7 +353,8 @@ namespace DMM_Line.Infrastructure.Tests
                         $timestampUncertaintyMilliseconds,
                         $rawMeasurement,
                         $numericValue,
-                        $unit);
+                        $unit,
+                        $activeRange);
                     """;
                 command.Parameters.AddWithValue("$sampleTimestamp", envelope.Measurement.SampleTimestamp.ToString("O"));
                 command.Parameters.AddWithValue("$elapsedSeconds", envelope.Measurement.ElapsedSeconds);
@@ -373,6 +378,9 @@ namespace DMM_Line.Infrastructure.Tests
                 command.Parameters.AddWithValue("$unit", string.IsNullOrWhiteSpace(envelope.Measurement.Unit)
                     ? DBNull.Value
                     : envelope.Measurement.Unit);
+                command.Parameters.AddWithValue("$activeRange", string.IsNullOrWhiteSpace(envelope.Measurement.ActiveRange)
+                    ? DBNull.Value
+                    : envelope.Measurement.ActiveRange);
                 await command.ExecuteNonQueryAsync(cancellationToken);
             }
 

@@ -38,6 +38,7 @@ namespace DMM_Line.ViewModels.Pages
         private string _ty720DisplayUnit = string.Empty;
         private string _hpDisplayUnit = string.Empty;
         private string _hantekDisplayValue = string.Empty;
+        private string _hantekAcquisitionPerformance = string.Empty;
         private string _ty720DisplayValue = string.Empty;
         private string _hpDisplayValue = string.Empty;
         private string _elapsedValue = "00:00:00";
@@ -332,6 +333,12 @@ namespace DMM_Line.ViewModels.Pages
             private set => SetProperty(ref _hantekDisplayValue, value);
         }
 
+        public string HantekAcquisitionPerformance
+        {
+            get => _hantekAcquisitionPerformance;
+            private set => SetProperty(ref _hantekAcquisitionPerformance, value);
+        }
+
         public string HpDisplayValue
         {
             get => _hpDisplayValue;
@@ -487,12 +494,18 @@ namespace DMM_Line.ViewModels.Pages
                 return MeasurementNumeric.IsUsable(plotValue);
             }
 
-            string measurementType = GetMeasurementType(kind) ?? string.Empty;
-            string baseUnit = ResolveStorageUnit(measurementType);
-            string? configuredRange = GetConfiguredRangeForInstrument(kind);
-            DisplayScale scale = ResolveDisplayScale(baseUnit, numericValue, configuredRange);
-            plotValue = numericValue * scale.Multiplier;
+            plotValue = numericValue;
             return MeasurementNumeric.IsUsable(plotValue);
+        }
+
+        public (string DisplayUnit, double Multiplier) GetPlotDisplayScale(
+            InstrumentKind kind,
+            double maximumAbsoluteValue)
+        {
+            string baseUnit = ResolveStorageUnit(GetMeasurementType(kind));
+            string? configuredRange = GetConfiguredRangeForInstrument(kind);
+            DisplayScale scale = ResolveDisplayScale(baseUnit, maximumAbsoluteValue, configuredRange);
+            return (scale.DisplayUnit, scale.Multiplier);
         }
 
         public async Task ApplyHantekConfigurationAsync(string? nplc, string? measurementType, string? range)
@@ -645,6 +658,72 @@ namespace DMM_Line.ViewModels.Pages
             return TryParseConfiguredSampleRate(HantekAcquisitionSampleRate, out samplesPerSecond);
         }
 
+        public bool IsHantekAutoRangeSelected => HantekHdm3065Functions.IsAutoRange(
+            _lastConfirmedHantekRange ?? SelectedHantekRange);
+
+        public async Task<IReadOnlyList<string>> ReadHantekAutoRangeBatchAsync(
+            int sampleCount,
+            int timeoutMilliseconds,
+            CancellationToken cancellationToken = default)
+        {
+            if (!IsHantekConnected || _instrumentConnectionService is null)
+            {
+                throw new InvalidOperationException("HDM3065 não conectado.");
+            }
+
+            int effectiveCount = Math.Max(sampleCount, 1);
+            await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, "ABOR", cancellationToken);
+            await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, "TRIG:SOUR IMM", cancellationToken);
+            await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, "TRIG:COUN 1", cancellationToken);
+            await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, $"SAMP:COUN {effectiveCount}", cancellationToken);
+            await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, "INIT", cancellationToken);
+
+            string response = await _instrumentConnectionService.QueryWithTimeoutAsync(
+                InstrumentKind.HantekHdm3065,
+                "FETC?",
+                Math.Max(timeoutMilliseconds, 3000),
+                cancellationToken);
+            return ParseHantekBatchResponse(response);
+        }
+
+        public async Task<string?> QueryHantekActiveRangeAsync(CancellationToken cancellationToken = default)
+        {
+            if (!IsHantekConnected || _instrumentConnectionService is null)
+            {
+                return null;
+            }
+
+            string function = HantekHdm3065Functions.MapFunction(SelectedHantekMeasurementType ?? string.Empty);
+            string command = HantekHdm3065Functions.GetRangeQueryCommand(function);
+            if (string.IsNullOrWhiteSpace(command))
+            {
+                return null;
+            }
+
+            try
+            {
+                string response = await _instrumentConnectionService.QueryAsync(
+                    InstrumentKind.HantekHdm3065,
+                    command,
+                    cancellationToken);
+                if (!double.TryParse(response, NumberStyles.Float, CultureInfo.InvariantCulture, out double activeRange))
+                {
+                    return null;
+                }
+
+                return HantekHdm3065Functions.TryFormatConfirmedRange(function, activeRange) ??
+                       activeRange.ToString("G", CultureInfo.InvariantCulture);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         public async Task StartHantekBufferedAcquisitionAsync(int sampleCount, CancellationToken cancellationToken = default)
         {
             if (!IsHantekConnected || _instrumentConnectionService is null)
@@ -795,8 +874,31 @@ namespace DMM_Line.ViewModels.Pages
             HantekDisplayValue = string.Empty;
             Ty720DisplayValue = string.Empty;
             HpDisplayValue = string.Empty;
+            HantekAcquisitionPerformance = string.Empty;
             ElapsedValue = "00:00:00";
             OnPropertyChanged(nameof(DisplayValue));
+        }
+
+        public void UpdateHantekAcquisitionPerformance(
+            double effectiveSamplesPerSecond,
+            double targetSamplesPerSecond,
+            int gapCount,
+            double largestGapSeconds)
+        {
+            DispatchToUi(() =>
+            {
+                string effective = effectiveSamplesPerSecond.ToString("0.##", CultureInfo.CurrentCulture);
+                string target = targetSamplesPerSecond.ToString("0.##", CultureInfo.CurrentCulture);
+                string gapText = gapCount <= 0
+                    ? IsPtBr ? "sem lacunas" : "no gaps"
+                    : IsPtBr
+                        ? $"{gapCount} lacuna(s), maior {largestGapSeconds.ToString("0.###", CultureInfo.CurrentCulture)} s"
+                        : $"{gapCount} gap(s), largest {largestGapSeconds.ToString("0.###", CultureInfo.CurrentCulture)} s";
+
+                HantekAcquisitionPerformance = IsPtBr
+                    ? $"Taxa efetiva: {effective} Sa/s (alvo: {target} Sa/s) - {gapText}"
+                    : $"Effective rate: {effective} Sa/s (target: {target} Sa/s) - {gapText}";
+            });
         }
 
         public void BeginAcquisition()
@@ -1038,8 +1140,8 @@ namespace DMM_Line.ViewModels.Pages
             }
 
             return IsPtBr
-                ? "Taxas acima de 5 Sa/s usam aquisição contínua pela memória interna; cada leitura concluída é removida e exibida individualmente. Para atingir a taxa configurada, prefira faixa fixa em vez de Auto."
-                : "Sample rates above 5 Sa/s use continuous acquisition through internal memory; each completed reading is removed and displayed individually. Prefer a fixed range instead of Auto to reach the configured rate.";
+                ? "A taxa indicada é um alvo teórico para o NPLC. A taxa efetiva é exibida durante a aquisição e pode ser menor, especialmente no Auto Range durante trocas de faixa."
+                : "The indicated rate is a theoretical target for the NPLC. The effective rate is displayed during acquisition and may be lower, especially while Auto Range is changing ranges.";
         }
 
         private void UpdateHantekRangeOptions(string? measurementType)
@@ -1377,6 +1479,54 @@ namespace DMM_Line.ViewModels.Pages
             }
         }
 
+        private async Task<bool?> QueryHantekAutoRangeAsync(string function)
+        {
+            if (_instrumentConnectionService is null || !IsHantekConnected)
+            {
+                return null;
+            }
+
+            try
+            {
+                string command = HantekHdm3065Functions.GetAutoRangeQueryCommand(function);
+                if (string.IsNullOrWhiteSpace(command))
+                {
+                    return null;
+                }
+
+                string response = await _instrumentConnectionService.QueryAsync(
+                    InstrumentKind.HantekHdm3065,
+                    command);
+                return HantekHdm3065Functions.TryParseAutoRangeState(response, out bool enabled)
+                    ? enabled
+                    : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private async Task ValidateHantekAutoRangeAsync(string function)
+        {
+            bool? autoRangeEnabled = await QueryHantekAutoRangeAsync(function);
+            if (!autoRangeEnabled.HasValue)
+            {
+                return;
+            }
+
+            if (autoRangeEnabled.Value)
+            {
+                _lastConfirmedHantekRange = HantekHdm3065Functions.AutoRange;
+                return;
+            }
+
+            throw new InvalidOperationException(
+                IsPtBr
+                    ? "O HDM3065 não confirmou a ativação da faixa automática."
+                    : "The HDM3065 did not confirm that automatic ranging was enabled.");
+        }
+
         private async Task ValidateHantekConfiguredRangeAsync(string function, string? requestedRange)
         {
             if (string.IsNullOrWhiteSpace(requestedRange))
@@ -1442,12 +1592,7 @@ namespace DMM_Line.ViewModels.Pages
                 return;
             }
 
-            if (!HantekHdm3065Functions.TryConvertRangeToScpiLiteral(range, out string rangeLiteral))
-            {
-                throw new InvalidOperationException(IsPtBr
-                    ? $"Faixa inválida para o HDM3065: {range}"
-                    : $"Invalid range for the HDM3065: {range}");
-            }
+            _lastConfirmedHantekRange = null;
 
             if (HantekHdm3065Functions.IsCurrentFunction(function))
             {
@@ -1461,6 +1606,37 @@ namespace DMM_Line.ViewModels.Pages
                     await ValidateHantekConfiguredRangeAsync(function, range);
                     return;
                 }
+            }
+
+            if (HantekHdm3065Functions.IsAutoRange(range))
+            {
+                string autoRangeCommand = HantekHdm3065Functions.BuildAutoRangeCommand(function);
+                if (string.IsNullOrWhiteSpace(autoRangeCommand))
+                {
+                    throw new InvalidOperationException(IsPtBr
+                        ? $"A função {function} não aceita faixa automática pelo aplicativo."
+                        : $"The {function} function does not support automatic ranging in the application.");
+                }
+
+                try
+                {
+                    await _instrumentConnectionService.WriteAsync(kind, autoRangeCommand);
+                    await ValidateHantekAutoRangeAsync(function);
+                }
+                catch
+                {
+                    await _instrumentConnectionService.WriteAsync(kind, autoRangeCommand);
+                    await ValidateHantekAutoRangeAsync(function);
+                }
+
+                return;
+            }
+
+            if (!HantekHdm3065Functions.TryConvertRangeToScpiLiteral(range, out string rangeLiteral))
+            {
+                throw new InvalidOperationException(IsPtBr
+                    ? $"Faixa inválida para o HDM3065: {range}"
+                    : $"Invalid range for the HDM3065: {range}");
             }
 
             string rangeCommand = HantekHdm3065Functions.BuildRangeCommand(function, rangeLiteral);

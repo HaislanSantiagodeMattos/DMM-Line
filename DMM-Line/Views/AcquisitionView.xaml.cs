@@ -28,6 +28,9 @@ namespace DMM_Line.Views
         private readonly List<double> _ty720Ys = [];
         private readonly List<double> _hpXs = [];
         private readonly List<double> _hpYs = [];
+        private readonly PlotSeriesScaleState _hantekPlotState = new();
+        private readonly PlotSeriesScaleState _ty720PlotState = new();
+        private readonly PlotSeriesScaleState _hpPlotState = new();
         private readonly List<PendingSample> _pendingSamples = [];
         private readonly object _plotLock = new();
         private readonly object _pendingSamplesLock = new();
@@ -180,6 +183,9 @@ namespace DMM_Line.Views
             _ty720Ys.Clear();
             _hpXs.Clear();
             _hpYs.Clear();
+            _hantekPlotState.Reset();
+            _ty720PlotState.Reset();
+            _hpPlotState.Reset();
 
             vm.ResetAcquisitionData();
             vm.BeginAcquisition();
@@ -224,6 +230,11 @@ namespace DMM_Line.Views
             TimeSpan configuredDuration,
             CancellationToken cancellationToken)
         {
+            if (channel.Kind == InstrumentKind.HantekHdm3065 && !vm.IsHantekAutoRangeSelected)
+            {
+                channel.ActiveRange = vm.GetConfiguredRangeForInstrument(channel.Kind);
+            }
+
             if (channel.Kind == InstrumentKind.YokogawaTy720 &&
                 vm.IsTy720CapacitanceMeasurement)
             {
@@ -235,7 +246,9 @@ namespace DMM_Line.Views
                 vm.TryGetConfiguredHantekSampleRate(out double hantekSamplesPerSecond) &&
                 hantekSamplesPerSecond > 5d)
             {
-                bool bufferedCompleted = await TryRunHantekBufferedChannelLoopAsync(vm, channel, configuredDuration, hantekSamplesPerSecond, cancellationToken);
+                bool bufferedCompleted = vm.IsHantekAutoRangeSelected
+                    ? await TryRunHantekAutoRangeBatchLoopAsync(vm, channel, configuredDuration, hantekSamplesPerSecond, cancellationToken)
+                    : await TryRunHantekBufferedChannelLoopAsync(vm, channel, configuredDuration, hantekSamplesPerSecond, cancellationToken);
                 if (bufferedCompleted)
                 {
                     return;
@@ -243,7 +256,7 @@ namespace DMM_Line.Views
 
                 vm.SetInstrumentConfigurationError(
                     InstrumentKind.HantekHdm3065,
-                    "Aquisição contínua pela memória indisponível. Alternando para o modo de leitura unitária.");
+                    "Aquisição rápida em lote indisponível. Alternando para o modo de leitura unitária.");
             }
 
             if (channel.Kind == InstrumentKind.HantekHdm3065)
@@ -252,6 +265,131 @@ namespace DMM_Line.Views
             }
 
             await RunStandardChannelLoopAsync(vm, channel, configuredDuration, cancellationToken);
+        }
+
+        private async Task<bool> TryRunHantekAutoRangeBatchLoopAsync(
+            AcquisitionViewModel vm,
+            AcquisitionChannel channel,
+            TimeSpan configuredDuration,
+            double samplesPerSecond,
+            CancellationToken cancellationToken)
+        {
+            int preferredBatchSize = Math.Clamp(
+                (int)Math.Ceiling(samplesPerSecond * 0.5d),
+                4,
+                32);
+
+            try
+            {
+                while (!cancellationToken.IsCancellationRequested)
+                {
+                    if (_isPaused)
+                    {
+                        await Task.Delay(100, cancellationToken);
+                        continue;
+                    }
+
+                    TimeSpan elapsed = _acquisitionStopwatch?.Elapsed ?? TimeSpan.Zero;
+                    if (elapsed >= configuredDuration)
+                    {
+                        break;
+                    }
+
+                    int remainingSamples = Math.Max(
+                        1,
+                        (int)Math.Ceiling((configuredDuration - elapsed).TotalSeconds * samplesPerSecond));
+                    int currentBatchSize = Math.Min(preferredBatchSize, remainingSamples);
+                    double nominalBatchMilliseconds = currentBatchSize * 1000d / samplesPerSecond;
+                    int timeoutMilliseconds = (int)Math.Clamp(
+                        Math.Ceiling((nominalBatchMilliseconds * 4d) + 5000d),
+                        5000d,
+                        30000d);
+
+                    AcquisitionTimePoint requestStarted = CaptureTimePoint();
+                    IReadOnlyList<string> rawMeasurements;
+                    try
+                    {
+                        rawMeasurements = await vm.ReadHantekAutoRangeBatchAsync(
+                            currentBatchSize,
+                            timeoutMilliseconds,
+                            cancellationToken);
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        vm.SetInstrumentConfigurationError(channel.Kind, ex.Message);
+                        return false;
+                    }
+
+                    AcquisitionTimePoint responseReceived = CaptureTimePoint();
+                    if (rawMeasurements.Count == 0)
+                    {
+                        return false;
+                    }
+
+                    channel.ActiveRange = await vm.QueryHantekActiveRangeAsync(cancellationToken) ?? channel.ActiveRange;
+
+                    int segmentNumber = channel.NextSegmentNumber++;
+                    TimeSpan batchElapsed = responseReceived.ActiveElapsed - requestStarted.ActiveElapsed;
+                    TimeSpan batchUtc = responseReceived.Utc - requestStarted.Utc;
+                    double uncertaintyMilliseconds = Math.Max(
+                        channel.Interval.TotalMilliseconds,
+                        batchElapsed.TotalMilliseconds / rawMeasurements.Count);
+
+                    for (int index = 0; index < rawMeasurements.Count; index++)
+                    {
+                        if (cancellationToken.IsCancellationRequested)
+                        {
+                            break;
+                        }
+
+                        double position = (index + 0.5d) / rawMeasurements.Count;
+                        TimeSpan estimatedElapsed = requestStarted.ActiveElapsed + TimeSpan.FromTicks(
+                            (long)Math.Round(batchElapsed.Ticks * position));
+                        DateTime estimatedUtc = requestStarted.Utc + TimeSpan.FromTicks(
+                            (long)Math.Round(batchUtc.Ticks * position));
+                        long sequenceNumber = channel.NextSequenceNumber++;
+                        SampleTiming timing = new(
+                            sequenceNumber,
+                            segmentNumber,
+                            index,
+                            estimatedUtc,
+                            responseReceived.Utc,
+                            estimatedElapsed,
+                            AcquisitionTimestampSource.HostQueryWindow,
+                            uncertaintyMilliseconds);
+
+                        if (!await CapturePreparedSampleAsync(
+                                vm,
+                                channel,
+                                rawMeasurements[index],
+                                timing,
+                                cancellationToken))
+                        {
+                            return false;
+                        }
+
+                        Interlocked.Exchange(ref _plotDirty, 1);
+                    }
+
+                    channel.NextSampleAt = responseReceived.ActiveElapsed;
+                }
+
+                return true;
+            }
+            finally
+            {
+                try
+                {
+                    await vm.AbortHantekAcquisitionAsync(CancellationToken.None);
+                }
+                catch
+                {
+                }
+            }
         }
 
         private async Task RunTy720CapacitanceChannelLoopAsync(
@@ -311,7 +449,7 @@ namespace DMM_Line.Views
                     SampleTiming timing = CreateTy720ConsecutiveSampleTiming(channel, responseReceived);
                     if (await CapturePreparedSampleAsync(
                             vm,
-                            channel.Kind,
+                            channel,
                             rawMeasurement,
                             timing,
                             cancellationToken))
@@ -525,7 +663,7 @@ namespace DMM_Line.Views
                                 TimestampUncertaintyMilliseconds: null);
                             if (!await CapturePreparedSampleAsync(
                                     vm,
-                                    channel.Kind,
+                                    channel,
                                     rawMeasurement,
                                     timing,
                                     cancellationToken))
@@ -649,10 +787,18 @@ namespace DMM_Line.Views
             }
 
             AcquisitionTimePoint responseReceived = CaptureTimePoint();
+            if (channel.Kind == InstrumentKind.HantekHdm3065 &&
+                vm.IsHantekAutoRangeSelected &&
+                responseReceived.ActiveElapsed >= channel.NextRangeProbeAt)
+            {
+                channel.ActiveRange = await vm.QueryHantekActiveRangeAsync(cancellationToken) ?? channel.ActiveRange;
+                channel.NextRangeProbeAt = responseReceived.ActiveElapsed + TimeSpan.FromSeconds(2);
+            }
+
             SampleTiming timing = CreateStandardSampleTiming(channel, requestStarted, responseReceived);
             return await CapturePreparedSampleAsync(
                 vm,
-                channel.Kind,
+                channel,
                 rawMeasurement,
                 timing,
                 cancellationToken);
@@ -660,11 +806,12 @@ namespace DMM_Line.Views
 
         private async Task<bool> CapturePreparedSampleAsync(
             AcquisitionViewModel vm,
-            InstrumentKind kind,
+            AcquisitionChannel channel,
             string rawMeasurement,
             SampleTiming timing,
             CancellationToken cancellationToken)
         {
+            InstrumentKind kind = channel.Kind;
             if (string.IsNullOrWhiteSpace(rawMeasurement))
             {
                 return false;
@@ -708,7 +855,8 @@ namespace DMM_Line.Views
                             timing.EstimatedMeasurementTimestampUtc,
                             timing.ReceivedTimestampUtc,
                             timing.TimestampSource,
-                            timing.TimestampUncertaintyMilliseconds),
+                            timing.TimestampUncertaintyMilliseconds,
+                            channel.ActiveRange),
                         cancellationToken);
                 }
                 catch (Exception ex)
@@ -719,7 +867,49 @@ namespace DMM_Line.Views
                 }
             }
 
+            UpdateChannelPerformance(vm, channel, sampleSeconds);
             return true;
+        }
+
+        private static void UpdateChannelPerformance(
+            AcquisitionViewModel vm,
+            AcquisitionChannel channel,
+            double sampleSeconds)
+        {
+            if (channel.LastCapturedSampleSeconds.HasValue)
+            {
+                double gapSeconds = sampleSeconds - channel.LastCapturedSampleSeconds.Value;
+                double gapThresholdSeconds = Math.Max(1d, channel.Interval.TotalSeconds * 5d);
+                if (gapSeconds > gapThresholdSeconds)
+                {
+                    channel.GapCount++;
+                    channel.LargestGapSeconds = Math.Max(channel.LargestGapSeconds, gapSeconds);
+                }
+            }
+
+            channel.FirstCapturedSampleSeconds ??= sampleSeconds;
+            channel.LastCapturedSampleSeconds = sampleSeconds;
+            channel.CapturedSampleCount++;
+
+            if (channel.Kind != InstrumentKind.HantekHdm3065 ||
+                sampleSeconds < channel.NextPerformanceUpdateSeconds)
+            {
+                return;
+            }
+
+            double measuredDuration = sampleSeconds - channel.FirstCapturedSampleSeconds.GetValueOrDefault(sampleSeconds);
+            double effectiveRate = measuredDuration > 0d && channel.CapturedSampleCount > 1
+                ? (channel.CapturedSampleCount - 1d) / measuredDuration
+                : 0d;
+            double targetRate = channel.Interval.TotalSeconds > 0d
+                ? 1d / channel.Interval.TotalSeconds
+                : 0d;
+            vm.UpdateHantekAcquisitionPerformance(
+                effectiveRate,
+                targetRate,
+                channel.GapCount,
+                channel.LargestGapSeconds);
+            channel.NextPerformanceUpdateSeconds = sampleSeconds + 1d;
         }
 
         private AcquisitionTimePoint CaptureTimePoint()
@@ -813,20 +1003,98 @@ namespace DMM_Line.Views
             {
                 if (kind == InstrumentKind.HantekHdm3065)
                 {
-                    _hantekXs.Add(sampleSeconds);
-                    _hantekYs.Add(plotValue);
+                    AddScaledPlotValue(
+                        vm,
+                        kind,
+                        _hantekXs,
+                        _hantekYs,
+                        _hantekPlotState,
+                        plotValue,
+                        sampleSeconds);
                 }
                 else if (kind == InstrumentKind.YokogawaTy720)
                 {
-                    _ty720Xs.Add(sampleSeconds);
-                    _ty720Ys.Add(plotValue);
+                    AddPlotValueWithGap(
+                        vm,
+                        kind,
+                        _ty720Xs,
+                        _ty720Ys,
+                        _ty720PlotState,
+                        plotValue,
+                        sampleSeconds);
                 }
                 else
                 {
-                    _hpXs.Add(sampleSeconds);
-                    _hpYs.Add(plotValue);
+                    AddScaledPlotValue(
+                        vm,
+                        kind,
+                        _hpXs,
+                        _hpYs,
+                        _hpPlotState,
+                        plotValue,
+                        sampleSeconds);
                 }
             }
+        }
+
+        private static void AddScaledPlotValue(
+            AcquisitionViewModel vm,
+            InstrumentKind kind,
+            List<double> xs,
+            List<double> ys,
+            PlotSeriesScaleState state,
+            double baseValue,
+            double sampleSeconds)
+        {
+            state.MaximumAbsoluteValue = Math.Max(state.MaximumAbsoluteValue, Math.Abs(baseValue));
+            (string displayUnit, double multiplier) = vm.GetPlotDisplayScale(kind, state.MaximumAbsoluteValue);
+            if (multiplier > 0d && Math.Abs(multiplier - state.Multiplier) > double.Epsilon)
+            {
+                double ratio = multiplier / state.Multiplier;
+                for (int index = 0; index < ys.Count; index++)
+                {
+                    if (double.IsFinite(ys[index]))
+                    {
+                        ys[index] *= ratio;
+                    }
+                }
+
+                state.Multiplier = multiplier;
+            }
+
+            state.DisplayUnit = displayUnit;
+            AddPlotValueWithGap(vm, kind, xs, ys, state, baseValue * state.Multiplier, sampleSeconds);
+        }
+
+        private static void AddPlotValueWithGap(
+            AcquisitionViewModel vm,
+            InstrumentKind kind,
+            List<double> xs,
+            List<double> ys,
+            PlotSeriesScaleState state,
+            double plotValue,
+            double sampleSeconds)
+        {
+            double gapThresholdSeconds = GetPlotGapThresholdSeconds(vm.GetSampleRate(kind));
+            if (state.LastSampleSeconds.HasValue &&
+                sampleSeconds - state.LastSampleSeconds.Value > gapThresholdSeconds)
+            {
+                xs.Add(sampleSeconds);
+                ys.Add(double.NaN);
+            }
+
+            xs.Add(sampleSeconds);
+            ys.Add(plotValue);
+            state.LastSampleSeconds = sampleSeconds;
+        }
+
+        private static double GetPlotGapThresholdSeconds(string? sampleRate)
+        {
+            return !string.IsNullOrWhiteSpace(sampleRate) &&
+                   TryParseSampleRate(sampleRate, out double samplesPerSecond) &&
+                   samplesPerSecond > 0d
+                ? Math.Max(1d, 5d / samplesPerSecond)
+                : 1d;
         }
 
         private async void AcquisitionConfiguration_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1194,10 +1462,14 @@ namespace DMM_Line.Views
                 : GetSelectedContent(cb_HpMeasurementType);
 
             string unit = kind == InstrumentKind.HantekHdm3065
-                ? NormalizeAxisUnit(vm?.HantekDisplayUnit)
+                ? NormalizeAxisUnit(string.IsNullOrWhiteSpace(_hantekPlotState.DisplayUnit)
+                    ? vm?.HantekDisplayUnit
+                    : _hantekPlotState.DisplayUnit)
                 : kind == InstrumentKind.YokogawaTy720
                     ? NormalizeAxisUnit(vm?.Ty720DisplayUnit)
-                : NormalizeAxisUnit(vm?.HpDisplayUnit);
+                : NormalizeAxisUnit(string.IsNullOrWhiteSpace(_hpPlotState.DisplayUnit)
+                    ? vm?.HpDisplayUnit
+                    : _hpPlotState.DisplayUnit);
 
             if (string.IsNullOrWhiteSpace(unit))
             {
@@ -1615,6 +1887,41 @@ namespace DMM_Line.Views
             public long NextSequenceNumber { get; set; }
 
             public int NextSegmentNumber { get; set; }
+
+            public string? ActiveRange { get; set; }
+
+            public TimeSpan NextRangeProbeAt { get; set; }
+
+            public long CapturedSampleCount { get; set; }
+
+            public double? FirstCapturedSampleSeconds { get; set; }
+
+            public double? LastCapturedSampleSeconds { get; set; }
+
+            public int GapCount { get; set; }
+
+            public double LargestGapSeconds { get; set; }
+
+            public double NextPerformanceUpdateSeconds { get; set; }
+        }
+
+        private sealed class PlotSeriesScaleState
+        {
+            public double MaximumAbsoluteValue { get; set; }
+
+            public double Multiplier { get; set; } = 1d;
+
+            public string DisplayUnit { get; set; } = string.Empty;
+
+            public double? LastSampleSeconds { get; set; }
+
+            public void Reset()
+            {
+                MaximumAbsoluteValue = 0d;
+                Multiplier = 1d;
+                DisplayUnit = string.Empty;
+                LastSampleSeconds = null;
+            }
         }
 
         private sealed record AcquisitionTimePoint(long MonotonicTimestamp, DateTime Utc, TimeSpan ActiveElapsed);

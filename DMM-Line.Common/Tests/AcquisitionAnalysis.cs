@@ -30,5 +30,6 @@ namespace DMM_Line.Common.Tests
         DateTime? EstimatedMeasurementTimestampUtc = null,
         DateTime? ReceivedTimestampUtc = null,
         AcquisitionTimestampSource TimestampSource = AcquisitionTimestampSource.LegacyUnknown,
-        double? TimestampUncertaintyMilliseconds = null);
+        double? TimestampUncertaintyMilliseconds = null,
+        string? ActiveRange = null);
 }

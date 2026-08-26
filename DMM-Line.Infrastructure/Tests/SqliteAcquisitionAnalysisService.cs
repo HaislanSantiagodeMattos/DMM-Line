@@ -183,6 +183,11 @@ namespace DMM_Line.Infrastructure.Tests
                 tableName,
                 "SequenceNumber",
                 cancellationToken);
+            bool hasActiveRange = await ColumnExistsAsync(
+                connection,
+                tableName,
+                "ActiveRange",
+                cancellationToken);
 
             await using SqliteCommand command = connection.CreateCommand();
             command.CommandText = hasTimingMetadata
@@ -198,7 +203,8 @@ namespace DMM_Line.Infrastructure.Tests
                          EstimatedMeasurementTimestampUtc,
                          ReceivedTimestampUtc,
                          TimestampSource,
-                         TimestampUncertaintyMilliseconds
+                         TimestampUncertaintyMilliseconds,
+                         {(hasActiveRange ? "ActiveRange" : "NULL AS ActiveRange")}
                   FROM {tableName}
                   ORDER BY SequenceNumber, Id;
                   """
@@ -224,7 +230,8 @@ namespace DMM_Line.Infrastructure.Tests
                     hasTimingMetadata ? ReadNullableTimestamp(reader, 8) : null,
                     hasTimingMetadata ? ReadNullableTimestamp(reader, 9) : null,
                     hasTimingMetadata ? ReadTimestampSource(reader, 10) : AcquisitionTimestampSource.LegacyUnknown,
-                    hasTimingMetadata && !reader.IsDBNull(11) ? reader.GetDouble(11) : null));
+                    hasTimingMetadata && !reader.IsDBNull(11) ? reader.GetDouble(11) : null,
+                    hasTimingMetadata ? ReadNullableString(reader, 12) : null));
             }
 
             return samples;

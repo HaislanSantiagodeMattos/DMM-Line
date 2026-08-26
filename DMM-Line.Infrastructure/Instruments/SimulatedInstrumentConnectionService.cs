@@ -182,6 +182,29 @@ namespace DMM_Line.Infrastructure.Instruments
                 return state.HantekNplc.ToString("0.##", CultureInfo.InvariantCulture);
             }
 
+            if (state.Kind == InstrumentKind.HantekHdm3065 && normalized == "SENS:FUNC?")
+            {
+                return $"\"{state.MeasurementFunction}\"";
+            }
+
+            if (state.Kind == InstrumentKind.HantekHdm3065 && normalized.EndsWith(":RANG:AUTO?", StringComparison.Ordinal))
+            {
+                return state.HantekAutoRangeEnabled ? "1" : "0";
+            }
+
+            if (state.Kind == InstrumentKind.HantekHdm3065 && normalized.EndsWith(":RANG?", StringComparison.Ordinal))
+            {
+                double activeRange = state.HantekAutoRangeEnabled
+                    ? ResolveSimulatedAutoRange(state.MeasurementFunction, Math.Abs(state.LastValue))
+                    : ParseSimulatedFixedRange(state.Range);
+                return activeRange.ToString("G", CultureInfo.InvariantCulture);
+            }
+
+            if (state.Kind == InstrumentKind.HantekHdm3065 && normalized.EndsWith(":TERM?", StringComparison.Ordinal))
+            {
+                return state.HantekCurrentTerminal.ToString(CultureInfo.InvariantCulture);
+            }
+
             if (state.Kind == InstrumentKind.HantekHdm3065 && normalized.StartsWith("R?", StringComparison.Ordinal))
             {
                 lock (state.SyncRoot)
@@ -212,8 +235,22 @@ namespace DMM_Line.Infrastructure.Instruments
                 }
             }
 
-            if (normalized == "READ?")
+            if (normalized is "READ?" or "FETC?")
             {
+                if (state.Kind == InstrumentKind.HantekHdm3065)
+                {
+                    int readingCount = Math.Max(state.HantekBufferedReadingsRemaining, 1);
+                    string[] readings = new string[readingCount];
+                    for (int index = 0; index < readingCount; index++)
+                    {
+                        readings[index] = GenerateReading(state);
+                    }
+
+                    state.HantekBufferedReadingsRemaining = 0;
+                    state.HantekBufferedAcquisitionActive = false;
+                    return string.Join(',', readings);
+                }
+
                 return GenerateReading(state);
             }
 
@@ -249,9 +286,28 @@ namespace DMM_Line.Infrastructure.Instruments
                         state.HantekNplc = value;
                     }
                 }
+                else if (upper.Contains(":RANG:AUTO "))
+                {
+                    string token = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "OFF";
+                    state.HantekAutoRangeEnabled = token.Equals("ON", StringComparison.OrdinalIgnoreCase) || token == "1";
+                    if (state.HantekAutoRangeEnabled)
+                    {
+                        state.Range = "AUTO";
+                    }
+                }
+                else if (upper.Contains(":TERM "))
+                {
+                    string token = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "3";
+                    if (int.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out int terminal))
+                    {
+                        state.HantekCurrentTerminal = terminal;
+                    }
+                }
                 else if (upper.Contains(":RANG "))
                 {
-                    state.Range = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? state.Range;
+                    int rangeValueIndex = upper.IndexOf(":RANG ", StringComparison.Ordinal) + ":RANG ".Length;
+                    state.Range = trimmed[rangeValueIndex..].Trim();
+                    state.HantekAutoRangeEnabled = false;
                 }
                 else if (upper.StartsWith("SAMP:COUN ", StringComparison.Ordinal))
                 {
@@ -386,6 +442,28 @@ namespace DMM_Line.Infrastructure.Instruments
             };
         }
 
+        private static double ResolveSimulatedAutoRange(string function, double absoluteValue)
+        {
+            double[] ranges = function switch
+            {
+                "CURR:DC" or "CURR:AC" => [1e-4, 1e-3, 1e-2, 1e-1, 1d, 3d],
+                "VOLT:DC" => [1e-1, 1d, 10d, 100d, 1000d],
+                "VOLT:AC" => [1e-1, 1d, 10d, 100d, 750d],
+                "RES" or "FRES" => [100d, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8],
+                "CAP" => [1e-9, 1e-8, 1e-7, 1e-6, 1e-5, 1e-4],
+                _ => [1d]
+            };
+
+            return ranges.FirstOrDefault(range => absoluteValue <= range * 1.2d, ranges[^1]);
+        }
+
+        private static double ParseSimulatedFixedRange(string? range)
+        {
+            return double.TryParse(range, NumberStyles.Float, CultureInfo.InvariantCulture, out double numericRange)
+                ? numericRange
+                : 1d;
+        }
+
         private static double GenerateHpValue(SimulatedInstrumentState state, double t)
         {
             return state.MeasurementFunction switch
@@ -458,6 +536,10 @@ namespace DMM_Line.Infrastructure.Instruments
 
             public double HantekNplc { get; set; } = 10d;
 
+            public bool HantekAutoRangeEnabled { get; set; } = true;
+
+            public int HantekCurrentTerminal { get; set; } = 3;
+
             public bool HantekBufferedAcquisitionActive { get; set; }
 
             public int HantekBufferedReadingsRemaining { get; set; }
@@ -482,6 +564,8 @@ namespace DMM_Line.Infrastructure.Instruments
                     MeasurementFunction = "VDC";
                 }
                 HantekNplc = 10d;
+                HantekAutoRangeEnabled = true;
+                HantekCurrentTerminal = 3;
                 HantekBufferedAcquisitionActive = false;
                 HantekBufferedReadingsRemaining = 0;
                 Range = "AUTO";
