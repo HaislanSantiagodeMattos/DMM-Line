@@ -45,12 +45,15 @@ namespace DMM_Line.ViewModels.Pages
         private string _selectedPeriodHours = "00";
         private string _selectedPeriodMinutes = "00";
         private string _selectedPeriodSeconds = "00";
+        private string _testDescription = string.Empty;
+        private string _testSaveStatus = string.Empty;
         private string? _lastAppliedHantekFunction;
         private string? _lastAppliedHantekNplc;
         private string? _lastConfirmedHantekRange;
         private string? _lastConfirmedHpRange;
         private bool _isAcquisitionRunning;
         private bool _isAcquisitionPaused;
+        private bool _canSaveAcquisition;
 
         public AcquisitionViewModel()
             : this(new LocalizationService(), instrumentConnectionService: null, new Hp3478ASettingsService(), acquisitionTestFileService: null, workspaceFileService: null, userDialogService: null)
@@ -186,6 +189,11 @@ namespace DMM_Line.ViewModels.Pages
         public string StartButton => IsPtBr ? "Iniciar" : "Start";
         public string PauseButton => T("AcquisitionPauseButton");
         public string StopButton => IsPtBr ? "Parar" : "Stop";
+        public string SaveButton => IsPtBr ? "Salvar" : "Save";
+        public string TestDescriptionLabel => IsPtBr ? "Descrição do teste" : "Test description";
+        public string TestDescriptionPlaceholder => IsPtBr
+            ? "Insira uma breve descrição do teste"
+            : "Enter a brief test description";
         public string ChartTitle => IsPtBr ? "Gráfico da aquisição" : "Acquisition chart";
         public string TimeAxisLabel => IsPtBr ? "Tempo (s)" : "Time (s)";
         public string MeasuredValueAxisLabel => IsPtBr ? "Valor medido" : "Measured value";
@@ -378,6 +386,18 @@ namespace DMM_Line.ViewModels.Pages
             private set => SetProperty(ref _elapsedValue, value);
         }
 
+        public string TestDescription
+        {
+            get => _testDescription;
+            set => SetProperty(ref _testDescription, value);
+        }
+
+        public string TestSaveStatus
+        {
+            get => _testSaveStatus;
+            private set => SetProperty(ref _testSaveStatus, value);
+        }
+
         public ObservableCollection<AcquisitionSampleRow> HantekSampleRows { get; }
         public ObservableCollection<AcquisitionSampleRow> Ty720SampleRows { get; }
         public ObservableCollection<AcquisitionSampleRow> HpSampleRows { get; }
@@ -416,6 +436,11 @@ namespace DMM_Line.ViewModels.Pages
         public bool CanStartAcquisition => (IsHantekConnected || IsTy720Connected || IsHpConnected) && (!IsAcquisitionRunning || IsAcquisitionPaused);
         public bool CanPauseAcquisition => IsAcquisitionRunning && !IsAcquisitionPaused;
         public bool CanStopAcquisition => IsAcquisitionRunning || IsAcquisitionPaused;
+        public bool CanSaveAcquisition
+        {
+            get => _canSaveAcquisition;
+            private set => SetProperty(ref _canSaveAcquisition, value);
+        }
         public IAcquisitionTestFileService? AcquisitionTestFileService => _acquisitionTestFileService;
         private bool IsPtBr => LocalizationService.CurrentLanguage == AppLanguage.PortugueseBrazil;
 
@@ -633,11 +658,12 @@ namespace DMM_Line.ViewModels.Pages
                 throw new InvalidOperationException("HDM3065 não conectado.");
             }
 
-            return await _instrumentConnectionService.QueryWithTimeoutAsync(
+            string? response = await _instrumentConnectionService.TryQueryWithTimeoutAsync(
                 InstrumentKind.HantekHdm3065,
                 "READ?",
                 CalculateHantekReadTimeoutMilliseconds(),
                 cancellationToken);
+            return response ?? string.Empty;
         }
 
         public async Task PrepareHantekSingleReadAsync(CancellationToken cancellationToken = default)
@@ -678,12 +704,12 @@ namespace DMM_Line.ViewModels.Pages
             await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, $"SAMP:COUN {effectiveCount}", cancellationToken);
             await _instrumentConnectionService.WriteAsync(InstrumentKind.HantekHdm3065, "INIT", cancellationToken);
 
-            string response = await _instrumentConnectionService.QueryWithTimeoutAsync(
+            string? response = await _instrumentConnectionService.TryQueryWithTimeoutAsync(
                 InstrumentKind.HantekHdm3065,
                 "FETC?",
                 Math.Max(timeoutMilliseconds, 3000),
                 cancellationToken);
-            return ParseHantekBatchResponse(response);
+            return ParseHantekBatchResponse(response ?? string.Empty);
         }
 
         public async Task<string?> QueryHantekActiveRangeAsync(CancellationToken cancellationToken = default)
@@ -837,6 +863,9 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(StartButton));
             OnPropertyChanged(nameof(PauseButton));
             OnPropertyChanged(nameof(StopButton));
+            OnPropertyChanged(nameof(SaveButton));
+            OnPropertyChanged(nameof(TestDescriptionLabel));
+            OnPropertyChanged(nameof(TestDescriptionPlaceholder));
             OnPropertyChanged(nameof(CanStartAcquisition));
             OnPropertyChanged(nameof(CanPauseAcquisition));
             OnPropertyChanged(nameof(CanStopAcquisition));
@@ -958,37 +987,53 @@ namespace DMM_Line.ViewModels.Pages
             return new TimeSpan(hours, minutes, seconds);
         }
 
-        public async Task<(bool ShouldStart, IAcquisitionTestSession? Session)> PrepareTestSessionAsync(CancellationToken cancellationToken = default)
+        public async Task<IAcquisitionTestSession?> PrepareTemporaryTestSessionAsync(CancellationToken cancellationToken = default)
         {
-            bool? decision = _userDialogService?.ShowYesNoCancel(
-                IsPtBr ? "Deseja salvar o ensaio?" : "Do you want to save the test?",
-                IsPtBr ? "Salvar ensaio" : "Save test");
-
-            if (decision is null)
-            {
-                return (false, null);
-            }
-
-            if (decision == false)
-            {
-                return (true, null);
-            }
-
             if (_acquisitionTestFileService is null)
             {
                 _userDialogService?.ShowError(
                     IsPtBr
-                        ? "O serviço de salvamento do ensaio não está disponível."
-                        : "The test save service is unavailable.",
-                    IsPtBr ? "Salvar ensaio" : "Save test");
-                return (false, null);
+                        ? "O serviço de armazenamento temporário do ensaio não está disponível."
+                        : "The temporary test storage service is unavailable.",
+                    IsPtBr ? "Iniciar aquisição" : "Start acquisition");
+                return null;
             }
 
+            try
+            {
+                string temporaryDirectory = Path.Combine(Path.GetTempPath(), "DMM-Line", "Acquisition");
+                Directory.CreateDirectory(temporaryDirectory);
+                string temporaryFilePath = Path.Combine(
+                    temporaryDirectory,
+                    $"Acquisition_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.dmm.tmp");
+
+                IAcquisitionTestSession session = await _acquisitionTestFileService.CreateSessionAsync(
+                    temporaryFilePath,
+                    TestDescription,
+                    CreateHantekTestConfiguration(),
+                    CreateTy720TestConfiguration(),
+                    CreateHpTestConfiguration(),
+                    cancellationToken);
+                return session;
+            }
+            catch (Exception ex)
+            {
+                _userDialogService?.ShowError(
+                    IsPtBr
+                        ? $"Falha ao criar o arquivo temporário do ensaio: {ex.Message}"
+                        : $"Failed to create the temporary test file: {ex.Message}",
+                    IsPtBr ? "Iniciar aquisição" : "Start acquisition");
+                return null;
+            }
+        }
+
+        public string? RequestTestSavePath()
+        {
             string initialDirectory = _workspaceFileService?.GetTestsDirectory()
                 ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DMM-Line", "Test");
             _workspaceFileService?.EnsureDirectoryExists(initialDirectory);
 
-            string? filePath = _userDialogService?.ShowSaveFileDialog(new FileDialogRequest(
+            return _userDialogService?.ShowSaveFileDialog(new FileDialogRequest(
                 Title: IsPtBr ? "Salvar ensaio" : "Save test",
                 Filter: "DMM-Line Test (*.dmm)|*.dmm",
                 DefaultExtension: ".dmm",
@@ -996,30 +1041,42 @@ namespace DMM_Line.ViewModels.Pages
                 FileName: $"Ensaio_{DateTime.Now:yyyyMMdd_HHmmss}.dmm",
                 AddExtension: true,
                 OverwritePrompt: true));
+        }
 
-            if (string.IsNullOrWhiteSpace(filePath))
-            {
-                return (false, null);
-            }
+        public void SetTemporaryTestReadyToSave()
+        {
+            CanSaveAcquisition = true;
+            TestSaveStatus = IsPtBr
+                ? "As medições estão protegidas em um arquivo temporário."
+                : "Measurements are protected in a temporary file.";
+        }
 
-            try
-            {
-                IAcquisitionTestSession session = await _acquisitionTestFileService.CreateSessionAsync(
-                    filePath,
-                    CreateHantekTestConfiguration(),
-                    CreateTy720TestConfiguration(),
-                    CreateHpTestConfiguration());
-                return (true, session);
-            }
-            catch (Exception ex)
-            {
-                _userDialogService?.ShowError(
-                    IsPtBr
-                        ? $"Falha ao criar o arquivo do ensaio: {ex.Message}"
-                        : $"Failed to create the test file: {ex.Message}",
-                    IsPtBr ? "Salvar ensaio" : "Save test");
-                return (false, null);
-            }
+        public void SetTestSaveScheduled(string filePath)
+        {
+            CanSaveAcquisition = false;
+            TestSaveStatus = IsPtBr
+                ? $"O ensaio será finalizado em {Path.GetFileName(filePath)} ao encerrar a aquisição."
+                : $"The test will be finalized as {Path.GetFileName(filePath)} when acquisition ends.";
+        }
+
+        public void SetTestSaved(string filePath)
+        {
+            CanSaveAcquisition = false;
+            TestSaveStatus = IsPtBr
+                ? $"Ensaio salvo em {filePath}."
+                : $"Test saved to {filePath}.";
+            TestDescription = string.Empty;
+        }
+
+        public void SetTestSaveFailed(string message)
+        {
+            CanSaveAcquisition = true;
+            TestSaveStatus = IsPtBr
+                ? $"Falha ao salvar o ensaio: {message}"
+                : $"Failed to save the test: {message}";
+            _userDialogService?.ShowError(
+                TestSaveStatus,
+                IsPtBr ? "Salvar ensaio" : "Save test");
         }
 
         public string? GetMeasurementType(InstrumentKind kind)

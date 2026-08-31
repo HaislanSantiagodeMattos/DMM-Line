@@ -16,6 +16,7 @@ namespace DMM_Line.Common.Tests
     {
         Task<IAcquisitionTestSession> CreateSessionAsync(
             string filePath,
+            string? testDescription,
             HantekTestConfiguration hantekConfiguration,
             Ty720TestConfiguration ty720Configuration,
             HpTestConfiguration hpConfiguration,

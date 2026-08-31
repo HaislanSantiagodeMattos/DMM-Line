@@ -10,6 +10,7 @@ namespace DMM_Line.Common.Tests
     public sealed record AcquisitionAnalysisDocument(
         string FilePath,
         DateTime LoadedAtUtc,
+        string? TestDescription,
         HantekTestConfiguration HantekConfiguration,
         Ty720TestConfiguration Ty720Configuration,
         HpTestConfiguration HpConfiguration,

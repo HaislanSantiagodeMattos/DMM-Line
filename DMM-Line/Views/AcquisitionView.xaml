@@ -28,6 +28,16 @@
         <SolidColorBrush x:Key="StopButtonBorderBrush" Color="#FFC53030" />
         <SolidColorBrush x:Key="StopButtonHoverBrush" Color="#FFB91C1C" />
         <SolidColorBrush x:Key="StopButtonPressedBrush" Color="#FF991B1B" />
+        <SolidColorBrush x:Key="SaveButtonBackgroundBrush" Color="#FF0F766E" />
+        <SolidColorBrush x:Key="SaveButtonBorderBrush" Color="#FF0F766E" />
+        <SolidColorBrush x:Key="SaveButtonHoverBrush" Color="#FF0D9488" />
+        <SolidColorBrush x:Key="SaveButtonPressedBrush" Color="#FF115E59" />
+
+        <ContextMenu x:Key="SamplesDataGridContextMenu" x:Shared="False">
+            <MenuItem Header="Copiar"
+                      InputGestureText="Ctrl+C"
+                      Click="CopySelectedSamples_Click" />
+        </ContextMenu>
     </UserControl.Resources>
     <Grid x:Name="grid_AcquisitionLayout"
           Background="{DynamicResource ShellContentBackgroundBrush}"
@@ -50,11 +60,11 @@
 
         <Grid x:Name="grid_AcquisitionTopArea"
               Grid.Row="1"
-              Margin="0,12,0,0">
+              Margin="8,12,8,0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.8*" />
-                <ColumnDefinition Width="5" />
-                <ColumnDefinition Width="1*" />
+                <ColumnDefinition Width="836*" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="380*" />
             </Grid.ColumnDefinitions>
 
             <ui:Card x:Name="card_AcquisitionControls"
@@ -65,6 +75,7 @@
                      d:BorderBrush="#FFD6E0EA">
                 <Grid x:Name="grid_AcquisitionControls">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -235,8 +246,24 @@
                         </TabItem>
                     </TabControl>
 
+                    <StackPanel x:Name="sp_TestDescription"
+                                Grid.Row="3"
+                                Margin="0,12,0,0">
+                        <Label x:Name="lbl_TestDescription"
+                               Padding="0"
+                               Opacity="0.72"
+                               Content="{Binding TestDescriptionLabel}" />
+                        <ui:TextBox x:Name="tb_TestDescription"
+                                    Margin="0,6,0,0"
+                                    Height="34"
+                                    IsReadOnly="{Binding IsAcquisitionRunning}"
+                                    MaxLength="240"
+                                    PlaceholderText="{Binding TestDescriptionPlaceholder}"
+                                    Text="{Binding TestDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+
                     <Grid x:Name="grid_AcquisitionFooter"
-                          Grid.Row="3"
+                          Grid.Row="4"
                           Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -247,7 +274,7 @@
                                     Grid.Column="0"
                                     Orientation="Horizontal"
                                     HorizontalAlignment="Left">
-                            <StackPanel Margin="0,0,16,0"
+                            <StackPanel Margin="0,0,24,0"
                                         VerticalAlignment="Bottom">
                                 <Label x:Name="txt_PeriodInlineLabel"
                                        Opacity="0.72"
@@ -472,13 +499,14 @@
                                 </StackPanel>
                             </StackPanel>
                             <Button x:Name="btn_StartAcquisition"
-                                MinWidth="96"
-                                Padding="10,4"
+                                Width="85"
+                                Height="36"
+                                Padding="8,4"
                                 FontSize="12"
                                 Foreground="White"
                                 IsEnabled="{Binding CanStartAcquisition}"
                                 VerticalAlignment="Bottom"
-                                Margin="0,22,0,0">
+                                Margin="0,20,0,0">
                                 <Button.Style>
                                     <Style TargetType="Button">
                                         <Setter Property="Background" Value="{DynamicResource StartButtonBackgroundBrush}" />
@@ -515,22 +543,31 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Button.Style>
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Play24" Foreground="White" />
-                                    <TextBlock Margin="8,0,0,0"
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Play24"
+                                                   Width="18"
+                                                   Height="18"
+                                                   FontSize="16"
+                                                   Foreground="White"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                    <TextBlock Margin="6,0,0,0"
                                            VerticalAlignment="Center"
                                            Foreground="White"
                                            Text="{Binding StartButton}" />
                                 </StackPanel>
                             </Button>
                             <Button x:Name="btn_PauseAcquisition"
-                                MinWidth="96"
-                                Padding="10,4"
+                                Width="85"
+                                Height="36"
+                                Padding="8,4"
                                 FontSize="12"
                                 Foreground="White"
                                 IsEnabled="{Binding CanPauseAcquisition}"
                                 VerticalAlignment="Bottom"
-                                Margin="12,22,0,0">
+                                Margin="8,20,0,0">
                                 <Button.Style>
                                     <Style TargetType="Button">
                                         <Setter Property="Background" Value="{DynamicResource PauseButtonBackgroundBrush}" />
@@ -567,22 +604,31 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Button.Style>
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Pause24" Foreground="White" />
-                                    <TextBlock Margin="8,0,0,0"
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Pause24"
+                                                   Width="18"
+                                                   Height="18"
+                                                   FontSize="16"
+                                                   Foreground="White"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                    <TextBlock Margin="6,0,0,0"
                                            VerticalAlignment="Center"
                                            Foreground="White"
                                            Text="{Binding PauseButton}" />
                                 </StackPanel>
                             </Button>
                             <Button x:Name="btn_StopAcquisition"
-                                    MinWidth="96"
-                                    Padding="10,4"
+                                    Width="85"
+                                    Height="36"
+                                    Padding="8,4"
                                     FontSize="12"
                                     Foreground="White"
                                     IsEnabled="{Binding CanStopAcquisition}"
                                     VerticalAlignment="Bottom"
-                                    Margin="12,22,0,0">
+                                    Margin="8,20,0,0">
                                 <Button.Style>
                                     <Style TargetType="Button">
                                         <Setter Property="Background" Value="{DynamicResource StopButtonBackgroundBrush}" />
@@ -619,19 +665,90 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Button.Style>
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Stop24" Foreground="White" />
-                                    <TextBlock Margin="8,0,0,0"
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Stop24"
+                                                   Width="18"
+                                                   Height="18"
+                                                   FontSize="16"
+                                                   Foreground="White"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                    <TextBlock Margin="6,0,0,0"
                                                VerticalAlignment="Center"
                                                Foreground="White"
                                                Text="{Binding StopButton}" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="btn_SaveAcquisition"
+                                    Width="85"
+                                    Height="36"
+                                    Padding="8,4"
+                                    FontSize="12"
+                                    Foreground="White"
+                                    IsEnabled="{Binding CanSaveAcquisition}"
+                                    ToolTip="{Binding TestSaveStatus}"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    VerticalAlignment="Bottom"
+                                    Margin="8,20,0,0">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="{DynamicResource SaveButtonBackgroundBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource SaveButtonBorderBrush}" />
+                                        <Setter Property="Foreground" Value="White" />
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="ButtonBorder"
+                                                            Background="{TemplateBinding Background}"
+                                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                                            CornerRadius="8"
+                                                            SnapsToDevicePixels="True">
+                                                        <ContentPresenter HorizontalAlignment="Center"
+                                                                          VerticalAlignment="Center"
+                                                                          Margin="{TemplateBinding Padding}" />
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource SaveButtonHoverBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource SaveButtonHoverBrush}" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource SaveButtonPressedBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource SaveButtonPressedBrush}" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Save24"
+                                                   Width="18"
+                                                   Height="18"
+                                                   FontSize="16"
+                                                   Foreground="White"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                    <TextBlock Margin="6,0,0,0"
+                                               VerticalAlignment="Center"
+                                               Foreground="White"
+                                               Text="{Binding SaveButton}" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
 
                         <StackPanel x:Name="sp_AcquisitionElapsed"
                                     Grid.Column="1"
-                                    Margin="32,0,0,0"
+                                    Margin="16,0,0,0"
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Bottom">
                             <Label x:Name="txt_AcquisitionElapsedLabel"
@@ -662,7 +779,8 @@
             <ui:Card x:Name="card_MeterDisplay"
                      Grid.Column="2"
                      Padding="20"
-                     VerticalAlignment="Top"
+                     VerticalAlignment="Stretch"
+                     VerticalContentAlignment="Top"
                      d:Background="#FFFFFFFF"
                      d:BorderBrush="#FFD6E0EA">
                 <Grid x:Name="grid_MeterDisplay">
@@ -1040,10 +1158,14 @@
                                               AutoGenerateColumns="False"
                                               CanUserAddRows="False"
                                               CanUserDeleteRows="False"
+                                              ClipboardCopyMode="ExcludeHeader"
+                                              ContextMenu="{StaticResource SamplesDataGridContextMenu}"
                                               HeadersVisibility="Column"
                                               IsReadOnly="True"
                                               ItemsSource="{Binding HantekSampleRows}"
-                                              SelectionMode="Single"
+                                              PreviewKeyDown="SamplesDataGrid_PreviewKeyDown"
+                                              SelectionMode="Extended"
+                                              SelectionUnit="CellOrRowHeader"
                                               VerticalAlignment="Stretch"
                                               d:Background="#FFFFFFFF"
                                               d:Foreground="#FF1F2937">
@@ -1072,10 +1194,14 @@
                                               AutoGenerateColumns="False"
                                               CanUserAddRows="False"
                                               CanUserDeleteRows="False"
+                                              ClipboardCopyMode="ExcludeHeader"
+                                              ContextMenu="{StaticResource SamplesDataGridContextMenu}"
                                               HeadersVisibility="Column"
                                               IsReadOnly="True"
                                               ItemsSource="{Binding HpSampleRows}"
-                                              SelectionMode="Single"
+                                              PreviewKeyDown="SamplesDataGrid_PreviewKeyDown"
+                                              SelectionMode="Extended"
+                                              SelectionUnit="CellOrRowHeader"
                                               VerticalAlignment="Stretch"
                                               d:Background="#FFFFFFFF"
                                               d:Foreground="#FF1F2937">
@@ -1104,10 +1230,14 @@
                                               AutoGenerateColumns="False"
                                               CanUserAddRows="False"
                                               CanUserDeleteRows="False"
+                                              ClipboardCopyMode="ExcludeHeader"
+                                              ContextMenu="{StaticResource SamplesDataGridContextMenu}"
                                               HeadersVisibility="Column"
                                               IsReadOnly="True"
                                               ItemsSource="{Binding Ty720SampleRows}"
-                                              SelectionMode="Single"
+                                              PreviewKeyDown="SamplesDataGrid_PreviewKeyDown"
+                                              SelectionMode="Extended"
+                                              SelectionUnit="CellOrRowHeader"
                                               VerticalAlignment="Stretch">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn x:Name="col_Ty720Measurement"

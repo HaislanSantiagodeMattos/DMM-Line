@@ -1,8 +1,11 @@
 ﻿using System.Diagnostics;
 using System.ComponentModel;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using DMM_Line.Common.Instruments;
 using DMM_Line.Common.Theming;
@@ -35,6 +38,7 @@ namespace DMM_Line.Views
         private readonly object _plotLock = new();
         private readonly object _pendingSamplesLock = new();
         private readonly SemaphoreSlim _configurationApplyLock = new(1, 1);
+        private readonly SemaphoreSlim _testSaveLock = new(1, 1);
         private ScottPlot.Plottables.Scatter? _hantekScatter;
         private ScottPlot.Plottables.Scatter? _ty720Scatter;
         private ScottPlot.Plottables.Scatter? _hpScatter;
@@ -49,6 +53,8 @@ namespace DMM_Line.Views
         private int _plotDirty;
         private int _configurationRevision;
         private IAcquisitionTestSession? _testSession;
+        private string? _temporaryTestFilePath;
+        private string? _pendingTestSaveFilePath;
         private bool _signalAutoFollow = true;
 
         public AcquisitionView()
@@ -63,6 +69,7 @@ namespace DMM_Line.Views
             btn_StartAcquisition.Click += Btn_StartAcquisition_Click;
             btn_PauseAcquisition.Click += Btn_PauseAcquisition_Click;
             btn_StopAcquisition.Click += Btn_StopAcquisition_Click;
+            btn_SaveAcquisition.Click += Btn_SaveAcquisition_Click;
         }
 
         private async void AcquisitionView_Loaded(object sender, RoutedEventArgs e)
@@ -155,8 +162,8 @@ namespace DMM_Line.Views
                 return;
             }
 
-            (bool shouldStart, IAcquisitionTestSession? testSession) = await vm.PrepareTestSessionAsync();
-            if (!shouldStart)
+            IAcquisitionTestSession? testSession = await vm.PrepareTemporaryTestSessionAsync();
+            if (testSession is null)
             {
                 return;
             }
@@ -168,6 +175,9 @@ namespace DMM_Line.Views
             }
 
             _testSession = testSession;
+            _temporaryTestFilePath = testSession.FilePath;
+            _pendingTestSaveFilePath = null;
+            vm.SetTemporaryTestReadyToSave();
 
             _acquisitionCts?.Cancel();
             _acquisitionCts = new CancellationTokenSource();
@@ -222,6 +232,79 @@ namespace DMM_Line.Views
             _isPaused = false;
             _acquisitionCts?.Cancel();
             vm.StopAcquisition();
+        }
+
+        private async void Btn_SaveAcquisition_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is not AcquisitionViewModel vm ||
+                string.IsNullOrWhiteSpace(_temporaryTestFilePath))
+            {
+                return;
+            }
+
+            string? filePath = vm.RequestTestSavePath();
+            if (string.IsNullOrWhiteSpace(filePath))
+            {
+                return;
+            }
+
+            _pendingTestSaveFilePath = filePath;
+            if (_testSession is not null)
+            {
+                vm.SetTestSaveScheduled(filePath);
+                return;
+            }
+
+            await FinalizePendingTestSaveAsync(vm);
+        }
+
+        private async Task FinalizePendingTestSaveAsync(AcquisitionViewModel vm)
+        {
+            await _testSaveLock.WaitAsync();
+            try
+            {
+                if (_testSession is not null ||
+                    string.IsNullOrWhiteSpace(_temporaryTestFilePath) ||
+                    string.IsNullOrWhiteSpace(_pendingTestSaveFilePath))
+                {
+                    return;
+                }
+
+                string temporaryFilePath = _temporaryTestFilePath;
+                string destinationFilePath = _pendingTestSaveFilePath;
+                try
+                {
+                    string? destinationDirectory = Path.GetDirectoryName(destinationFilePath);
+                    if (!string.IsNullOrWhiteSpace(destinationDirectory))
+                    {
+                        Directory.CreateDirectory(destinationDirectory);
+                    }
+
+                    File.Copy(temporaryFilePath, destinationFilePath, overwrite: true);
+                    try
+                    {
+                        File.Delete(temporaryFilePath);
+                    }
+                    catch
+                    {
+                        // The saved copy is already complete. A stale temporary file can be
+                        // cleaned later without reporting the save itself as failed.
+                    }
+
+                    _temporaryTestFilePath = null;
+                    _pendingTestSaveFilePath = null;
+                    vm.SetTestSaved(destinationFilePath);
+                }
+                catch (Exception ex)
+                {
+                    _pendingTestSaveFilePath = null;
+                    vm.SetTestSaveFailed(ex.Message);
+                }
+            }
+            finally
+            {
+                _testSaveLock.Release();
+            }
         }
 
         private async Task RunChannelLoopAsync(
@@ -1228,6 +1311,9 @@ namespace DMM_Line.Views
 
             SetBrushResource("StopButtonHoverBrush", isDark ? "#FFEF4444" : "#FFB91C1C");
             SetBrushResource("StopButtonPressedBrush", isDark ? "#FFE53E3E" : "#FF991B1B");
+
+            SetBrushResource("SaveButtonHoverBrush", isDark ? "#FF2DD4BF" : "#FF0D9488");
+            SetBrushResource("SaveButtonPressedBrush", isDark ? "#FF14B8A6" : "#FF115E59");
         }
 
         private void SetBrushResource(string key, string hexColor)
@@ -1573,7 +1659,7 @@ namespace DMM_Line.Views
             finally
             {
                 IAcquisitionTestSession? currentTestSession = _testSession;
-                _testSession = null;
+                Exception? persistenceException = null;
 
                 if (currentTestSession is not null)
                 {
@@ -1581,10 +1667,34 @@ namespace DMM_Line.Views
                     {
                         await currentTestSession.CompleteAsync();
                     }
-                    finally
+                    catch (Exception ex)
+                    {
+                        persistenceException = ex;
+                    }
+
+                    try
                     {
                         await currentTestSession.DisposeAsync();
                     }
+                    catch (Exception ex)
+                    {
+                        persistenceException ??= ex;
+                    }
+                }
+
+                if (ReferenceEquals(_testSession, currentTestSession))
+                {
+                    _testSession = null;
+                }
+
+                if (persistenceException is null)
+                {
+                    await FinalizePendingTestSaveAsync(vm);
+                }
+                else
+                {
+                    _pendingTestSaveFilePath = null;
+                    vm.SetTestSaveFailed(persistenceException.Message);
                 }
 
                 await Dispatcher.InvokeAsync(() =>
@@ -1717,6 +1827,128 @@ namespace DMM_Line.Views
             {
                 dataGrid.ScrollIntoView(dataGrid.Items[0]);
             }
+        }
+
+        private void SamplesDataGrid_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (sender is not DataGrid dataGrid ||
+                e.Key != Key.C ||
+                !Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+            {
+                return;
+            }
+
+            e.Handled = TryCopySelectedSampleCells(dataGrid);
+        }
+
+        private void CopySelectedSamples_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not MenuItem menuItem ||
+                ItemsControl.ItemsControlFromItemContainer(menuItem) is not ContextMenu contextMenu ||
+                contextMenu.PlacementTarget is not DataGrid dataGrid)
+            {
+                return;
+            }
+
+            TryCopySelectedSampleCells(dataGrid);
+        }
+
+        private static bool TryCopySelectedSampleCells(DataGrid dataGrid)
+        {
+            List<DataGridCellInfo> selectedCells = dataGrid.SelectedCells
+                .Where(cell => cell.IsValid)
+                .OrderBy(cell => dataGrid.Items.IndexOf(cell.Item))
+                .ThenBy(cell => cell.Column.DisplayIndex)
+                .ToList();
+
+            if (selectedCells.Count == 0 && dataGrid.CurrentCell.IsValid)
+            {
+                selectedCells.Add(dataGrid.CurrentCell);
+            }
+
+            if (selectedCells.Count == 0)
+            {
+                return false;
+            }
+
+            DataGridColumn[] selectedColumns = selectedCells
+                .Select(cell => cell.Column)
+                .Distinct()
+                .OrderBy(column => column.DisplayIndex)
+                .ToArray();
+
+            object[] selectedItems = selectedCells
+                .Select(cell => cell.Item)
+                .Distinct()
+                .OrderBy(dataGrid.Items.IndexOf)
+                .ToArray();
+
+            HashSet<(object Item, DataGridColumn Column)> selectedCoordinates = selectedCells
+                .Select(cell => (cell.Item, cell.Column))
+                .ToHashSet();
+
+            StringBuilder clipboardText = new();
+            for (int rowIndex = 0; rowIndex < selectedItems.Length; rowIndex++)
+            {
+                if (rowIndex > 0)
+                {
+                    clipboardText.AppendLine();
+                }
+
+                object item = selectedItems[rowIndex];
+                for (int columnIndex = 0; columnIndex < selectedColumns.Length; columnIndex++)
+                {
+                    if (columnIndex > 0)
+                    {
+                        clipboardText.Append('\t');
+                    }
+
+                    DataGridColumn column = selectedColumns[columnIndex];
+                    if (!selectedCoordinates.Contains((item, column)))
+                    {
+                        continue;
+                    }
+
+                    object? value = column.OnCopyingCellClipboardContent(item);
+                    clipboardText.Append(NormalizeClipboardCell(value));
+                }
+            }
+
+            return TrySetClipboardText(clipboardText.ToString());
+        }
+
+        private static string NormalizeClipboardCell(object? value)
+        {
+            return value?.ToString()?
+                .Replace('\t', ' ')
+                .Replace("\r\n", " ")
+                .Replace('\r', ' ')
+                .Replace('\n', ' ') ?? string.Empty;
+        }
+
+        private static bool TrySetClipboardText(string text)
+        {
+            const int maximumAttempts = 3;
+
+            for (int attempt = 1; attempt <= maximumAttempts; attempt++)
+            {
+                try
+                {
+                    Clipboard.SetDataObject(text, true);
+                    return true;
+                }
+                catch (ExternalException)
+                {
+                    if (attempt == maximumAttempts)
+                    {
+                        return false;
+                    }
+
+                    Thread.Sleep(20);
+                }
+            }
+
+            return false;
         }
 
         private bool TryCreateChannels(AcquisitionViewModel vm, out List<AcquisitionChannel> channels, out string validationMessage)

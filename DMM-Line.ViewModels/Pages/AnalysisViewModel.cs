@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using CommunityToolkit.Mvvm.Input;
 using DMM_Line.Common.Instruments;
+using DMM_Line.Common.Measurements;
 using DMM_Line.Common.Tests;
 using DMM_Line.Common.Workspace;
 using DMM_Line.ViewModels.Formatting;
@@ -39,6 +40,9 @@ namespace DMM_Line.ViewModels.Pages
         private DerivedQuantityOption? _selectedDerivedQuantity;
         private double? _manualScopeStart;
         private double? _manualScopeEnd;
+        private MeasurementSelectionResult? _hantekMeasurementSelection;
+        private MeasurementSelectionResult? _ty720MeasurementSelection;
+        private MeasurementSelectionResult? _hpMeasurementSelection;
 
         public AnalysisViewModel()
             : this(new LocalizationService(), analysisService: null, acquisitionViewModel: null, workspaceFileService: null, userDialogService: null, shellLauncherService: null)
@@ -161,8 +165,18 @@ namespace DMM_Line.ViewModels.Pages
         public string SessionDescription
         {
             get => _sessionDescription;
-            set => SetProperty(ref _sessionDescription, value);
+            set
+            {
+                if (SetProperty(ref _sessionDescription, value))
+                {
+                    OnPropertyChanged(nameof(SessionDescriptionDisplay));
+                }
+            }
         }
+
+        public string SessionDescriptionDisplay => string.IsNullOrWhiteSpace(SessionDescription)
+            ? "-"
+            : SessionDescription;
 
         public DerivedQuantityOption? SelectedDerivedQuantity
         {
@@ -266,6 +280,11 @@ namespace DMM_Line.ViewModels.Pages
         public string MeasurementsColumnUnit => IsPtBr ? "Unidade" : "Unit";
         public string MeasurementsColumnTimestamp => IsPtBr ? "Data e hora" : "Date and time";
         public string MeasurementsColumnRaw => IsPtBr ? "Leitura bruta" : "Raw reading";
+        public string CalculateSelectedMeasurementsButton => IsPtBr ? "Calcular seleção" : "Calculate selection";
+        public string RefreshCursorAnalysisButton => IsPtBr ? "Atualizar" : "Refresh";
+        public string HantekMeasurementSelectionSummary => FormatMeasurementSelectionSummary(_hantekMeasurementSelection);
+        public string Ty720MeasurementSelectionSummary => FormatMeasurementSelectionSummary(_ty720MeasurementSelection);
+        public string HpMeasurementSelectionSummary => FormatMeasurementSelectionSummary(_hpMeasurementSelection);
 
         public string SummaryMaximumValue
         {
@@ -388,7 +407,7 @@ namespace DMM_Line.ViewModels.Pages
             _manualScopeEnd = null;
             _loadedSessionName = Path.GetFileName(filePath);
             _loadedSessionDetails = BuildSessionDetails(_document);
-            SessionDescription = string.Empty;
+            SessionDescription = _document.TestDescription ?? string.Empty;
             RebuildFilterOptions();
             RebuildDerivedQuantityOptions();
             RefreshAnalysis();
@@ -398,6 +417,20 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(HasDocumentLoaded));
             OnPropertyChanged(nameof(CanApplyLoadedConfiguration));
             OnPropertyChanged(nameof(CanExportAnalysis));
+        }
+
+        public void CalculateSelectedMeasurements(
+            IEnumerable<MeasurementGridRow> hantekRows,
+            IEnumerable<MeasurementGridRow> ty720Rows,
+            IEnumerable<MeasurementGridRow> hpRows)
+        {
+            _hantekMeasurementSelection = CalculateMeasurementSelection(hantekRows);
+            _ty720MeasurementSelection = CalculateMeasurementSelection(ty720Rows);
+            _hpMeasurementSelection = CalculateMeasurementSelection(hpRows);
+
+            OnPropertyChanged(nameof(HantekMeasurementSelectionSummary));
+            OnPropertyChanged(nameof(Ty720MeasurementSelectionSummary));
+            OnPropertyChanged(nameof(HpMeasurementSelectionSummary));
         }
 
         public void ApplyCursorWindow(double start, double end)
@@ -764,6 +797,7 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(SummaryTestDateValue));
             OnPropertyChanged(nameof(TestDescriptionTabTitle));
             OnPropertyChanged(nameof(TestDescriptionSubtitle));
+            OnPropertyChanged(nameof(RefreshCursorAnalysisButton));
             OnPropertyChanged(nameof(OverviewTabTitle));
             OnPropertyChanged(nameof(StagesTabTitle));
             OnPropertyChanged(nameof(JointTabTitle));
@@ -785,6 +819,10 @@ namespace DMM_Line.ViewModels.Pages
             OnPropertyChanged(nameof(MeasurementsColumnUnit));
             OnPropertyChanged(nameof(MeasurementsColumnTimestamp));
             OnPropertyChanged(nameof(MeasurementsColumnRaw));
+            OnPropertyChanged(nameof(CalculateSelectedMeasurementsButton));
+            OnPropertyChanged(nameof(HantekMeasurementSelectionSummary));
+            OnPropertyChanged(nameof(Ty720MeasurementSelectionSummary));
+            OnPropertyChanged(nameof(HpMeasurementSelectionSummary));
             OnPropertyChanged(nameof(PlotEmptyMessage));
             OnPropertyChanged(nameof(StageGridTitle));
             OnPropertyChanged(nameof(JointGridTitle));
@@ -969,7 +1007,9 @@ namespace DMM_Line.ViewModels.Pages
             StageSummaries.Clear();
             JointMetrics.Clear();
             HantekMeasurementRows.Clear();
+            Ty720MeasurementRows.Clear();
             HpMeasurementRows.Clear();
+            ResetMeasurementSelections();
             SummaryMaximumValue = "-";
             SummaryMinimumValue = "-";
             SummaryAverageValue = "-";
@@ -982,6 +1022,7 @@ namespace DMM_Line.ViewModels.Pages
                 ? "Abra um arquivo .dmm para calcular a análise."
                 : "Open a .dmm file to calculate the analysis.";
             _statusMessage = _loadedSessionDetails;
+            SessionDescription = string.Empty;
             SelectedWindow = null;
             HasJointAnalysis = false;
             IsExporting = false;
@@ -1020,6 +1061,7 @@ namespace DMM_Line.ViewModels.Pages
             HantekMeasurementRows.Clear();
             Ty720MeasurementRows.Clear();
             HpMeasurementRows.Clear();
+            ResetMeasurementSelections();
 
             if (_document is null)
             {
@@ -1066,6 +1108,9 @@ namespace DMM_Line.ViewModels.Pages
 
         private static MeasurementGridRow BuildMeasurementGridRow(AcquisitionAnalysisSample sample, DisplayScale scale, string? measurementType)
         {
+            double? displayedNumericValue = sample.NumericValue.HasValue && MeasurementNumeric.IsUsable(sample.NumericValue.Value)
+                ? sample.NumericValue.Value * scale.Multiplier
+                : null;
             string measurement = sample.NumericValue.HasValue
                 ? (sample.NumericValue.Value * scale.Multiplier).ToString("0.######", CultureInfo.InvariantCulture)
                 : sample.RawMeasurement;
@@ -1078,7 +1123,83 @@ namespace DMM_Line.ViewModels.Pages
                 measurement,
                 unit,
                 sample.SampleTimestamp.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture),
-                sample.RawMeasurement);
+                sample.RawMeasurement,
+                sample.ElapsedSeconds,
+                displayedNumericValue,
+                sample.SampleTimestamp);
+        }
+
+        private void ResetMeasurementSelections()
+        {
+            _hantekMeasurementSelection = null;
+            _ty720MeasurementSelection = null;
+            _hpMeasurementSelection = null;
+            OnPropertyChanged(nameof(HantekMeasurementSelectionSummary));
+            OnPropertyChanged(nameof(Ty720MeasurementSelectionSummary));
+            OnPropertyChanged(nameof(HpMeasurementSelectionSummary));
+        }
+
+        private static MeasurementSelectionResult? CalculateMeasurementSelection(IEnumerable<MeasurementGridRow> rows)
+        {
+            List<MeasurementGridRow> selectedRows = rows.ToList();
+            if (selectedRows.Count == 0)
+            {
+                return null;
+            }
+
+            double minimumElapsed = selectedRows.Min(row => row.ElapsedSecondsValue);
+            double maximumElapsed = selectedRows.Max(row => row.ElapsedSecondsValue);
+            DateTime minimumTimestamp = selectedRows.Min(row => row.SampleTimestampValue);
+            DateTime maximumTimestamp = selectedRows.Max(row => row.SampleTimestampValue);
+            double[] measurements = selectedRows
+                .Where(row => row.MeasurementValue.HasValue)
+                .Select(row => row.MeasurementValue!.Value)
+                .ToArray();
+            string unit = selectedRows
+                .Where(row => row.MeasurementValue.HasValue && !string.IsNullOrWhiteSpace(row.Unit))
+                .Select(row => row.Unit)
+                .FirstOrDefault() ?? string.Empty;
+
+            return new MeasurementSelectionResult(
+                Math.Max(0d, maximumElapsed - minimumElapsed),
+                measurements.Length == 0 ? null : measurements.Average(),
+                unit,
+                maximumTimestamp - minimumTimestamp);
+        }
+
+        private string FormatMeasurementSelectionSummary(MeasurementSelectionResult? result)
+        {
+            if (result is null)
+            {
+                return IsPtBr
+                    ? "Selecione as linhas e clique em Calcular seleção."
+                    : "Select the rows and click Calculate selection.";
+            }
+
+            string average = result.AverageMeasurement.HasValue
+                ? result.AverageMeasurement.Value.ToString("0.######", CultureInfo.CurrentCulture)
+                : "-";
+            if (result.AverageMeasurement.HasValue && !string.IsNullOrWhiteSpace(result.Unit))
+            {
+                average = $"{average} {result.Unit}";
+            }
+
+            string timeSeriesLabel = IsPtBr ? "Diferença de Time series" : "Time series difference";
+            string averageLabel = IsPtBr ? "Média de Measurement" : "Measurement average";
+            string timestampLabel = IsPtBr ? "Diferença de Date and Time" : "Date and Time difference";
+
+            return $"{timeSeriesLabel}: {result.ElapsedDifference.ToString("0.000", CultureInfo.CurrentCulture)} s   |   " +
+                   $"{averageLabel}: {average}   |   " +
+                   $"{timestampLabel}: {FormatDuration(result.TimestampDifference)}";
+        }
+
+        private static string FormatDuration(TimeSpan duration)
+        {
+            TimeSpan absoluteDuration = duration.Duration();
+            string clock = absoluteDuration.ToString(@"hh\:mm\:ss\.fff", CultureInfo.InvariantCulture);
+            return absoluteDuration.Days > 0
+                ? $"{absoluteDuration.Days}.{clock}"
+                : clock;
         }
 
         private List<ChannelSeries> GetScopedSeries(bool applyManualScope)
@@ -2145,6 +2266,11 @@ namespace DMM_Line.ViewModels.Pages
         private sealed record NumericSample(double ElapsedSeconds, DateTime SampleTimestamp, double NumericValue);
         private sealed record DerivedSample(double ElapsedSeconds, DateTime SampleTimestamp, double NumericValue);
         private sealed record DisplayScale(string DisplayUnit, double Multiplier);
+        private sealed record MeasurementSelectionResult(
+            double ElapsedDifference,
+            double? AverageMeasurement,
+            string Unit,
+            TimeSpan TimestampDifference);
 
         private sealed record SynchronizedPair(NumericSample Left, NumericSample Right, double DeltaSeconds)
         {
@@ -2155,7 +2281,15 @@ namespace DMM_Line.ViewModels.Pages
         public sealed record PlotSeriesDefinition(InstrumentKind Kind, string Label, double[] Xs, double[] Ys, string Unit);
         public sealed record DerivedSeriesDefinition(string Label, double[] Xs, double[] Ys, string Unit);
         public sealed record HistogramDefinition(double[] Values, string Unit);
-        public sealed record MeasurementGridRow(string ElapsedSeconds, string Measurement, string Unit, string SampleTimestamp, string RawMeasurement);
+        public sealed record MeasurementGridRow(
+            string ElapsedSeconds,
+            string Measurement,
+            string Unit,
+            string SampleTimestamp,
+            string RawMeasurement,
+            double ElapsedSecondsValue,
+            double? MeasurementValue,
+            DateTime SampleTimestampValue);
         public sealed record DerivedQuantityOption(string Key, string Label, string Unit);
 
         public sealed class AnalysisWindowRow

@@ -11,10 +11,10 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
         public int Status { get; }
 
         public bool IsTimeout =>
-            Status == unchecked((int)0xBFFF0015);
+            Status == VisaNative.ViErrorTimeout;
 
         public bool IsIoError =>
-            Status == unchecked((int)0xBFFF003E);
+            Status == VisaNative.ViErrorIo;
 
         public bool IsConnectionLost =>
             Status == unchecked((int)0xBFFF00A6) ||

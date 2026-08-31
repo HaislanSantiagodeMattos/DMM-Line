@@ -16,6 +16,8 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
         internal const uint ViAttrSendEndEnable = 0x3FFF0016;
         internal const int ViSuccessTermChar = 0x3FFF0005;
         internal const int ViSuccessMaxCount = 0x3FFF0006;
+        internal const int ViErrorTimeout = unchecked((int)0xBFFF0015);
+        internal const int ViErrorIo = unchecked((int)0xBFFF003E);
 
         [DllImport(LibraryName, EntryPoint = "viOpenDefaultRM", CallingConvention = CallingConvention.StdCall)]
         internal static extern int ViOpenDefaultResourceManager(out int session);
@@ -39,6 +41,9 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
 
         [DllImport(LibraryName, EntryPoint = "viRead", CallingConvention = CallingConvention.StdCall)]
         internal static extern int ViRead(int session, byte[] buffer, uint count, out uint returnCount);
+
+        [DllImport(LibraryName, EntryPoint = "viClear", CallingConvention = CallingConvention.StdCall)]
+        internal static extern int ViClear(int session);
 
         [DllImport(LibraryName, EntryPoint = "viAssertTrigger", CallingConvention = CallingConvention.StdCall)]
         internal static extern int ViAssertTrigger(int session, short protocol);

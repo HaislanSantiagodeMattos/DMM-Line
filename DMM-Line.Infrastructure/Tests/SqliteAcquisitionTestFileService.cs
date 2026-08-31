@@ -15,6 +15,7 @@ namespace DMM_Line.Infrastructure.Tests
 
         public async Task<IAcquisitionTestSession> CreateSessionAsync(
             string filePath,
+            string? testDescription,
             HantekTestConfiguration hantekConfiguration,
             Ty720TestConfiguration ty720Configuration,
             HpTestConfiguration hpConfiguration,
@@ -35,12 +36,14 @@ namespace DMM_Line.Infrastructure.Tests
             {
                 DataSource = filePath,
                 Mode = SqliteOpenMode.ReadWriteCreate,
-                Cache = SqliteCacheMode.Shared
+                Cache = SqliteCacheMode.Shared,
+                Pooling = false
             };
 
             await using SqliteConnection connection = new(builder.ConnectionString);
             await connection.OpenAsync(cancellationToken);
             await CreateSchemaAsync(connection, cancellationToken);
+            await InsertTestMetadataAsync(connection, testDescription, cancellationToken);
             await InsertConfigurationAsync(connection, hantekConfiguration, ty720Configuration, hpConfiguration, cancellationToken);
 
             return new SqliteAcquisitionTestSession(builder.ConnectionString, filePath);
@@ -49,6 +52,12 @@ namespace DMM_Line.Infrastructure.Tests
         private static async Task CreateSchemaAsync(SqliteConnection connection, CancellationToken cancellationToken)
         {
             string script = """
+                CREATE TABLE TestMetadata (
+                    Id INTEGER PRIMARY KEY CHECK (Id = 1),
+                    Description TEXT NULL,
+                    SavedAtUtc TEXT NOT NULL
+                );
+
                 CREATE TABLE HantekConfiguration (
                     Id INTEGER PRIMARY KEY CHECK (Id = 1),
                     IsConnected INTEGER NOT NULL,
@@ -136,6 +145,24 @@ namespace DMM_Line.Infrastructure.Tests
 
             await using SqliteCommand command = connection.CreateCommand();
             command.CommandText = script;
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private static async Task InsertTestMetadataAsync(
+            SqliteConnection connection,
+            string? testDescription,
+            CancellationToken cancellationToken)
+        {
+            await using SqliteCommand command = connection.CreateCommand();
+            command.CommandText =
+                """
+                INSERT INTO TestMetadata (Id, Description, SavedAtUtc)
+                VALUES (1, $description, $savedAtUtc);
+                """;
+            command.Parameters.AddWithValue(
+                "$description",
+                string.IsNullOrWhiteSpace(testDescription) ? DBNull.Value : testDescription.Trim());
+            command.Parameters.AddWithValue("$savedAtUtc", DateTime.UtcNow.ToString("O"));
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 

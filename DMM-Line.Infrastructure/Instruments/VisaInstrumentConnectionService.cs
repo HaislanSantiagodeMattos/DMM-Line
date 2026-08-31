@@ -269,13 +269,9 @@ namespace DMM_Line.Infrastructure.Instruments
                             session => session.TryQuery(command, timeoutMilliseconds, acceptReadIoErrorAsNoResponse),
                             cancellationToken);
 
-                        if (acceptReadIoErrorAsNoResponse && response is null)
+                        if (kind == InstrumentKind.HantekHdm3065 && response is null)
                         {
-                            // A timed-out USBTMC read may leave a late reply queued. Reopen the
-                            // VISA session before any later query so that reply cannot be paired
-                            // with the next sample index.
-                            context.Reconnect();
-                            InitializeHantekSession(context.Session);
+                            RecoverHantekSession(context);
                         }
 
                         return response;
@@ -293,6 +289,37 @@ namespace DMM_Line.Infrastructure.Instruments
             string trimmed = command.TrimStart();
             return trimmed.StartsWith("R?", StringComparison.OrdinalIgnoreCase) &&
                    (trimmed.Length == 2 || char.IsWhiteSpace(trimmed[2]));
+        }
+
+        private static void RecoverHantekSession(InstrumentConnectionContext context)
+        {
+            // A timed-out USBTMC read may leave both the transport and the trigger model
+            // waiting for completion. Recovery commands are deliberately best effort: the
+            // endpoint can still report VI_ERROR_IO briefly after viClear/reopen.
+            context.Session.TryClear();
+            _ = context.Session.TryWrite("ABOR");
+
+            const int maximumAttempts = 2;
+            for (int attempt = 0; attempt < maximumAttempts; attempt++)
+            {
+                context.Reconnect(refreshIdentity: false);
+                context.Session.TryClear();
+
+                if (context.Session.TryWrite("ABOR") &&
+                    context.Session.TryWrite("*CLS"))
+                {
+                    return;
+                }
+
+                if (attempt + 1 < maximumAttempts)
+                {
+                    Thread.Sleep(100);
+                }
+            }
+
+            // Leave a newly opened handle for the caller's fallback path even when the
+            // instrument did not yet accept recovery commands.
+            context.Reconnect(refreshIdentity: false);
         }
 
         public async Task<string> QueryBinaryBlockAsync(InstrumentKind kind, string command, CancellationToken cancellationToken = default)
@@ -744,7 +771,9 @@ namespace DMM_Line.Infrastructure.Instruments
             {
                 return operation(context.Session);
             }
-            catch (VisaException ex) when (context.AutoReconnect && ex.IsConnectionLost)
+            catch (VisaException ex) when (
+                context.AutoReconnect &&
+                (ex.IsConnectionLost || ex.IsIoError))
             {
                 context.Reconnect();
                 return operation(context.Session);
@@ -795,11 +824,14 @@ namespace DMM_Line.Infrastructure.Instruments
 
             public SemaphoreSlim SyncRoot { get; } = new(1, 1);
 
-            public void Reconnect()
+            public void Reconnect(bool refreshIdentity = true)
             {
                 Session.Dispose();
                 Session = VisaSession.Open(Settings.ResourceName, Settings.TimeoutMilliseconds);
-                Identity = TryQueryIdentity(Settings.Kind, Session);
+                if (refreshIdentity)
+                {
+                    Identity = TryQueryIdentity(Settings.Kind, Session);
+                }
             }
 
             public void Dispose()

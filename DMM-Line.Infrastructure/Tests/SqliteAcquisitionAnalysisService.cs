@@ -35,6 +35,7 @@ namespace DMM_Line.Infrastructure.Tests
             await using SqliteConnection connection = new(builder.ConnectionString);
             await connection.OpenAsync(cancellationToken);
 
+            string? testDescription = await ReadTestDescriptionAsync(connection, cancellationToken);
             HantekTestConfiguration hantekConfiguration = await ReadHantekConfigurationAsync(connection, cancellationToken);
             Ty720TestConfiguration ty720Configuration = await ReadTy720ConfigurationAsync(connection, cancellationToken);
             HpTestConfiguration hpConfiguration = await ReadHpConfigurationAsync(connection, cancellationToken);
@@ -48,12 +49,29 @@ namespace DMM_Line.Infrastructure.Tests
             return new AcquisitionAnalysisDocument(
                 filePath,
                 DateTime.UtcNow,
+                testDescription,
                 hantekConfiguration,
                 ty720Configuration,
                 hpConfiguration,
                 hantekSamples,
                 ty720Samples,
                 hpSamples);
+        }
+
+        private static async Task<string?> ReadTestDescriptionAsync(
+            SqliteConnection connection,
+            CancellationToken cancellationToken)
+        {
+            if (!await TableExistsAsync(connection, "TestMetadata", cancellationToken) ||
+                !await ColumnExistsAsync(connection, "TestMetadata", "Description", cancellationToken))
+            {
+                return null;
+            }
+
+            await using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "SELECT Description FROM TestMetadata WHERE Id = 1;";
+            object? result = await command.ExecuteScalarAsync(cancellationToken);
+            return result is null or DBNull ? null : Convert.ToString(result);
         }
 
         private static async Task<HantekTestConfiguration> ReadHantekConfigurationAsync(

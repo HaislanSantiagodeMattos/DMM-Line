@@ -808,6 +808,19 @@ namespace DMM_Line.Views
             ConfigureHistogramPlot(plot_HpHistogram, InstrumentKind.Hp3478A, _viewModel.HpHistogramTabTitle);
         }
 
+        private void CalculateMeasurementSelection_Click(object sender, RoutedEventArgs e)
+        {
+            if (_viewModel is null)
+            {
+                return;
+            }
+
+            _viewModel.CalculateSelectedMeasurements(
+                dg_HantekMeasurements.SelectedItems.OfType<AnalysisViewModel.MeasurementGridRow>(),
+                dg_Ty720Measurements.SelectedItems.OfType<AnalysisViewModel.MeasurementGridRow>(),
+                dg_HpMeasurements.SelectedItems.OfType<AnalysisViewModel.MeasurementGridRow>());
+        }
+
         private void HistogramLineToggle_Changed(object sender, RoutedEventArgs e)
         {
             if (_viewModel is null)
@@ -1809,6 +1822,8 @@ namespace DMM_Line.Views
             dg_HantekMeasurements.AlternatingRowBackground = alternatingBrush;
             dg_HpMeasurements.RowBackground = rowBrush;
             dg_HpMeasurements.AlternatingRowBackground = alternatingBrush;
+            dg_Ty720Measurements.RowBackground = rowBrush;
+            dg_Ty720Measurements.AlternatingRowBackground = alternatingBrush;
         }
 
         private bool ShouldShowHistogramLine(InstrumentKind kind, HistogramLineKind lineKind)
@@ -1919,15 +1934,13 @@ namespace DMM_Line.Views
                 return;
             }
 
-            double minimumGap = Math.Max((_timeSeriesMaxX - _timeSeriesMinX) * 0.001d, 0.000001d);
-
             if (ReferenceEquals(_cursorBeingDragged, _cursor1Line))
             {
-                _cursor1Line.X = Math.Clamp(targetX, _timeSeriesMinX, _cursor2Line.X - minimumGap);
+                _cursor1Line.X = Math.Clamp(targetX, _timeSeriesMinX, _cursor2Line.X);
             }
             else if (ReferenceEquals(_cursorBeingDragged, _cursor2Line))
             {
-                _cursor2Line.X = Math.Clamp(targetX, _cursor1Line.X + minimumGap, _timeSeriesMaxX);
+                _cursor2Line.X = Math.Clamp(targetX, _cursor1Line.X, _timeSeriesMaxX);
             }
 
             ApplyCursorVisuals();
@@ -2037,8 +2050,12 @@ namespace DMM_Line.Views
             DpiScale dpi = MediaVisualTreeHelper.GetDpi(plot_TimeSeries);
             double scaleX = dpi.DpiScaleX <= 0 ? 1d : dpi.DpiScaleX;
             double scaleY = dpi.DpiScaleY <= 0 ? 1d : dpi.DpiScaleY;
+            double dataLeft = dataRect.TopLeft.X / scaleX;
+            double dataRight = dataRect.TopRight.X / scaleX;
             double cursor1X = plot_TimeSeries.Plot.Axes.Bottom.GetPixel(_cursor1Line.X, dataRect) / scaleX;
             double cursor2X = plot_TimeSeries.Plot.Axes.Bottom.GetPixel(_cursor2Line.X, dataRect) / scaleX;
+            bool isCursor1Visible = cursor1X >= dataLeft && cursor1X <= dataRight;
+            bool isCursor2Visible = cursor2X >= dataLeft && cursor2X <= dataRight;
             double topY = dataRect.TopLeft.Y / scaleY;
             double bottomY = dataRect.BottomLeft.Y / scaleY;
             var cursor1Style = GetCursorStyle(1);
@@ -2048,26 +2065,26 @@ namespace DMM_Line.Views
                 Math.Max(0d, canvas_TimeSeriesCursorOverlay.ActualHeight - border_TimeSeriesCursor1Label.Height));
             double label1Left = Math.Clamp(
                 cursor1X - (border_TimeSeriesCursor1Label.Width / 2d),
-                0d,
-                Math.Max(0d, canvas_TimeSeriesCursorOverlay.ActualWidth - border_TimeSeriesCursor1Label.Width));
+                dataLeft,
+                Math.Max(dataLeft, dataRight - border_TimeSeriesCursor1Label.Width));
             double label2Left = Math.Clamp(
                 cursor2X - (border_TimeSeriesCursor2Label.Width / 2d),
-                0d,
-                Math.Max(0d, canvas_TimeSeriesCursorOverlay.ActualWidth - border_TimeSeriesCursor2Label.Width));
+                dataLeft,
+                Math.Max(dataLeft, dataRight - border_TimeSeriesCursor2Label.Width));
 
             line_TimeSeriesCursor1.X1 = cursor1X;
             line_TimeSeriesCursor1.X2 = cursor1X;
             line_TimeSeriesCursor1.Y1 = topY;
             line_TimeSeriesCursor1.Y2 = labelTop;
             line_TimeSeriesCursor1.Stroke = new System.Windows.Media.SolidColorBrush(cursor1Style.WpfColor);
-            line_TimeSeriesCursor1.Visibility = Visibility.Visible;
+            line_TimeSeriesCursor1.Visibility = isCursor1Visible ? Visibility.Visible : Visibility.Collapsed;
 
             line_TimeSeriesCursor2.X1 = cursor2X;
             line_TimeSeriesCursor2.X2 = cursor2X;
             line_TimeSeriesCursor2.Y1 = topY;
             line_TimeSeriesCursor2.Y2 = labelTop;
             line_TimeSeriesCursor2.Stroke = new System.Windows.Media.SolidColorBrush(cursor2Style.WpfColor);
-            line_TimeSeriesCursor2.Visibility = Visibility.Visible;
+            line_TimeSeriesCursor2.Visibility = isCursor2Visible ? Visibility.Visible : Visibility.Collapsed;
 
             border_TimeSeriesCursor1Label.Background = new System.Windows.Media.SolidColorBrush(cursor1Style.WpfColor);
             border_TimeSeriesCursor1Label.BorderBrush = new System.Windows.Media.SolidColorBrush(cursor1Style.WpfColor);
@@ -2075,7 +2092,7 @@ namespace DMM_Line.Views
             txt_TimeSeriesCursor1Overlay.Text = "1";
             Canvas.SetLeft(border_TimeSeriesCursor1Label, label1Left);
             Canvas.SetTop(border_TimeSeriesCursor1Label, labelTop);
-            border_TimeSeriesCursor1Label.Visibility = Visibility.Visible;
+            border_TimeSeriesCursor1Label.Visibility = isCursor1Visible ? Visibility.Visible : Visibility.Collapsed;
 
             border_TimeSeriesCursor2Label.Background = new System.Windows.Media.SolidColorBrush(cursor2Style.WpfColor);
             border_TimeSeriesCursor2Label.BorderBrush = new System.Windows.Media.SolidColorBrush(cursor2Style.WpfColor);
@@ -2083,7 +2100,7 @@ namespace DMM_Line.Views
             txt_TimeSeriesCursor2Overlay.Text = "2";
             Canvas.SetLeft(border_TimeSeriesCursor2Label, label2Left);
             Canvas.SetTop(border_TimeSeriesCursor2Label, labelTop);
-            border_TimeSeriesCursor2Label.Visibility = Visibility.Visible;
+            border_TimeSeriesCursor2Label.Visibility = isCursor2Visible ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void HideCursorOverlay()

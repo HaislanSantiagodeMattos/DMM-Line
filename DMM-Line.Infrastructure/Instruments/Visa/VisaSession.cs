@@ -49,63 +49,33 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
         {
             EnsureNotDisposed();
 
-            string payload = command.EndsWith('\n') ? command : $"{command}\n";
-            byte[] bytes = Encoding.ASCII.GetBytes(payload);
-            int status = VisaNative.ViWrite(_instrumentSession, bytes, (uint)bytes.Length, out _);
+            int status = WriteCore(command);
             ThrowIfError(status, $"Falha ao escrever o comando '{command}'.");
+        }
+
+        public bool TryWrite(string command)
+        {
+            EnsureNotDisposed();
+            return WriteCore(command) >= VisaNative.ViNull;
         }
 
         public string ReadLine(int bufferLength = 2048)
         {
-            EnsureNotDisposed();
-
-            List<byte[]> chunks = [];
-
-            while (true)
-            {
-                byte[] buffer = new byte[bufferLength];
-                int status = VisaNative.ViRead(_instrumentSession, buffer, (uint)buffer.Length, out uint readCount);
-                if (status != VisaNative.ViNull &&
-                    status != VisaNative.ViSuccessTermChar &&
-                    status != VisaNative.ViSuccessMaxCount)
-                {
-                    ThrowIfError(status, "Falha ao ler a resposta do instrumento.");
-                }
-
-                if (readCount > 0)
-                {
-                    byte[] chunk = new byte[readCount];
-                    Array.Copy(buffer, chunk, (int)readCount);
-                    chunks.Add(chunk);
-                }
-
-                if (status == VisaNative.ViNull || status == VisaNative.ViSuccessTermChar)
-                {
-                    break;
-                }
-            }
-
-            if (chunks.Count == 0)
-            {
-                return string.Empty;
-            }
-
-            int totalLength = chunks.Sum(chunk => chunk.Length);
-            byte[] allBytes = new byte[totalLength];
-            int offset = 0;
-            foreach (byte[] chunk in chunks)
-            {
-                Array.Copy(chunk, 0, allBytes, offset, chunk.Length);
-                offset += chunk.Length;
-            }
-
-            return VisaNative.DecodeAscii(allBytes, (uint)allBytes.Length).Trim();
+            return ReadLineCore(
+                bufferLength,
+                acceptTimeoutAsNoResponse: false,
+                acceptIoErrorAsNoResponse: false,
+                command: null) ?? string.Empty;
         }
 
         public string Query(string command)
         {
             Write(command);
-            return ReadLine();
+            return ReadLineCore(
+                bufferLength: 2048,
+                acceptTimeoutAsNoResponse: false,
+                acceptIoErrorAsNoResponse: false,
+                command) ?? string.Empty;
         }
 
         public string Query(string command, int timeoutMilliseconds)
@@ -115,7 +85,11 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
                 () =>
                 {
                     Write(command);
-                    return ReadLine();
+                    return ReadLineCore(
+                        bufferLength: 2048,
+                        acceptTimeoutAsNoResponse: false,
+                        acceptIoErrorAsNoResponse: false,
+                        command) ?? string.Empty;
                 });
         }
 
@@ -129,17 +103,11 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
                 () =>
                 {
                     Write(command);
-
-                    try
-                    {
-                        return ReadLine();
-                    }
-                    catch (VisaException ex) when (
-                        ex.IsTimeout ||
-                        (acceptReadIoErrorAsNoResponse && ex.IsIoError))
-                    {
-                        return null;
-                    }
+                    return ReadLineCore(
+                        bufferLength: 2048,
+                        acceptTimeoutAsNoResponse: true,
+                        acceptIoErrorAsNoResponse: acceptReadIoErrorAsNoResponse,
+                        command);
                 });
         }
 
@@ -227,6 +195,12 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
                 {
                 }
             }
+        }
+
+        public bool TryClear()
+        {
+            EnsureNotDisposed();
+            return VisaNative.ViClear(_instrumentSession) >= VisaNative.ViNull;
         }
 
         public void Dispose()
@@ -336,6 +310,66 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
             }
         }
 
+        private string? ReadLineCore(
+            int bufferLength,
+            bool acceptTimeoutAsNoResponse,
+            bool acceptIoErrorAsNoResponse,
+            string? command)
+        {
+            EnsureNotDisposed();
+
+            List<byte[]> chunks = [];
+
+            while (true)
+            {
+                byte[] buffer = new byte[bufferLength];
+                int status = VisaNative.ViRead(_instrumentSession, buffer, (uint)buffer.Length, out uint readCount);
+                if (status != VisaNative.ViNull &&
+                    status != VisaNative.ViSuccessTermChar &&
+                    status != VisaNative.ViSuccessMaxCount)
+                {
+                    if ((acceptTimeoutAsNoResponse && status == VisaNative.ViErrorTimeout) ||
+                        (acceptIoErrorAsNoResponse && status == VisaNative.ViErrorIo))
+                    {
+                        return null;
+                    }
+
+                    string message = string.IsNullOrWhiteSpace(command)
+                        ? "Falha ao ler a resposta do instrumento."
+                        : $"Falha ao ler a resposta do comando '{command}'.";
+                    ThrowIfError(status, message);
+                }
+
+                if (readCount > 0)
+                {
+                    byte[] chunk = new byte[readCount];
+                    Array.Copy(buffer, chunk, (int)readCount);
+                    chunks.Add(chunk);
+                }
+
+                if (status == VisaNative.ViNull || status == VisaNative.ViSuccessTermChar)
+                {
+                    break;
+                }
+            }
+
+            if (chunks.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            int totalLength = chunks.Sum(chunk => chunk.Length);
+            byte[] allBytes = new byte[totalLength];
+            int offset = 0;
+            foreach (byte[] chunk in chunks)
+            {
+                Array.Copy(chunk, 0, allBytes, offset, chunk.Length);
+                offset += chunk.Length;
+            }
+
+            return VisaNative.DecodeAscii(allBytes, (uint)allBytes.Length).Trim();
+        }
+
         private string ReadExactAscii(int count)
         {
             if (count <= 0)
@@ -380,6 +414,13 @@ namespace DMM_Line.Infrastructure.Instruments.Visa
             int normalizedTimeout = Math.Max(timeoutMilliseconds, 0);
             SetAttribute(VisaNative.ViAttrTmoValue, (uint)normalizedTimeout);
             _timeoutMilliseconds = normalizedTimeout;
+        }
+
+        private int WriteCore(string command)
+        {
+            string payload = command.EndsWith('\n') ? command : $"{command}\n";
+            byte[] bytes = Encoding.ASCII.GetBytes(payload);
+            return VisaNative.ViWrite(_instrumentSession, bytes, (uint)bytes.Length, out _);
         }
 
         private void EnsureNotDisposed()
