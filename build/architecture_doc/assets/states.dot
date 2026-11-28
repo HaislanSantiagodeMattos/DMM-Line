@@ -1,0 +1,21 @@
+digraph G { graph [bgcolor="white", pad="0.2", nodesep="0.35", ranksep="0.55", dpi=200]; node [shape=box, fontname="Calibri", fontsize=12, style="filled", fillcolor="#F2F6FA", color="#526A80", margin="0.16,0.12"]; edge [fontname="Calibri", fontsize=10, color="#526A80"]; rankdir=TB;
+ start [shape=circle,label="",width=.15,fillcolor="black"];
+ idle [label="Pronta
+sem aquisição ativa",style="rounded,filled"];
+ run [label="Em aquisição
+Tasks por canal + supervisor",style="rounded,filled"];
+ pause [label="Pausada
+Stopwatch parado",style="rounded,filled"];
+ closing [label="Encerrando
+CompleteAsync + DisposeAsync",style="rounded,filled"];
+ temp [label="Temporário finalizado
+aguarda destino",style="rounded,filled"];
+ saved [label="Salvo
+arquivo .dmm",style="rounded,filled"];
+ start -> idle;idle -> run [label="Start [configuração e sessão válidas]"];
+ run -> pause [label="Pause"];pause -> run [label="Start / Resume"];
+ run -> closing [label="Stop ou duração ou falha"];pause -> closing [label="Stop"];
+ closing -> temp [label="[sem destino agendado]"];closing -> saved [label="[destino agendado] / copiar"];
+ temp -> saved [label="Save / copiar e remover temporário"];
+ saved -> run [label="novo Start"];temp -> run [label="novo Start / novo temporário"];
+ }

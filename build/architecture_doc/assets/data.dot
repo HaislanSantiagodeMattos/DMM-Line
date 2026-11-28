@@ -1,0 +1,28 @@
+digraph G { graph [bgcolor="white", pad="0.2", nodesep="0.35", ranksep="0.55", dpi=200]; node [shape=box, fontname="Calibri", fontsize=12, style="filled", fillcolor="#F2F6FA", color="#526A80", margin="0.16,0.12"]; edge [fontname="Calibri", fontsize=10, color="#526A80"]; rankdir=TB;
+ session [label="«logical aggregate» Ensaio .dmm
+Um arquivo SQLite por ensaio
+Sem foreign keys explícitas"];
+ meta [label="TestMetadata
+Id = 1
+Description
+SavedAtUtc"];
+ conf [label="«3 tabelas» Configuration
+HantekConfiguration
+HpConfiguration
+Ty720Configuration
+Id = 1 em cada tabela"];
+ meas [label="«3 tabelas» Measurements
+HantekMeasurements
+HpMeasurements
+Ty720Measurements
+Id • ElapsedSeconds
+RawMeasurement • NumericValue
+Unit • ActiveRange
+SequenceNumber • SegmentNumber
+SampleIndexInSegment
+SampleTimestamp • timestamps UTC
+TimestampSource • uncertainty"];
+ session -> meta [dir=both,arrowtail=diamond,arrowhead=none,label="1"];
+ session -> conf [dir=both,arrowtail=diamond,arrowhead=none,label="1 por instrumento"];
+ session -> meas [dir=both,arrowtail=diamond,arrowhead=none,label="0..* por instrumento"];
+ }

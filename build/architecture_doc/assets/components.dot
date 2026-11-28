@@ -1,0 +1,19 @@
+digraph G { graph [bgcolor="white", pad="0.2", nodesep="0.35", ranksep="0.55", dpi=200]; node [shape=box, fontname="Calibri", fontsize=12, style="filled", fillcolor="#F2F6FA", color="#526A80", margin="0.16,0.12"]; edge [fontname="Calibri", fontsize=10, color="#526A80"]; rankdir=TB;
+ ui [label="«component» DMM-Line
+WPF Views • App • Reports
+Composition root"];
+ vm [label="«component» DMM-Line.ViewModels
+Estado • Commands • Análise
+Mapeamento de comandos"];
+ infra [label="«component» DMM-Line.Infrastructure
+VISA • Serial • Simulação
+SQLite"];
+ common [label="«component» DMM-Line.Common
+Interfaces • Records • Enums"];
+ setup [label="«artifact» DMM-Line.Setup
+Windows Installer"];
+ ui -> vm [style=dashed,label="ProjectReference"];
+ ui -> infra [style=dashed,label="ProjectReference"];
+ ui -> common [style=dashed]; vm -> common [style=dashed]; infra -> common [style=dashed]; setup -> ui [style=dashed,label="empacota saída"];
+ {rank=same; vm; infra;}
+ }

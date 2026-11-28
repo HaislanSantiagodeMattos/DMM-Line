@@ -1,0 +1,29 @@
+digraph G { graph [bgcolor="white", pad="0.2", nodesep="0.35", ranksep="0.55", dpi=200]; node [shape=box, fontname="Calibri", fontsize=12, style="filled", fillcolor="#F2F6FA", color="#526A80", margin="0.16,0.12"]; edge [fontname="Calibri", fontsize=10, color="#526A80"]; rankdir=TB;
+ iface [label="«interface»
+IInstrumentConnectionService
+DetectAsync • ConnectAsync
+QueryAsync • ReadAsync
+WriteAsync • TriggerAsync
+ConnectionStateChanged"];
+ hybrid [label="HybridInstrument
+ConnectionService
+CurrentService"];
+ real [label="VisaInstrument
+ConnectionService
+Conexões por Kind"];
+ sim [label="SimulatedInstrument
+ConnectionService
+Leituras sintéticas"];
+ mode [label="«interface»
+ISimulationModeService
+IsEnabled
+SimulationModeChanged"];
+ visa [label="VisaSession
+VISA nativo • IDisposable"];
+ serial [label="Ty720SerialSession
+SerialPort • IDisposable"];
+ hybrid -> iface [style=dashed,arrowhead=empty,constraint=false]; real -> iface [style=dashed,arrowhead=empty,constraint=false]; sim -> iface [style=dashed,arrowhead=empty,constraint=false];
+ {rank=min;iface;} iface -> hybrid [style=invis]; {rank=same;real;sim;mode;}
+ hybrid -> real [dir=both,arrowtail=diamond,arrowhead=none,label="1"];hybrid -> sim [dir=both,arrowtail=diamond,arrowhead=none,label="1"];hybrid -> mode [style=dashed,label="consulta"];
+ real -> visa [label="via context • 0..2"];real -> serial [label="via context • 0..1"];
+ }

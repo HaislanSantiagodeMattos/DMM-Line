@@ -1,0 +1,28 @@
+digraph G { graph [bgcolor="white", pad="0.2", nodesep="0.35", ranksep="0.55", dpi=200]; node [shape=box, fontname="Calibri", fontsize=12, style="filled", fillcolor="#F2F6FA", color="#526A80", margin="0.16,0.12"]; edge [fontname="Calibri", fontsize=10, color="#526A80"]; rankdir=TB;
+ subgraph cluster_pc { label="«device» Estação Windows"; fontname="Calibri";fontsize=16;color="#8A98A6";
+ app [label="«executionEnvironment»
+.NET 10 / WPF
+«artifact» DMM-Line.exe
++ assemblies"];
+ native [label="«executionEnvironment»
+VISA runtime
+visa32.dll + driver"];
+ serial [label="«executionEnvironment»
+Virtual COM
+System.IO.Ports + driver USB"];
+ db [label="«artifacts» Arquivos locais
+.dmm • .dmm.tmp
+appsettings.json • PDF
+SQLite / JSON / SkiaSharp"];
+ app -> native;app -> serial;app -> db;
+ {rank=same;native;serial;db;}
+ }
+ h [label="«device» Hantek HDM3065
+USB INSTR / SOCKET"];
+ hp [label="«device» HP 3478A
+GPIB INSTR"];
+ ty [label="«device» Yokogawa TY720
+USB Virtual COM"];
+ native -> h [label="SCPI"];native -> hp [label="comandos legados + trigger"];
+ serial -> ty [label="ASCII RR • 9600 8N2"];
+ }
