@@ -21,6 +21,13 @@ mono_crash.*
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
+
+# Version the DMM-Line release installer and its bootstrapper.
+!/DMM-Line.Setup/Release/
+/DMM-Line.Setup/Release/*
+!/DMM-Line.Setup/Release/DMM-Line.Setup.msi
+!/DMM-Line.Setup/Release/setup.exe
+
 x64/
 x86/
 [Ww][Ii][Nn]32/
